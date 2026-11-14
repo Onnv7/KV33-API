@@ -1,0 +1,490 @@
+[
+  {
+    "code": "LV01",
+    "field": "Lĩnh vực nhà ở, trụ sở làm việc, văn phòng, nhà đa năng",
+    "industries": [
+      {
+        "code": "LV01-01",
+        "name": "Trụ sở cơ quan trung ương (Trụ sở làm việc của Quốc hội, Chính phủ, Chủ tịch nước, Bộ, ngành)"
+      },
+      {
+        "code": "LV01-02",
+        "name": "Trụ sở cơ quan cấp tỉnh (Hội đồng nhân dân, Ủy ban nhân dân; cơ quan chuyên môn độc lập)"
+      },
+      {
+        "code": "LV01-03",
+        "name": "Trụ sở cơ quan cấp huyện (Hội đồng nhân dân, Ủy ban nhân dân; cơ quan chuyên môn độc lập)"
+      },
+      {
+        "code": "LV01-04",
+        "name": "Trụ sở cơ quan cấp xã: Hội đồng nhân dân, Ủy ban nhân dân"
+      },
+      {
+        "code": "LV01-05",
+        "name": "Nhà chung cư"
+      },
+      {
+        "code": "LV01-06",
+        "name": "Nhà tập thể"
+      },
+      {
+        "code": "LV01-07",
+        "name": "Nhà ở ký túc xá"
+      },
+      {
+        "code": "LV01-08",
+        "name": "Nhà hỗn hợp"
+      },
+      {
+        "code": "LV01-09",
+        "name": "Nhà sử dụng làm trụ sở văn phòng làm việc của doanh nghiệp, tổ chức chính trị xã hội"
+      },
+      {
+        "code": "LV01-10",
+        "name": "Nhà của điểm phục vụ bưu chính, cơ sở khai thác bưu gửi"
+      },
+      {
+        "code": "LV01-11",
+        "name": "Cơ sở viễn thông"
+      },
+      {
+        "code": "LV01-12",
+        "name": "Trung tâm lưu trữ, quản lý dữ liệu"
+      },
+      {
+        "code": "LV01-13",
+        "name": "Cơ sở phát thanh, truyền hình"
+      },
+      {
+        "code": "LV01-14",
+        "name": "Nhà để ở kết hợp sản xuất, kinh doanh hàng hóa dễ cháy, nổ với diện tích sàn dành cho mục đích sản xuất, kinh doanh từ 50 m2 trở lên."
+      }
+    ]
+  },
+  {
+    "code": "LV02",
+    "field": "Lĩnh vực cơ sở giáo dục",
+    "industries": [
+      {
+        "code": "LV02-01",
+        "name": "Nhà trẻ, trường mẫu giáo, mầm non"
+      },
+      {
+        "code": "LV02-02",
+        "name": "Trường tiểu học"
+      },
+      {
+        "code": "LV02-03",
+        "name": "Trường trung học cơ sở"
+      },
+      {
+        "code": "LV02-04",
+        "name": "Trường trung học phổ thông"
+      },
+      {
+        "code": "LV02-05",
+        "name": "Trường phổ thông có nhiều cấp học"
+      },
+      {
+        "code": "LV02-06",
+        "name": "Trường cao đẳng, đại học, học viện"
+      },
+      {
+        "code": "LV02-07",
+        "name": "Trường trung cấp chuyên nghiệp"
+      },
+      {
+        "code": "LV02-08",
+        "name": "Trường dạy nghề"
+      },
+      {
+        "code": "LV02-09",
+        "name": "Cơ sở giáo dục thường xuyên"
+      },
+      {
+        "code": "LV02-10",
+        "name": "Cơ sở giáo dục khác (theo Luật Giáo dục)"
+      }
+    ]
+  },
+  {
+    "code": "LV03",
+    "field": "Lĩnh vực cơ sở y tế",
+    "industries": [
+      {
+        "code": "LV03-01",
+        "name": "Bệnh viện"
+      },
+      {
+        "code": "LV03-02",
+        "name": "Phòng khám đa khoa, chuyên khoa"
+      },
+      {
+        "code": "LV03-03",
+        "name": "Nhà điều dưỡng, phục hồi chức năng, chỉnh hình, nhà dưỡng lão"
+      },
+      {
+        "code": "LV03-04",
+        "name": "Cơ sở phòng chống dịch bệnh, trung tâm y tế"
+      },
+      {
+        "code": "LV03-05",
+        "name": "Cơ sở y tế khám, chữa bệnh khác (theo Luật khám bệnh, chữa bệnh)"
+      }
+    ]
+  },
+  {
+    "code": "LV04",
+    "field": "Lĩnh vực cơ sở văn hóa, thể thao, du lịch",
+    "industries": [
+      {
+        "code": "LV04-01",
+        "name": "Nhà hát, rạp chiếu phim, rạp xiếc"
+      },
+      {
+        "code": "LV04-02",
+        "name": "Trung tâm hội nghị, tổ chức sự kiện"
+      },
+      {
+        "code": "LV04-03",
+        "name": "Nhà văn hóa"
+      },
+      {
+        "code": "LV04-04",
+        "name": "Cơ sở kinh doanh dịch vụ karaoke, vũ trường, quán bar, câu lạc bộ"
+      },
+      {
+        "code": "LV04-05",
+        "name": "Công viên giải trí, vườn thú, thủy cung"
+      },
+      {
+        "code": "LV04-06",
+        "name": "Khách sạn, nhà khách, nhà nghỉ"
+      },
+      {
+        "code": "LV04-07",
+        "name": "Cơ sở lưu trú khác (theo Luật Du lịch)"
+      },
+      {
+        "code": "LV04-08",
+        "name": "Nhà trọ"
+      },
+      {
+        "code": "LV04-09",
+        "name": "Bảo tàng, thư viện"
+      },
+      {
+        "code": "LV04-10",
+        "name": "Nhà triển lãm"
+      },
+      {
+        "code": "LV04-11",
+        "name": "Nhà trưng bày, nhà lưu trữ, nhà sách, nhà hội chợ"
+      },
+      {
+        "code": "LV04-12",
+        "name": "Cơ sở tôn giáo"
+      },
+      {
+        "code": "LV04-13",
+        "name": "Sân vận động"
+      },
+      {
+        "code": "LV04-14",
+        "name": "Nhà thi đấu thể thao"
+      },
+      {
+        "code": "LV04-15",
+        "name": "Cung thể thao trong nhà"
+      },
+      {
+        "code": "LV04-16",
+        "name": "Trung tâm thể dục, thể thao"
+      },
+      {
+        "code": "LV04-17",
+        "name": "Trường đua, trường bắn"
+      },
+      {
+        "code": "LV04-18",
+        "name": "Cơ sở thể thao khác (theo Luật Thể dục, thể thao)"
+      }
+    ]
+  },
+  {
+    "code": "LV05",
+    "field": "Lĩnh vực cơ sở thương mại dịch vụ",
+    "industries": [
+      {
+        "code": "LV05-01",
+        "name": "Chợ"
+      },
+      {
+        "code": "LV05-02",
+        "name": "Trung tâm thương mại, Điện máy (nằm độc lập)"
+      },
+      {
+        "code": "LV05-03",
+        "name": "Siêu thị (nằm độc lập)"
+      },
+      {
+        "code": "LV05-04",
+        "name": "Cơ sở kinh doanh dịch vụ có tổng diện tích kinh doanh từ 100 m2 trở lên hoặc có tổng khối tích từ 500 m3 trở lên"
+      },
+      {
+        "code": "LV05-05",
+        "name": "Cơ sở kinh doanh dịch vụ ăn uống có tổng diện tích kinh doanh từ 100 m2 trở lên hoặc có tổng khối tích từ 500 m3 trở lên"
+      },
+      {
+        "code": "LV05-06",
+        "name": "Cơ sở kinh doanh hàng hóa dễ cháy, nổ có tổng diện tích kinh doanh từ 50 m2 trở lên hoặc có tổng khối tích các khối nhà phục vụ kinh doanh từ 200 m3 trở lên"
+      }
+    ]
+  },
+  {
+    "code": "LV06",
+    "field": "Lĩnh vực cơ sở giao thông vận tải",
+    "industries": [
+      {
+        "code": "LV06-01",
+        "name": "Cảng hàng không"
+      },
+      {
+        "code": "LV06-02",
+        "name": "Đài kiểm soát không lưu"
+      },
+      {
+        "code": "LV06-03",
+        "name": "Hăng ga máy bay"
+      },
+      {
+        "code": "LV06-04",
+        "name": "Bến cảng biển"
+      },
+      {
+        "code": "LV06-05",
+        "name": "Cảng cạn"
+      },
+      {
+        "code": "LV06-06",
+        "name": "Cảng thủy nội địa"
+      },
+      {
+        "code": "LV06-07",
+        "name": "Bến xe khách"
+      },
+      {
+        "code": "LV06-08",
+        "name": "Trạm dừng nghỉ"
+      },
+      {
+        "code": "LV06-09",
+        "name": "Nhà ga đường sắt"
+      },
+      {
+        "code": "LV06-10",
+        "name": "Nhà chờ cáp treo vận chuyển người"
+      },
+      {
+        "code": "LV06-11",
+        "name": "Công trình tàu điện ngầm"
+      },
+      {
+        "code": "LV06-12",
+        "name": "Cơ sở đăng kiểm phương tiện giao thông cơ giới"
+      },
+      {
+        "code": "LV06-13",
+        "name": "Cơ sở kinh doanh, sửa chữa, bảo dưỡng phương tiện giao thông cơ giới"
+      },
+      {
+        "code": "LV06-14",
+        "name": "Gara để xe ô tô, bãi đỗ xe được thành lập theo quy định pháp luật"
+      },
+      {
+        "code": "LV06-15",
+        "name": "Hầm đường bộ, đường sắt có chiều dài từ 500m trở lên"
+      }
+    ]
+  },
+  {
+    "code": "LV07",
+    "field": "Lĩnh vực cơ sở xăng dầu, dầu khí",
+    "industries": [
+      {
+        "code": "LV07-01",
+        "name": "Nhà máy lọc hóa dầu"
+      },
+      {
+        "code": "LV07-02",
+        "name": "Nhà máy chế biến khí/xử lý khí"
+      },
+      {
+        "code": "LV07-03",
+        "name": "Kho dầu mỏ và sản phẩm dầu mỏ"
+      },
+      {
+        "code": "LV07-04",
+        "name": "Kho khí đốt LNG"
+      },
+      {
+        "code": "LV07-05",
+        "name": "Kho khí đốt LPG"
+      },
+      {
+        "code": "LV07-06",
+        "name": "Kho khí đốt CNG"
+      },
+      {
+        "code": "LV07-07",
+        "name": "Cảng xuất, nhập dầu mỏ và sản phẩm dầu mỏ, khí đốt"
+      },
+      {
+        "code": "LV07-08",
+        "name": "Trạm phân phối khí"
+      },
+      {
+        "code": "LV07-09",
+        "name": "Cơ sở chiết, nạp khí LNG, LPG, CNG"
+      },
+      {
+        "code": "LV07-10",
+        "name": "Cửa hàng xăng dầu trên đất liền"
+      },
+      {
+        "code": "LV07-11",
+        "name": "Cửa hàng xăng dầu trên mặt nước"
+      },
+      {
+        "code": "LV07-12",
+        "name": "Cửa hàng kinh doanh khí đốt hóa lỏng"
+      },
+      {
+        "code": "LV07-13",
+        "name": "Cơ sở kinh doanh vận tải dầu mỏ và sản phẩm dầu mỏ, khí đốt"
+      }
+    ]
+  },
+  {
+    "code": "LV08",
+    "field": "Lĩnh vực cơ sở năng lượng",
+    "industries": [
+      {
+        "code": "LV08-01",
+        "name": "Nhà máy điện"
+      },
+      {
+        "code": "LV08-02",
+        "name": "Trạm biến áp có điện áp từ 110KV trở lên"
+      }
+    ]
+  },
+  {
+    "code": "LV09",
+    "field": "Lĩnh vực cơ sở hóa chất",
+    "industries": [
+      {
+        "code": "LV09-01",
+        "name": "Cơ sở hạt nhân"
+      },
+      {
+        "code": "LV09-02",
+        "name": "Cơ sở vật liệu nổ công nghiệp, tiền chất thuốc nổ"
+      },
+      {
+        "code": "LV09-03",
+        "name": "Kho vũ khí, công cụ hỗ trợ độc lập"
+      },
+      {
+        "code": "LV09-04",
+        "name": "Cơ sở phân bón, hóa chất bảo vệ thực vật, hóa chất cơ bản, hóa dược, hóa mỹ phẩm và các hóa chất khác"
+      },
+      {
+        "code": "LV09-05",
+        "name": "Cơ sở nguồn điện hóa học (pin, ắc quy, que hàn…)"
+      },
+      {
+        "code": "LV09-06",
+        "name": "Cơ sở khí công nghiệp (trừ các cơ sở khí đốt)"
+      },
+      {
+        "code": "LV09-07",
+        "name": "Cơ sở các sản phẩm cao su (sản xuất, bảo quản, kinh doanh)"
+      },
+      {
+        "code": "LV09-08",
+        "name": "Cơ sở chất tẩy rửa (sản xuất, bảo quản, kinh doanh)"
+      },
+      {
+        "code": "LV09-09",
+        "name": "Cơ sở sơn, mực in (sản xuất, bảo quản, kinh doanh)"
+      },
+      {
+        "code": "LV09-10",
+        "name": "Cơ sở nguyên liệu nhựa (sản xuất, bảo quản, kinh doanh)"
+      },
+      {
+        "code": "LV09-11",
+        "name": "Cơ sở kinh doanh chất lỏng dễ cháy (không bao gồm các cơ sở kinh doanh xăng dầu, khí dầu mỏ hóa lỏng)"
+      }
+    ]
+  },
+  {
+    "code": "LV10",
+    "field": "Lĩnh vực cơ sở công nghiệp, nhà kho",
+    "industries": [
+      {
+        "code": "LV10-01",
+        "name": "Cơ sở sản xuất vật liệu, sản phẩm xây dựng"
+      },
+      {
+        "code": "LV10-02",
+        "name": "Cơ sở luyện kim và cơ khí chế tạo"
+      },
+      {
+        "code": "LV10-03",
+        "name": "Cơ sở khai thác và chế biến khoáng sản"
+      },
+      {
+        "code": "LV10-04",
+        "name": "Cơ sở công nghiệp nhẹ"
+      },
+      {
+        "code": "LV10-05",
+        "name": "Cơ sở hoạt động xuất bản, in ấn"
+      },
+      {
+        "code": "LV10-06",
+        "name": "Cơ sở khác phục vụ mục đích sản xuất công nghiệp"
+      },
+      {
+        "code": "LV10-07",
+        "name": "Hầm có hoạt động sản xuất, bảo quản, sử dụng chất cháy, nổ (không bao gồm cơ sở hóa chất, xăng dầu, dầu khí)"
+      },
+      {
+        "code": "LV10-08",
+        "name": "Kho dự trữ quốc gia"
+      },
+      {
+        "code": "LV10-09",
+        "name": "Kho hàng hóa, vật tư cháy được nằm độc lập (không bao gồm cơ sở hóa chất, xăng dầu, dầu khí)"
+      },
+      {
+        "code": "LV10-10",
+        "name": "Bãi chứa hàng hóa, vật tư, phế liệu cháy được có diện tích từ 500 m2 trở lên nằm độc lập (không bao gồm cơ sở hóa chất, xăng dầu, dầu khí)"
+      },
+      {
+        "code": "LV10-11",
+        "name": "Cơ sở khác không thuộc danh mục từ mục I đến mục X có trạm cấp xăng dầu nội bộ hoặc có sử dụng hệ thống cấp khí đốt trung tâm có tổng lượng khí sử dụng từ 70kg trở lên"
+      },
+      {
+        "code": "LV10-12",
+        "name": "Cơ sở sản xuất, chế biến gỗ"
+      },
+      {
+        "code": "LV10-13",
+        "name": "Cơ sở may mặc"
+      }
+    ]
+  }
+]

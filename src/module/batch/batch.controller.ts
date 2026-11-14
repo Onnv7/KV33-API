@@ -1,0 +1,96 @@
+import {
+  Body,
+  Controller,
+  Post,
+  Get,
+  Query,
+  Delete,
+  Param,
+  Put,
+} from '@nestjs/common';
+import { AppController } from '../../app.controller';
+import { BatchService } from './batch.service';
+import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
+import { CreateBatchDto, UpdateBatchDto } from './payload/request.payload';
+import {
+  GetAllBatchesResponse,
+  CreateBatchResponse,
+  UpdateBatchResponse,
+} from './payload/response.payload';
+import {
+  SwaggerConstant,
+  SwaggerResponse,
+} from '../../common/constant/swagger.constant';
+import { PageSizeQuery } from '../../common/model/query.model';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiQueryURL } from '../../common/decorator/query-swagger.decorator';
+import { HasAuthorize } from '../../common/decorator/role.decorator';
+import { Role } from '../../common/constant/enum.constant';
+import { ResponseAPI } from '../../common/model/response-api.model';
+import { ResponseMessage } from '../../common/constant/response.constant';
+
+@ApiTags('BATCH')
+@Controller('batch')
+export class BatchController extends AppController {
+  constructor(private readonly batchService: BatchService) {
+    super();
+  }
+
+  @ApiConfigApp({
+    ...SwaggerResponse.BATCH.CREATE_BATCH,
+    roles: [Role.ADMIN],
+  })
+  @Post()
+  async createBatch(
+    @Body() body: CreateBatchDto,
+  ): Promise<ResponseAPI<CreateBatchResponse>> {
+    const data = await this.batchService.createBatch(body);
+    return {
+      message: ResponseMessage.CREATE,
+      data: data,
+    };
+  }
+
+  @ApiConfigApp({
+    ...SwaggerResponse.BATCH.GET_ALL_BATCHES,
+    allowedAllRoles: true,
+  })
+  @ApiQueryURL(SwaggerConstant.PAGING)
+  @Get()
+  async getAllBatches(
+    @Query() pageSizeQuery: PageSizeQuery,
+  ): Promise<ResponseAPI<GetAllBatchesResponse>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.batchService.getAllBatches(pageSizeQuery),
+    };
+  }
+
+  @ApiConfigApp({
+    ...SwaggerResponse.BATCH.DELETE_BATCH,
+    roles: [Role.ADMIN],
+  })
+  @Delete(':batchId')
+  async deleteBatch(
+    @Param('batchId') batchId: string,
+  ): Promise<ResponseAPI<void>> {
+    await this.batchService.deleteBatch(batchId);
+    return { message: ResponseMessage.DELETE };
+  }
+
+  @ApiConfigApp({
+    ...SwaggerResponse.BATCH.UPDATE_BATCH,
+    roles: [Role.ADMIN],
+  })
+  @Put(':batchId')
+  async updateBatch(
+    @Param('batchId') batchId: string,
+    @Body() body: UpdateBatchDto,
+  ): Promise<ResponseAPI<UpdateBatchResponse>> {
+    const data = await this.batchService.updateBatch(batchId, body);
+    return {
+      message: ResponseMessage.UPDATE,
+      data: data,
+    };
+  }
+}

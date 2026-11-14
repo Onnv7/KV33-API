@@ -1,0 +1,12 @@
+[
+  {
+    "username": "nva6112002",
+    "password": "112233",
+    "roles": ["ADMIN_ROLE"],
+    "firstName": "An",
+    "lastName": "Nguyễn Văn",
+    "birthDate": "2002-12-06",
+    "phoneNumber": "0123456789",
+    "email": "example@example.com"
+  }
+]

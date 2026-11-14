@@ -1,0 +1,152 @@
+[
+  {
+    "username": "mtt1990",
+    "password": "112233",
+    "roles": ["LEADER_ROLE"],
+    "firstName": "Thanh",
+    "lastName": "Mai Thị",
+    "birthDate": "1990-04-15",
+    "phoneNumber": "0987654321",
+    "email": "thanh.mai@example.com"
+  },
+  {
+    "username": "pvh1988",
+    "password": "112233",
+    "roles": ["DEPUTY_ROLE"],
+    "firstName": "Hùng",
+    "lastName": "Phạm Văn",
+    "birthDate": "1988-08-22",
+    "phoneNumber": "0912345678",
+    "email": "hung.pham@example.com"
+  },
+  {
+    "username": "ltd1995",
+    "password": "112233",
+    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "firstName": "Dũng",
+    "lastName": "Lê Tiến",
+    "birthDate": "1995-11-03",
+    "phoneNumber": "0905123456",
+    "email": "dung.le@example.com"
+  },
+  {
+    "username": "tth1997",
+    "password": "112233",
+    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "firstName": "Hải",
+    "lastName": "Trần Thanh",
+    "birthDate": "1997-01-19",
+    "phoneNumber": "0934567890",
+    "email": "hai.tran@example.com"
+  },
+  {
+    "username": "vqm1993",
+    "password": "112233",
+    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "firstName": "Minh",
+    "lastName": "Vũ Quang",
+    "birthDate": "1993-06-30",
+    "phoneNumber": "0978123456",
+    "email": "minh.vu@example.com"
+  },
+  {
+    "username": "hth2000",
+    "password": "112233",
+    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "firstName": "Hương",
+    "lastName": "Hoàng Thị",
+    "birthDate": "2000-09-12",
+    "phoneNumber": "0967890123",
+    "email": "huong.hoang@example.com"
+  },
+  {
+    "username": "dhk1991",
+    "password": "112233",
+    "roles": ["DEPUTY_ROLE"],
+    "firstName": "Khanh",
+    "lastName": "Đỗ Hoàng",
+    "birthDate": "1991-03-25",
+    "phoneNumber": "0923456789",
+    "email": "khanh.do@example.com"
+  },
+  {
+    "username": "nvb1998",
+    "password": "112233",
+    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "firstName": "Bình",
+    "lastName": "Nguyễn Văn",
+    "birthDate": "1998-07-08",
+    "phoneNumber": "0945678901",
+    "email": "binh.nguyen@example.com"
+  },
+  {
+    "username": "ntm2001",
+    "password": "112233",
+    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "firstName": "Mai",
+    "lastName": "Nguyễn Thị",
+    "birthDate": "2001-02-14",
+    "phoneNumber": "0981122334",
+    "email": "mai.nguyen@example.com"
+  },
+  {
+    "username": "dtm1985",
+    "password": "112233",
+    "roles": ["LEADER_ROLE"],
+    "firstName": "Mạnh",
+    "lastName": "Đặng Tiến",
+    "birthDate": "1985-10-10",
+    "phoneNumber": "0918877665",
+    "email": "manh.dang@example.com"
+  },
+  {
+    "username": "pda1999",
+    "password": "112233",
+    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "firstName": "Anh",
+    "lastName": "Phan Đức",
+    "birthDate": "1999-05-18",
+    "phoneNumber": "0933221100",
+    "email": "anh.phan@example.com"
+  },
+  {
+    "username": "bth1996",
+    "password": "112233",
+    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "firstName": "Hà",
+    "lastName": "Bùi Thị",
+    "birthDate": "1996-12-01",
+    "phoneNumber": "0909090909",
+    "email": "ha.bui@example.com"
+  },
+  {
+    "username": "vtt2003",
+    "password": "112233",
+    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "firstName": "Tú",
+    "lastName": "Võ Thanh",
+    "birthDate": "2003-08-05",
+    "phoneNumber": "0977112233",
+    "email": "tu.vo@example.com"
+  },
+  {
+    "username": "ltt1994",
+    "password": "112233",
+    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "firstName": "Thảo",
+    "lastName": "Lương Thu",
+    "birthDate": "1994-04-20",
+    "phoneNumber": "0966554433",
+    "email": "thao.luong@example.com"
+  },
+  {
+    "username": "nva1987",
+    "password": "112233",
+    "roles": ["ADMIN_ROLE", "LEADER_ROLE"],
+    "firstName": "Anh",
+    "lastName": "Nguyễn Việt",
+    "birthDate": "1987-09-09",
+    "phoneNumber": "0911223344",
+    "email": "anh.nguyen@example.com"
+  }
+]

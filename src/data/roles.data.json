@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ADMIN_ROLE"
+  },
+  {
+    "name": "LEADER_ROLE"
+  },
+  {
+    "name": "DEPUTY_ROLE"
+  },
+  {
+    "name": "INSPECTION_OFFICER_ROLE"
+  },
+  {
+    "name": "FIREFIGHTING_OFFICER_ROLE"
+  }
+]
