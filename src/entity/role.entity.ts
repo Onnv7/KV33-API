@@ -11,5 +11,5 @@ export class RoleEntity {
   name: Role;
 
   @ManyToMany(() => AccountEntity, (account) => account.roles)
-  accounts: AccountEntity[];
+  accountList: AccountEntity[];
 }

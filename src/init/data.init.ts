@@ -5,7 +5,7 @@ import * as bcrypt from 'bcrypt';
 import { RoleRepository } from '../repository/role.repository';
 import { IndustryRepository } from '../repository/industry.repository';
 import { FieldRepository } from '../repository/field.repository';
-import { FacilityClassificationRepository } from '../repository/facility-classification.repository';
+import { FacilityAppendixRepository } from '../repository/facility-appendix.repository';
 
 @Injectable()
 export class DataSeederProvider implements OnModuleInit {
@@ -15,31 +15,30 @@ export class DataSeederProvider implements OnModuleInit {
     @Inject() private readonly industryRepository: IndustryRepository,
     @Inject() private readonly fieldRepository: FieldRepository,
     @Inject()
-    private readonly facilityClassificationRepository: FacilityClassificationRepository,
+    private readonly facilityAppendixRepository: FacilityAppendixRepository,
   ) {}
   async onModuleInit() {
     await this.seedRoles();
     await this.seedAccounts();
     await this.seedIndustries();
-    await this.seedFacilityClassifications();
+    await this.seedAppendixFacilityList();
   }
 
-  async seedFacilityClassifications() {
-    const filePath = './src/data/facility-classification.data.json';
+  async seedAppendixFacilityList() {
+    const filePath = './src/data/appendix.data.json';
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-    for (const classification of data) {
-      const classificationExisted =
-        await this.facilityClassificationRepository.findOneBy({
-          name: classification.name,
-        });
-      if (classificationExisted) {
+    for (const appendix of data) {
+      const appendixExisted = await this.facilityAppendixRepository.findOneBy({
+        name: appendix.name,
+      });
+      if (appendixExisted) {
         continue;
       }
-      await this.facilityClassificationRepository.save({
-        name: classification.name,
+      await this.facilityAppendixRepository.save({
+        name: appendix.name,
       });
     }
-    console.log('Created facility classification list');
+    console.log('Created facility appendix list');
   }
 
   async seedIndustries() {

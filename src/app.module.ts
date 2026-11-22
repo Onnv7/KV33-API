@@ -35,7 +35,7 @@ import { ProfileModule } from './module/profile/profile.module';
 import { RoleRepository } from './repository/role.repository';
 import { FacilityEntity } from './entity/facility.entity';
 import { FacilityModule } from './module/facility/facility.module';
-import { FacilityClassificationEntity } from './entity/facility-classification.entity';
+import { AppendixEntity } from './entity/appendix.entity';
 import { FacilityScaleEntity } from './entity/facility-scale.entity';
 import { IndustryEntity } from './entity/industry.entity';
 import { FieldEntity } from './entity/field.entity';
@@ -45,7 +45,7 @@ import { ManagementHistoryEntity } from './entity/management-history.entity';
 import { BatchEntity } from './entity/batch.entity';
 import { BatchRepository } from './repository/batch.repository';
 import { BatchModule } from './module/batch/batch.module';
-import { FacilityClassificationRepository } from './repository/facility-classification.repository';
+import { FacilityAppendixRepository } from './repository/facility-appendix.repository';
 import { DataSource } from 'typeorm/browser/data-source/index.js';
 import { FacilitySubscriber } from './entity/event/facility.event';
 import { TypeOrmSubscriberRegister } from './entity/event/subscriber.event';
@@ -53,6 +53,8 @@ import { FakeDataProvider } from './init/fake.init';
 import { IndustryModule } from './module/industry/industry.module';
 import { ExcelProvider } from './provider/excel.provider';
 import { ManagementHistoryRepository } from './repository/management-history.repository';
+import { CommandCenterEntity } from './entity/command-center.entity';
+import { CommandCenterRepository } from './repository/command-center.repository';
 
 const childModuleList = [
   AuthModule,
@@ -71,20 +73,22 @@ const repositories = [
   RoleRepository,
   FacilityRepository,
   BatchRepository,
-  FacilityClassificationRepository,
+  FacilityAppendixRepository,
   ManagementHistoryRepository,
+  CommandCenterRepository,
 ];
 const entityList = [
   AccountEntity,
   ProfileEntity,
   RoleEntity,
   FacilityEntity,
-  FacilityClassificationEntity,
+  AppendixEntity,
   FacilityScaleEntity,
   IndustryEntity,
   FieldEntity,
   ManagementHistoryEntity,
   BatchEntity,
+  CommandCenterEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];

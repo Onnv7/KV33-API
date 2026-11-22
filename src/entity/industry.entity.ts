@@ -37,5 +37,5 @@ export class IndustryEntity {
   updatedAt: Date;
 
   @OneToMany(() => FacilityEntity, (facility) => facility.industry)
-  facilities: FacilityEntity[];
+  facilityList: FacilityEntity[];
 }

@@ -76,11 +76,11 @@ export const ErrorResponseData = {
     subErrorMessage: 'Facility not found',
   } as ErrorData,
 
-  FACILITY_CLASSIFICATION_NOT_FOUND: {
+  APPENDIX_FACILITY_NOT_FOUND: {
     errorCode: ErrorCode.NOT_FOUND,
     errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
     subErrorCode: ErrorCode.NOT_FOUND * 100 + 4,
-    subErrorMessage: 'Facility classification not found',
+    subErrorMessage: 'Appendix facility not found',
   } as ErrorData,
 
   FIELD_NOT_FOUND: {
@@ -88,13 +88,6 @@ export const ErrorResponseData = {
     errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
     subErrorCode: ErrorCode.NOT_FOUND * 100 + 5,
     subErrorMessage: 'Field not found',
-  } as ErrorData,
-
-  CLASSIFICATION_NOT_FOUND: {
-    errorCode: ErrorCode.NOT_FOUND,
-    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
-    subErrorCode: ErrorCode.NOT_FOUND * 100 + 6,
-    subErrorMessage: 'Classifications not found',
   } as ErrorData,
 
   // FORBIDDEN

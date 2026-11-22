@@ -29,5 +29,5 @@ export class FieldEntity {
   updatedAt: Date;
 
   @OneToMany(() => IndustryEntity, (industry) => industry.field)
-  industries: IndustryEntity[];
+  industryList: IndustryEntity[];
 }

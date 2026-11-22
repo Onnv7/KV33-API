@@ -26,15 +26,15 @@ export class ManagementHistoryEntity {
   })
   facilityRecordStatus: FacilityRecordStatus;
 
-  @ManyToOne(() => FacilityEntity, (facility) => facility.managementHistories)
+  @ManyToOne(() => FacilityEntity, (facility) => facility.managementHistoryList)
   @JoinColumn({ name: 'facility_id' })
   facility: FacilityEntity;
 
-  @ManyToOne(() => AccountEntity, (account) => account.managementHistories)
+  @ManyToOne(() => AccountEntity, (account) => account.managementHistoryList)
   @JoinColumn({ name: 'account_id' })
   account: AccountEntity;
 
-  @ManyToOne(() => BatchEntity, (batch) => batch.managementHistories)
+  @ManyToOne(() => BatchEntity, (batch) => batch.managementHistoryList)
   @JoinColumn({ name: 'batch_id' })
   batch: BatchEntity;
 

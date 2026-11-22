@@ -26,7 +26,7 @@ export class AccountEntity {
   @Column({ unique: true })
   username: string;
 
-  @ManyToMany(() => RoleEntity, (role) => role.accounts)
+  @ManyToMany(() => RoleEntity, (role) => role.accountList)
   @JoinTable({
     name: 'account_role',
     joinColumn: { name: 'account_id', referencedColumnName: 'id' },
@@ -53,11 +53,11 @@ export class AccountEntity {
   updatedAt: Date;
 
   @OneToMany(() => FacilityEntity, (facility) => facility.editedBy)
-  facilities: FacilityEntity[];
+  facilityList: FacilityEntity[];
 
   @OneToMany(
     () => ManagementHistoryEntity,
     (managementHistory) => managementHistory.account,
   )
-  managementHistories: ManagementHistoryEntity[];
+  managementHistoryList: ManagementHistoryEntity[];
 }

@@ -51,12 +51,12 @@ export class BatchService {
     const batchEntity = await this.batchRepository.findOne({
       where: { id: batchId },
       relations: {
-        managementHistories: true,
+        managementHistoryList: true,
       },
     });
     if (!batchEntity) {
       throw new AppError(ErrorResponseData.BATCH_NOT_FOUND);
-    } else if (batchEntity.managementHistories.length > 0) {
+    } else if (batchEntity.managementHistoryList.length > 0) {
       throw new AppError(ErrorResponseData.BATCH_HAS_FACILITIES);
     }
     await this.batchRepository.delete({ id: batchId });

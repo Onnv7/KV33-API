@@ -25,15 +25,13 @@ export class FacilityRepository extends Repository<FacilityEntity> {
   }): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
       .leftJoinAndSelect('facility.facilityScale', 'facilityScale')
-      .leftJoinAndSelect(
-        'facility.facilityClassifications',
-        'facilityClassification',
-      )
+      .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
+      .leftJoinAndSelect('facility.commandCenter', 'commandCenter')
       .leftJoinAndSelect('facility.industry', 'industry')
       .leftJoinAndSelect('industry.field', 'field')
       .leftJoinAndSelect('facility.editedBy', 'editedBy')
       .leftJoinAndSelect('editedBy.profile', 'editedByProfile')
-      .leftJoinAndSelect('facility.managementHistories', 'managementHistory')
+      .leftJoinAndSelect('facility.managementHistoryList', 'managementHistory')
       .leftJoinAndSelect('managementHistory.batch', 'batch')
       .leftJoinAndSelect('managementHistory.account', 'historyAccount')
       .leftJoinAndSelect('historyAccount.profile', 'historyAccountProfile')
@@ -49,12 +47,8 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       queryBuilder.andWhere(
         new Brackets((qb) => {
           qb.where('facility.name LIKE :searchKey', { searchKey })
-            .orWhere('facility.pc07RecordCode LIKE :searchKey', {
-              searchKey,
-            })
-            .orWhere('facility.commandCenterCode LIKE :searchKey', {
-              searchKey,
-            });
+            .orWhere('facility.pc07RecordCode LIKE :searchKey', { searchKey })
+            .orWhere('commandCenter.code LIKE :searchKey', { searchKey });
         }),
       );
     }
@@ -78,19 +72,10 @@ export class FacilityRepository extends Repository<FacilityEntity> {
         { approvalStatuses: filters.fireSafetyApprovalStatus },
       );
     }
-    if (filters?.facilityClassifications?.length) {
-      queryBuilder.andWhere(
-        'facilityClassification.name IN (:...classifications)',
-        {
-          classifications: filters.facilityClassifications,
-        },
-      );
-    }
-    if (filters?.subjectToInsurance?.length) {
-      queryBuilder.andWhere(
-        'facility.subjectToInsurance IN (:...insuranceValues)',
-        { insuranceValues: filters.subjectToInsurance },
-      );
+    if (filters?.facilityAppendixList?.length) {
+      queryBuilder.andWhere('facilityAppendix.name IN (:...appendixList)', {
+        appendixList: filters.facilityAppendixList,
+      });
     }
 
     if (filters?.industry?.length) {
@@ -123,15 +108,13 @@ export class FacilityRepository extends Repository<FacilityEntity> {
   }): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
       .leftJoinAndSelect('facility.facilityScale', 'facilityScale')
-      .leftJoinAndSelect(
-        'facility.facilityClassifications',
-        'facilityClassification',
-      )
+      .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
+      .leftJoinAndSelect('facility.commandCenter', 'commandCenter')
       .leftJoinAndSelect('facility.industry', 'industry')
       .leftJoinAndSelect('industry.field', 'field')
       .leftJoinAndSelect('facility.editedBy', 'editedBy')
       .leftJoinAndSelect('editedBy.profile', 'editedByProfile')
-      .leftJoinAndSelect('facility.managementHistories', 'managementHistory')
+      .leftJoinAndSelect('facility.managementHistoryList', 'managementHistory')
       .leftJoinAndSelect('managementHistory.batch', 'batch')
       .leftJoinAndSelect('managementHistory.account', 'historyAccount')
       .leftJoinAndSelect('historyAccount.profile', 'historyAccountProfile')
@@ -141,19 +124,14 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       .andWhere('historyAccount.id = :accountId', { accountId })
       .andWhere('batch.id = :batchId', { batchId });
 
-    // Tìm kiếm theo tên cơ sở, mã PC07 hoặc mã Trung tâm chỉ huy.
     if (key?.trim()) {
       const searchKey = `%${key.trim()}%`;
 
       queryBuilder.andWhere(
         new Brackets((qb) => {
           qb.where('facility.name LIKE :searchKey', { searchKey })
-            .orWhere('facility.pc07RecordCode LIKE :searchKey', {
-              searchKey,
-            })
-            .orWhere('facility.commandCenterCode LIKE :searchKey', {
-              searchKey,
-            });
+            .orWhere('facility.pc07RecordCode LIKE :searchKey', { searchKey })
+            .orWhere('commandCenter.code LIKE :searchKey', { searchKey });
         }),
       );
     }
@@ -177,19 +155,10 @@ export class FacilityRepository extends Repository<FacilityEntity> {
         { approvalStatuses: filters.fireSafetyApprovalStatus },
       );
     }
-    if (filters?.facilityClassifications?.length) {
-      queryBuilder.andWhere(
-        'facilityClassification.name IN (:...classifications)',
-        {
-          classifications: filters.facilityClassifications,
-        },
-      );
-    }
-    if (filters?.subjectToInsurance?.length) {
-      queryBuilder.andWhere(
-        'facility.subjectToInsurance IN (:...insuranceValues)',
-        { insuranceValues: filters.subjectToInsurance },
-      );
+    if (filters?.facilityAppendixList?.length) {
+      queryBuilder.andWhere('facilityAppendix.name IN (:...appendixList)', {
+        appendixList: filters.facilityAppendixList,
+      });
     }
 
     if (filters?.industry?.length) {

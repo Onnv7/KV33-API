@@ -17,10 +17,11 @@ import {
   FacilityStatus,
 } from '../common/constant/enum.constant';
 import { AccountEntity } from './account.entity';
-import { FacilityClassificationEntity } from './facility-classification.entity';
+import { AppendixEntity as FacilityAppendixEntity } from './appendix.entity';
 import { FacilityScaleEntity } from './facility-scale.entity';
 import { IndustryEntity } from './industry.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
+import { CommandCenterEntity } from './command-center.entity';
 
 @Entity({ name: 'facility' })
 export class FacilityEntity {
@@ -35,9 +36,6 @@ export class FacilityEntity {
 
   @Column({ name: 'pc07_record_code', unique: true, nullable: true })
   pc07RecordCode: string;
-
-  @Column({ name: 'command_center_code', unique: true, nullable: true })
-  commandCenterCode: string;
 
   @Column({ name: 'street_name' })
   streetName: string;
@@ -59,9 +57,6 @@ export class FacilityEntity {
   })
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
-  @Column({ name: 'subject_to_insurance', type: 'boolean', default: false })
-  subjectToInsurance: boolean;
-
   @OneToOne(
     () => FacilityScaleEntity,
     (facilityScale) => facilityScale.facility,
@@ -70,7 +65,15 @@ export class FacilityEntity {
   @JoinColumn({ name: 'facility_scale_id' })
   facilityScale: FacilityScaleEntity;
 
-  @ManyToOne(() => IndustryEntity, (industry) => industry.facilities, {
+  @OneToOne(
+    () => CommandCenterEntity,
+    (facilityScale) => facilityScale.facility,
+    { cascade: true },
+  )
+  @JoinColumn({ name: 'command_center_id' })
+  commandCenter: CommandCenterEntity;
+
+  @ManyToOne(() => IndustryEntity, (industry) => industry.facilityList, {
     cascade: true,
   })
   @JoinColumn({ name: 'industry_id' })
@@ -85,25 +88,25 @@ export class FacilityEntity {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @ManyToOne(() => AccountEntity, (account) => account.facilities, {
+  @ManyToOne(() => AccountEntity, (account) => account.facilityList, {
     cascade: true,
   })
   @JoinColumn({ name: 'edited_by' })
   editedBy: AccountEntity;
 
   @ManyToMany(
-    () => FacilityClassificationEntity,
-    (facilityClassification) => facilityClassification.facilities,
+    () => FacilityAppendixEntity,
+    (facilityAppendix) => facilityAppendix.facilityList,
   )
   @JoinTable({
     name: 'facility_appendix',
     joinColumn: { name: 'facility_id', referencedColumnName: 'id' },
     inverseJoinColumn: {
-      name: 'facility_classification_id',
+      name: 'appendix_id',
       referencedColumnName: 'id',
     },
   })
-  facilityClassifications: FacilityClassificationEntity[];
+  facilityAppendixList: FacilityAppendixEntity[];
 
   @OneToMany(
     () => ManagementHistoryEntity,
@@ -112,7 +115,7 @@ export class FacilityEntity {
       cascade: ['insert', 'update'],
     },
   )
-  managementHistories: ManagementHistoryEntity[];
+  managementHistoryList: ManagementHistoryEntity[];
 
   @Column({
     name: 'facility_status',

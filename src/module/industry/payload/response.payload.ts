@@ -41,7 +41,7 @@ export class GetIndustryListResponse {
         name: fieldEntity.name,
         code: fieldEntity.code,
       };
-      response.industries = fieldEntity.industries.map((industry) => ({
+      response.industries = fieldEntity.industryList.map((industry) => ({
         id: industry.id,
         name: industry.name,
         code: industry.code,

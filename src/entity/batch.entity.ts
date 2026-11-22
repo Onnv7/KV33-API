@@ -33,5 +33,5 @@ export class BatchEntity {
       cascade: ['insert', 'update'],
     },
   )
-  managementHistories: ManagementHistoryEntity[];
+  managementHistoryList: ManagementHistoryEntity[];
 }

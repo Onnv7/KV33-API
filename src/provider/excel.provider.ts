@@ -7,11 +7,11 @@ import { IndustryRepository } from '../repository/industry.repository';
 import { BatchRepository } from '../repository/batch.repository';
 import {
   BatchStatus,
-  FacilityClassification,
+  FacilityAppendix,
   FireSafetyApprovalStatus,
   OwnerType,
 } from '../common/constant/enum.constant';
-import { FacilityClassificationRepository } from '../repository/facility-classification.repository';
+import { FacilityAppendixRepository } from '../repository/facility-appendix.repository';
 import { AuthContextProvider } from './auth-context.provider';
 import { AccountRepository } from '../repository/auth.repository';
 import { ManagementHistoryEntity } from '../entity/management-history.entity';
@@ -20,7 +20,7 @@ import { ManagementHistoryEntity } from '../entity/management-history.entity';
 export class ExcelProvider {
   constructor(
     private readonly industryRepository: IndustryRepository,
-    private readonly facilityClassificationRepository: FacilityClassificationRepository,
+    private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly authContextProvider: AuthContextProvider,
     private readonly accountRepository: AccountRepository,
     private readonly batchRepository: BatchRepository,
@@ -65,7 +65,7 @@ export class ExcelProvider {
       // const accountFacility: AccountFacilityEntity =
       //   new AccountFacilityEntity();
       // accountFacility.assignedBy = accountEntity;
-      facility.managementHistories = [
+      facility.managementHistoryList = [
         { ...facilityBatch, batch: batch, facility: facility },
       ];
       for (const [colIndex, col] of row.entries()) {
@@ -80,7 +80,7 @@ export class ExcelProvider {
             facility.pc07RecordCode = String(col).trim();
             break;
           case 3:
-            facility.commandCenterCode = String(col).trim();
+            facility.commandCenter.code = String(col).trim();
             break;
           case 6:
             const industryCode = String(col).trim();
@@ -110,36 +110,36 @@ export class ExcelProvider {
             facility.establishedYear = Number(col);
             break;
           case 13:
-            let name: FacilityClassification;
+            let name: FacilityAppendix;
             if (String(col).trim() === 'Nhóm I') {
-              name = FacilityClassification.APPENDIX_2_GROUP_1;
+              name = FacilityAppendix.APPENDIX_2_GROUP_1;
             } else if (String(col).trim() === 'Nhóm II') {
-              name = FacilityClassification.APPENDIX_2_GROUP_2;
+              name = FacilityAppendix.APPENDIX_2_GROUP_2;
             } else {
               throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
             }
-            const facilityClassification =
-              await this.facilityClassificationRepository.findOne({
+            const facilityAppendix =
+              await this.facilityAppendixRepository.findOne({
                 where: { name: name },
               });
-            facility.facilityClassifications = [
-              ...(facility.facilityClassifications
-                ? facility.facilityClassifications
+            facility.facilityAppendixList = [
+              ...(facility.facilityAppendixList
+                ? facility.facilityAppendixList
                 : []),
-              facilityClassification,
+              facilityAppendix,
             ];
             break;
           case 14:
             if (String(col).trim() === 'Thuộc') {
-              const facilityClassification =
-                await this.facilityClassificationRepository.findOne({
-                  where: { name: FacilityClassification.APPENDIX_3 },
+              const facilityAppendix =
+                await this.facilityAppendixRepository.findOne({
+                  where: { name: FacilityAppendix.APPENDIX_3 },
                 });
-              facility.facilityClassifications = [
-                ...(facility.facilityClassifications
-                  ? facility.facilityClassifications
+              facility.facilityAppendixList = [
+                ...(facility.facilityAppendixList
+                  ? facility.facilityAppendixList
                   : []),
-                facilityClassification,
+                facilityAppendix,
               ];
             } else if (String(col).trim() === 'Không thuộc') {
               break;
@@ -149,15 +149,15 @@ export class ExcelProvider {
             break;
           case 15:
             if (String(col).trim() === 'Thuộc') {
-              const facilityClassification =
-                await this.facilityClassificationRepository.findOne({
-                  where: { name: FacilityClassification.APPENDIX_4 },
+              const facilityAppendix =
+                await this.facilityAppendixRepository.findOne({
+                  where: { name: FacilityAppendix.APPENDIX_7 },
                 });
-              facility.facilityClassifications = [
-                ...(facility.facilityClassifications
-                  ? facility.facilityClassifications
+              facility.facilityAppendixList = [
+                ...(facility.facilityAppendixList
+                  ? facility.facilityAppendixList
                   : []),
-                facilityClassification,
+                facilityAppendix,
               ];
             } else if (String(col).trim() === 'Không thuộc') {
               break;
@@ -181,16 +181,8 @@ export class ExcelProvider {
               throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
             }
             break;
+
           case 17:
-            if (String(col).trim() === 'Thuộc') {
-              facility.subjectToInsurance = true;
-            } else if (String(col).trim() === 'Không thuộc') {
-              facility.subjectToInsurance = false;
-            } else {
-              throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-            }
-            break;
-          case 18:
             const floorNumber = Number(col);
             if (isNaN(floorNumber)) {
               throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
@@ -200,7 +192,7 @@ export class ExcelProvider {
               numberOfFloors: floorNumber,
             };
             break;
-          case 19:
+          case 18:
             const totalArea = Number(col);
             if (isNaN(totalArea)) {
               throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
@@ -210,7 +202,7 @@ export class ExcelProvider {
               totalArea: totalArea,
             };
             break;
-          case 20:
+          case 19:
             const volume = Number(col);
             if (isNaN(volume)) {
               throw new AppError(ErrorResponseData.DATA_SEND_INVALID);

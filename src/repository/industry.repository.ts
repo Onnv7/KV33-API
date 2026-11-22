@@ -3,7 +3,7 @@ import { IndustryEntity } from '../entity/industry.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { GetFieldStatisticResponse } from '../module/industry/payload/response.payload';
-import { FacilityClassification } from '../common/constant/enum.constant';
+import { FacilityAppendix } from '../common/constant/enum.constant';
 
 @Injectable()
 export class IndustryRepository extends Repository<IndustryEntity> {
@@ -18,13 +18,13 @@ export class IndustryRepository extends Repository<IndustryEntity> {
     const query = this.createQueryBuilder('industry')
       .leftJoin('industry.field', 'field')
       .leftJoin(
-        'industry.facilities',
+        'industry.facilityList',
         'facility',
         'facility.isDeleted = :isDeleted',
         { isDeleted: false },
       )
       .leftJoin(
-        'facility.managementHistories',
+        'facility.managementHistoryList',
         'managementHistory',
         `managementHistory.batch = :batchId
         ${accountId ? 'AND managementHistory.account = :accountId' : ''}`,
@@ -33,7 +33,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
           ...(accountId ? { accountId } : {}),
         },
       )
-      .leftJoin('facility.facilityClassifications', 'facilityClassification')
+      .leftJoin('facility.facilityAppendixList', 'facilityAppendix')
       .select('field.id', 'fieldId')
       .addSelect('field.name', 'fieldName')
       .addSelect('industry.id', 'industryId')
@@ -52,7 +52,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .addSelect(
         `COUNT(DISTINCT CASE
         WHEN managementHistory.id IS NOT NULL
-        AND facilityClassification.name = :appendix2Group1
+        AND facilityAppendix.name = :appendix2Group1
         THEN facility.id
       END)`,
         'appendix2Group1Count',
@@ -62,14 +62,14 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .addSelect(
         `COUNT(DISTINCT CASE
         WHEN managementHistory.id IS NOT NULL
-        AND facilityClassification.name = :appendix2Group2
+        AND facilityAppendix.name = :appendix2Group2
         THEN facility.id
       END)`,
         'appendix2Group2Count',
       )
       .setParameters({
-        appendix2Group1: FacilityClassification.APPENDIX_2_GROUP_1,
-        appendix2Group2: FacilityClassification.APPENDIX_2_GROUP_2,
+        appendix2Group1: FacilityAppendix.APPENDIX_2_GROUP_1,
+        appendix2Group2: FacilityAppendix.APPENDIX_2_GROUP_2,
       })
       .where('industry.isDeleted = :industryDeleted', {
         industryDeleted: false,

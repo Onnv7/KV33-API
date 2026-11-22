@@ -3,12 +3,24 @@ import {
   FacilityRecordStatus,
   OwnerType,
   FireSafetyApprovalStatus,
-  FacilityClassification,
+  FacilityAppendix,
   BatchStatus,
   FacilityStatus,
 } from '../../../common/constant/enum.constant';
 import { FacilityEntity } from '../../../entity/facility.entity';
+export class CommandCenterDto {
+  @ApiProperty({ required: true })
+  code: string;
 
+  @ApiProperty({ required: false })
+  isDbDeclared: boolean;
+
+  @ApiProperty({ required: false })
+  isTransmissionCommitted?: boolean;
+
+  @ApiProperty({ required: false })
+  hasInstalledTransmission?: boolean;
+}
 export class GetFacilityResponse {
   @ApiProperty()
   id: string;
@@ -28,8 +40,8 @@ export class GetFacilityResponse {
   @ApiProperty()
   pc07RecordCode: string;
 
-  @ApiProperty()
-  commandCenterCode: string;
+  @ApiProperty({ type: () => CommandCenterDto, required: true })
+  commandCenter: CommandCenterDto;
 
   @ApiProperty()
   streetName: string;
@@ -47,10 +59,7 @@ export class GetFacilityResponse {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty()
-  facilityClassifications: FacilityClassification[];
-
-  @ApiProperty()
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty()
   facilityScale: {
@@ -84,7 +93,7 @@ export class GetFacilityResponse {
     entity: FacilityEntity,
     batchId: string,
   ): GetFacilityResponse {
-    const managementHistory = entity.managementHistories?.find(
+    const managementHistory = entity.managementHistoryList?.find(
       (facilityBatch) => facilityBatch.batch?.id === batchId,
     );
     return {
@@ -94,16 +103,13 @@ export class GetFacilityResponse {
       facilityRecordStatus: managementHistory?.facilityRecordStatus,
       ownerType: entity.ownerType,
       pc07RecordCode: entity.pc07RecordCode,
-      commandCenterCode: entity.commandCenterCode,
+      commandCenter: entity.commandCenter,
       streetName: entity.streetName,
       neighborhood: entity.neighborhood,
       ward: entity.ward,
       establishedYear: entity.establishedYear,
       fireSafetyApprovalStatus: entity.fireSafetyApprovalStatus,
-      facilityClassifications: entity.facilityClassifications.map(
-        (fc) => fc.name,
-      ),
-      subjectToInsurance: entity.subjectToInsurance,
+      facilityAppendixList: entity.facilityAppendixList.map((fc) => fc.name),
       facilityScale: {
         numberOfFloors: entity.facilityScale?.numberOfFloors,
         totalArea: entity.facilityScale?.totalArea,
@@ -126,7 +132,7 @@ export class GetFacilityResponse {
         ' ' +
         managementHistory.account.profile.lastName,
       canDelete:
-        entity.managementHistories.length > 1 &&
+        entity.managementHistoryList.length > 1 &&
         managementHistory.batch.status === BatchStatus.OPEN,
     };
   }
@@ -138,12 +144,15 @@ export class CreateFacilityResponse {
 
   @ApiProperty()
   name: string;
+
   @ApiProperty()
   ownerType: OwnerType;
+
   @ApiProperty()
   pc07RecordCode: string;
-  @ApiProperty()
-  commandCenterCode: string;
+
+  @ApiProperty({ type: () => CommandCenterDto, required: true })
+  commandCenter: CommandCenterDto;
 
   @ApiProperty()
   streetName: string;
@@ -161,10 +170,7 @@ export class CreateFacilityResponse {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty()
-  facilityClassifications: FacilityClassification[];
-
-  @ApiProperty()
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty()
   facilityScale: {
@@ -191,16 +197,13 @@ export class CreateFacilityResponse {
       name: entity.name,
       ownerType: entity.ownerType,
       pc07RecordCode: entity.pc07RecordCode,
-      commandCenterCode: entity.commandCenterCode,
+      commandCenter: entity.commandCenter,
       streetName: entity.streetName,
       neighborhood: entity.neighborhood,
       ward: entity.ward,
       establishedYear: entity.establishedYear,
       fireSafetyApprovalStatus: entity.fireSafetyApprovalStatus,
-      facilityClassifications: entity.facilityClassifications.map(
-        (fc) => fc.name,
-      ),
-      subjectToInsurance: entity.subjectToInsurance,
+      facilityAppendixList: entity.facilityAppendixList.map((fc) => fc.name),
       facilityScale: {
         numberOfFloors: entity.facilityScale?.numberOfFloors,
         totalArea: entity.facilityScale?.totalArea,
@@ -229,8 +232,9 @@ export class UpdateFacilityResponse {
 
   @ApiProperty()
   pc07RecordCode: string;
-  @ApiProperty()
-  commandCenterCode: string;
+
+  @ApiProperty({ type: () => CommandCenterDto, required: true })
+  commandCenter: CommandCenterDto;
 
   @ApiProperty()
   streetName: string;
@@ -248,10 +252,7 @@ export class UpdateFacilityResponse {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty()
-  facilityClassifications: FacilityClassification[];
-
-  @ApiProperty()
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty()
   facilityScale: {
@@ -277,16 +278,13 @@ export class UpdateFacilityResponse {
       name: entity.name,
       ownerType: entity.ownerType,
       pc07RecordCode: entity.pc07RecordCode,
-      commandCenterCode: entity.commandCenterCode,
+      commandCenter: entity.commandCenter,
       streetName: entity.streetName,
       neighborhood: entity.neighborhood,
       ward: entity.ward,
       establishedYear: entity.establishedYear,
       fireSafetyApprovalStatus: entity.fireSafetyApprovalStatus,
-      facilityClassifications: entity.facilityClassifications.map(
-        (fc) => fc.name,
-      ),
-      subjectToInsurance: entity.subjectToInsurance,
+      facilityAppendixList: entity.facilityAppendixList.map((fc) => fc.name),
       facilityScale: {
         numberOfFloors: entity.facilityScale?.numberOfFloors,
         totalArea: entity.facilityScale?.totalArea,
@@ -348,7 +346,7 @@ export class GetFacilityStatisticsResponse {
   };
 
   @ApiProperty()
-  facilityClassificationStatistics: {
+  facilityAppendixStatistics: {
     appendix2Group1: number;
     appendix2Group2: number;
     appendix3: number;
@@ -361,12 +359,6 @@ export class GetFacilityStatisticsResponse {
     approvedAndAccepted: number;
     approvedNotAccepted: number;
     notApprovedNotAccepted: number;
-  };
-
-  @ApiProperty()
-  insuranceStatistics: {
-    subjectToInsurance: number;
-    notSubjectToInsurance: number;
   };
 
   @ApiProperty()
@@ -386,7 +378,7 @@ export class GetMyFacilityStatisticsResponse {
   };
 
   @ApiProperty()
-  facilityClassificationStatistics: {
+  facilityAppendixStatistics: {
     appendix2Group1: number;
     appendix2Group2: number;
     appendix3: number;
@@ -399,12 +391,6 @@ export class GetMyFacilityStatisticsResponse {
     approvedAndAccepted: number;
     approvedNotAccepted: number;
     notApprovedNotAccepted: number;
-  };
-
-  @ApiProperty()
-  insuranceStatistics: {
-    subjectToInsurance: number;
-    notSubjectToInsurance: number;
   };
 
   @ApiProperty()

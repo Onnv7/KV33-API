@@ -5,7 +5,7 @@ import {
   FireSafetyApprovalStatus,
   FacilityStatus,
 } from '../../../common/constant/enum.constant';
-import { FacilityClassification } from '../../../common/constant/enum.constant';
+import { FacilityAppendix } from '../../../common/constant/enum.constant';
 import {
   ArrayMinSize,
   IsArray,
@@ -47,10 +47,22 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   pc07RecordCode: string;
 
-  @ApiProperty({ example: '7925001351371' })
-  @IsString()
-  @Length(13)
-  commandCenterCode: string;
+  @ApiProperty({
+    required: true,
+    type: Object,
+    example: {
+      code: '7925006271043',
+      isDbDeclared: true,
+      isTransmissionCommitted: true,
+      hasInstalledTransmission: true,
+    },
+  })
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
 
   @ApiProperty({ example: '54d11268-3589-4244-adb2-caa155f6b6cf' })
   @IsString()
@@ -81,18 +93,11 @@ export class CreateFacilityRequest {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty({
-    example: [
-      FacilityClassification.APPENDIX_2_GROUP_1,
-      FacilityClassification.APPENDIX_3,
-    ],
+    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
   })
-  @IsEnum(FacilityClassification, { each: true })
+  @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
-  facilityClassificationList: FacilityClassification[];
-
-  @ApiProperty({ example: false })
-  @IsNotEmpty()
-  subjectToInsurance: boolean;
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty({ example: 3 })
   @IsNumber()
@@ -141,10 +146,22 @@ class CreateFacilityItemDto {
   @IsNotEmpty()
   pc07RecordCode: string;
 
-  @ApiProperty({ example: '7925001351371' })
-  @IsString()
-  @Length(13)
-  commandCenterCode: string;
+  @ApiProperty({
+    required: false,
+    type: Object,
+    example: {
+      code: '7925006271043',
+      isDbDeclared: true,
+      isTransmissionCommitted: true,
+      hasInstalledTransmission: true,
+    },
+  })
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
 
   @ApiProperty({ example: 'Số 123, Đường ABC' })
   @IsString()
@@ -171,20 +188,11 @@ class CreateFacilityItemDto {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty({
-    example: [
-      FacilityClassification.APPENDIX_2_GROUP_1,
-      FacilityClassification.APPENDIX_3,
-    ],
+    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
   })
-  @IsEnum(FacilityClassification, { each: true })
+  @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
-  facilityClassificationList: FacilityClassification[];
-
-  @ApiProperty({ example: false })
-  @IsNotEmpty()
-  subjectToInsurance: boolean;
-
-  // scale
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty({ example: 3 })
   @IsNumber()
@@ -217,7 +225,7 @@ export class CreateFacilityListRequest {
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => CreateFacilityItemDto)
-  facilities: CreateFacilityItemDto[];
+  facilityList: CreateFacilityItemDto[];
 
   @ApiProperty({ example: '54d11268-3589-4244-adb2-caa155f6b6cf' })
   @IsString()
@@ -250,10 +258,22 @@ export class UpdateFacilityDto {
   @IsNotEmpty()
   pc07RecordCode: string;
 
-  @ApiProperty({ example: '7925001351371' })
-  @IsString()
-  @Length(13)
-  commandCenterCode: string;
+  @ApiProperty({
+    required: true,
+    type: Object,
+    example: {
+      code: '7925006271043',
+      isDbDeclared: true,
+      isTransmissionCommitted: true,
+      hasInstalledTransmission: true,
+    },
+  })
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
 
   @ApiProperty({ example: 'Số 123, Đường ABC' })
   @IsString()
@@ -280,20 +300,11 @@ export class UpdateFacilityDto {
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty({
-    example: [
-      FacilityClassification.APPENDIX_2_GROUP_1,
-      FacilityClassification.APPENDIX_3,
-    ],
+    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
   })
-  @IsEnum(FacilityClassification, { each: true })
+  @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
-  facilityClassificationList: FacilityClassification[];
-
-  @ApiProperty({ example: false })
-  @IsNotEmpty()
-  subjectToInsurance: boolean;
-
-  // scale
+  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty({ example: 3 })
   @IsNumber()

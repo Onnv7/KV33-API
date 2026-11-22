@@ -22,7 +22,7 @@ import {
   GetIndustryListResponse,
 } from '../../module/industry/payload/response.payload';
 import {
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FireSafetyApprovalStatus,
   OwnerType,
@@ -257,16 +257,11 @@ export const SwaggerConstant = {
     type: String,
     isArray: true,
   },
-  SUBJECT_TO_INSURANCE_FACILITY_FILTER: {
-    name: 'subjectToInsurance',
-    example: [true, false],
-    type: Boolean,
-    isArray: true,
-  },
-  FACILITY_CLASSIFICATION_FILTER_FACILITY_FILTER: {
-    name: 'facilityClassifications',
-    enum: FacilityClassification,
-    example: [FacilityClassification.APPENDIX_2_GROUP_1],
+
+  APPENDIX_FACILITY_FILTER_FACILITY_FILTER: {
+    name: 'facilityAppendixList',
+    enum: FacilityAppendix,
+    example: [FacilityAppendix.APPENDIX_2_GROUP_1],
     description: 'Phân loại cơ sở',
     type: String,
     isArray: true,

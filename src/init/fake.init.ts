@@ -3,7 +3,7 @@ import { AuthContextProvider } from '../provider/auth-context.provider';
 import { AccountRepository } from '../repository/auth.repository';
 import { RoleRepository } from '../repository/role.repository';
 import { IndustryRepository } from '../repository/industry.repository';
-import { FacilityClassificationRepository } from '../repository/facility-classification.repository';
+import { FacilityAppendixRepository } from '../repository/facility-appendix.repository';
 import * as fs from 'fs';
 import { FacilityRepository } from '../repository/facility.repository';
 import * as bcrypt from 'bcrypt';
@@ -12,7 +12,7 @@ import { AppError } from '../common/model/response-api.model';
 import {
   BatchStatus,
   FacilityRecordStatus,
-  FacilityClassification,
+  FacilityAppendix,
 } from '../common/constant/enum.constant';
 import { BatchRepository } from '../repository/batch.repository';
 
@@ -24,7 +24,7 @@ export class FakeDataProvider implements OnModuleInit {
     private readonly industryRepository: IndustryRepository,
     private readonly facilityRepository: FacilityRepository,
     private readonly batchRepository: BatchRepository,
-    private readonly facilityClassificationRepository: FacilityClassificationRepository,
+    private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly authContextProvider: AuthContextProvider,
   ) {}
   async onModuleInit() {
@@ -82,53 +82,50 @@ export class FakeDataProvider implements OnModuleInit {
             }
             return result;
           });
-        const classifications = facility.facilityClassificationList;
+        const appendixList = facility.facilityAppendixList;
 
         if (
-          new Set(classifications).size !== classifications.length ||
-          (classifications.includes(
-            FacilityClassification.APPENDIX_2_GROUP_1,
-          ) &&
-            classifications.includes(FacilityClassification.APPENDIX_2_GROUP_2))
+          new Set(appendixList).size !== appendixList.length ||
+          (appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
+            appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2))
         ) {
           console.log(
             'Lỗi ne',
-            classifications.includes(
-              FacilityClassification.APPENDIX_2_GROUP_1,
-            ) &&
-              classifications.includes(
-                FacilityClassification.APPENDIX_2_GROUP_2,
-              ),
-            new Set(classifications).size !== classifications.length,
+            appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
+              appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2),
+            new Set(appendixList).size !== appendixList.length,
           );
           throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
         }
 
         console.log('Create facility:', facility.name);
 
-        const facilityClassificationList =
-          await this.facilityClassificationRepository
-            .findByNames(facility.facilityClassificationList)
-            .then((result) => {
-              if (!result || result.length === 0 || result.includes(null)) {
-                throw new AppError(
-                  ErrorResponseData.FACILITY_CLASSIFICATION_NOT_FOUND,
-                );
-              }
-              return result;
-            });
+        const facilityAppendixList = await this.facilityAppendixRepository
+          .findByNames(facility.facilityAppendixList)
+          .then((result) => {
+            if (!result || result.length === 0 || result.includes(null)) {
+              throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
+            }
+            return result;
+          });
         const facilityEntity = this.facilityRepository.create({
           name: facility.name,
           ownerType: facility.ownerType,
           pc07RecordCode: facility.pc07RecordCode,
-          commandCenterCode: facility.commandCenterCode,
+          commandCenter: {
+            code: facility.commandCenter.code,
+            isDbDeclared: facility.commandCenter.isDbDeclared,
+            isTransmissionCommitted:
+              facility.commandCenter.isTransmissionCommitted,
+            hasInstalledTransmission:
+              facility.commandCenter.hasInstalledTransmission,
+          },
           streetName: facility.streetName,
           neighborhood: facility.neighborhood,
           ward: facility.ward,
           establishedYear: facility.establishedYear,
           fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus,
-          facilityClassifications: facilityClassificationList,
-          subjectToInsurance: facility.subjectToInsurance,
+          facilityAppendixList: facilityAppendixList,
           facilityScale: {
             numberOfFloors: facility.numberOfFloors,
             totalArea: facility.totalArea,
@@ -136,7 +133,7 @@ export class FakeDataProvider implements OnModuleInit {
           },
           industry:
             industryList[Math.floor(Math.random() * industryList.length)],
-          managementHistories: [
+          managementHistoryList: [
             {
               batch: batchOpening,
               facilityRecordStatus: FacilityRecordStatus.ACTIVE,

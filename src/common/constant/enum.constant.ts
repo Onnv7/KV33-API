@@ -30,11 +30,11 @@ export enum FireSafetyApprovalStatus {
   NOT_APPROVED_NOT_ACCEPTED = 'NOT_APPROVED_NOT_ACCEPTED',
 }
 
-export enum FacilityClassification {
+export enum FacilityAppendix {
   APPENDIX_2_GROUP_1 = 'APPENDIX_2_GROUP_1',
   APPENDIX_2_GROUP_2 = 'APPENDIX_2_GROUP_2',
   APPENDIX_3 = 'APPENDIX_3',
-  APPENDIX_4 = 'APPENDIX_4',
+  APPENDIX_7 = 'APPENDIX_7',
 }
 
 export enum BatchStatus {
@@ -53,4 +53,9 @@ export enum FacilityStatus {
   TEMPORARILY_SUSPENDED = 'TEMPORARILY_SUSPENDED',
   INACTIVE = 'INACTIVE',
   DISSOLVED = 'DISSOLVED',
+}
+
+export enum DatabaseDeclarationStatus {
+  DECLARED = 'DECLARED',
+  NOT_DECLARED = 'NOT_DECLARED',
 }

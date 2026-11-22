@@ -12,12 +12,12 @@ import {
   IsString,
 } from 'class-validator';
 import {
-  FacilityClassification,
+  FacilityAppendix,
   FacilityRecordStatus,
   FireSafetyApprovalStatus,
   OwnerType,
 } from '../constant/enum.constant';
-import { FacilityClassificationEntity } from '../../entity/facility-classification.entity';
+import { AppendixEntity } from '../../entity/appendix.entity';
 
 export class PageSizeQuery {
   @Type(() => Number)
@@ -81,23 +81,9 @@ export class FacilityFilterQuery {
     value === undefined ? undefined : Array.isArray(value) ? value : [value],
   )
   @IsArray()
-  @IsEnum(FacilityClassification, { each: true })
+  @IsEnum(FacilityAppendix, { each: true })
   @IsOptional()
-  facilityClassifications?: FacilityClassification[];
-
-  @Transform(({ value }) =>
-    value === undefined
-      ? undefined
-      : (Array.isArray(value) ? value : [value]).map((item) => {
-          if (item === 'true' || item === true) return true;
-          if (item === 'false' || item === false) return false;
-          return item;
-        }),
-  )
-  @IsArray()
-  @IsBoolean({ each: true })
-  @IsOptional()
-  subjectToInsurance?: boolean[];
+  facilityAppendixList?: FacilityAppendix[];
 
   @Transform(({ value }) =>
     value === undefined ? undefined : Array.isArray(value) ? value : [value],

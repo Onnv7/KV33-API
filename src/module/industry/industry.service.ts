@@ -28,7 +28,7 @@ export class IndustryService {
         isDeleted: false,
       },
       relations: {
-        industries: true,
+        industryList: true,
       },
     });
     return GetIndustryListResponse.fromFieldEntityList(fieldList);
@@ -43,11 +43,11 @@ export class IndustryService {
         isDeleted: false,
       },
       relations: {
-        industries: true,
+        industryList: true,
       },
     });
     return GetIndustryByFieldCodeResponse.fromIndustryEntityList(
-      field?.industries || [],
+      field?.industryList || [],
     );
   }
 
@@ -69,7 +69,7 @@ export class IndustryService {
         isDeleted: false,
       },
       relations: {
-        industries: true,
+        industryList: true,
       },
     });
     if (!fieldEntity) {
@@ -77,7 +77,7 @@ export class IndustryService {
     }
 
     fieldEntity.name = body.name;
-    fieldEntity.industries = body.industryList.map(
+    fieldEntity.industryList = body.industryList.map(
       (industry) =>
         ({
           ...industry,
