@@ -90,6 +90,13 @@ export const ErrorResponseData = {
     subErrorMessage: 'Field not found',
   } as ErrorData,
 
+  INSPECTION_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 6,
+    subErrorMessage: 'Inspection not found',
+  } as ErrorData,
+
   // FORBIDDEN
   FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,
@@ -143,11 +150,11 @@ export const ErrorResponseData = {
     subErrorMessage: 'Batch has associated facilities',
   } as ErrorData,
 
-  DELETE_FACILITY_HAS_BATCHES: {
+  CANT_DELETE: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
     subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 3,
-    subErrorMessage: 'Facility has associated batches and cannot be deleted',
+    subErrorMessage: 'Cannot delete because it has associated records.',
   } as ErrorData,
 
   BATCH_CLOSED_CANNOT_UPDATE: {

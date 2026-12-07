@@ -4,6 +4,8 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm/browser';
 import { FacilityAppendix } from '../common/constant/enum.constant';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { ErrorResponseData } from '../common/constant/response.constant';
+import { AppError } from '../common/model/response-api.model';
 
 @Injectable()
 export class FacilityAppendixRepository extends Repository<AppendixEntity> {
@@ -11,7 +13,9 @@ export class FacilityAppendixRepository extends Repository<AppendixEntity> {
     super(AppendixEntity, dataSource.createEntityManager());
   }
 
-  async findByNames(names: FacilityAppendix[]): Promise<AppendixEntity[]> {
+  async findByNamesOrFail(
+    names: FacilityAppendix[],
+  ): Promise<AppendixEntity[]> {
     const facilityAppendixEntityList = await Promise.all(
       names.map(
         async (name) =>
@@ -23,6 +27,13 @@ export class FacilityAppendixRepository extends Repository<AppendixEntity> {
           }),
       ),
     );
+    if (
+      !facilityAppendixEntityList ||
+      facilityAppendixEntityList.length === 0 ||
+      facilityAppendixEntityList.includes(null)
+    ) {
+      throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
+    }
     return facilityAppendixEntityList;
   }
 }

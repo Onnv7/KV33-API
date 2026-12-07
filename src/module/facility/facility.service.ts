@@ -8,7 +8,7 @@ import { IndustryRepository } from '../../repository/industry.repository';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
-  DeleteFacilityListDto,
+  DeleteFacilityListRequest,
   UpdateFacilityDto,
 } from './payload/facility.request';
 import {
@@ -62,15 +62,9 @@ export class FacilityService {
   ): Promise<CreateFacilityResponse> {
     const accountId = this.authContextProvider.getAuthContext().user?.id;
     const account = await this.accountRepository.findOneBy({ id: accountId });
-    const industry = await this.industryRepository.findOne({
-      where: { id: body.industryId },
-      relations: {
-        field: true,
-      },
-    });
-    if (!industry) {
-      throw new AppError(ErrorResponseData.INDUSTRY_NOT_FOUND);
-    }
+    const industry = await this.industryRepository.findByIdOrFail(
+      body.industryId,
+    );
     const batch = await this.batchRepository
       .findOne({
         where: { id: body.batchId, status: BatchStatus.OPEN },
@@ -92,14 +86,10 @@ export class FacilityService {
       throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
     }
 
-    const facilityAppendixList = await this.facilityAppendixRepository
-      .findByNames(body.facilityAppendixList)
-      .then((result) => {
-        if (!result || result.length === 0 || result.includes(null)) {
-          throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
-        }
-        return result;
-      });
+    const facilityAppendixList =
+      await this.facilityAppendixRepository.findByNamesOrFail(
+        body.facilityAppendixList,
+      );
 
     const facility = this.facilityRepository.create({
       name: body.name,
@@ -277,7 +267,7 @@ export class FacilityService {
       }
 
       const facilityAppendixList = await this.facilityAppendixRepository
-        .findByNames(facilityData.facilityAppendixList)
+        .findByNamesOrFail(facilityData.facilityAppendixList)
         .then((result) => {
           if (!result || result.length === 0 || result.includes(null)) {
             throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
@@ -370,6 +360,10 @@ export class FacilityService {
         key: keyQuery.key,
         filters: facilityFilterQuery,
       });
+    console.log(
+      '🚀 ~ FacilityService ~ getFacilityList ~ facilityList:',
+      facilityList,
+    );
 
     const totalPages = Math.ceil(totalItems / pageSize);
     return {
@@ -388,18 +382,22 @@ export class FacilityService {
   }
 
   async deleteFacility(facilityId: string): Promise<void> {
-    const facility = await this.facilityRepository.findOne({
-      where: { id: facilityId, isDeleted: false },
-      relations: {
-        managementHistoryList: {
-          batch: true,
+    const facility =
+      await this.facilityRepository.findOneOrFailByIdWithOpenedBatch(
+        facilityId,
+        false,
+        {
+          managementHistoryList: true,
+          penaltyList: true,
+          inspectionList: true,
         },
-      },
-    });
-    if (!facility) {
-      throw new Error('Facility not found');
-    } else if (facility.managementHistoryList.length > 1) {
-      throw new AppError(ErrorResponseData.DELETE_FACILITY_HAS_BATCHES);
+      );
+    if (
+      facility.managementHistoryList.length > 1 ||
+      facility.penaltyList?.length > 0 ||
+      facility.inspectionList?.length > 0
+    ) {
+      throw new AppError(ErrorResponseData.CANT_DELETE);
     }
     facility.isDeleted = true;
     await this.facilityRepository.save(facility);
@@ -446,36 +444,27 @@ export class FacilityService {
     });
   }
 
-  async deleteFacilityList(body: DeleteFacilityListDto): Promise<void> {
+  async deleteFacilityList(body: DeleteFacilityListRequest): Promise<void> {
     const idList = body.facilityIdList;
-    const batchOpen = await this.batchRepository.findOne({
-      where: { status: BatchStatus.OPEN },
-    });
+
     for (const id of idList) {
-      const facilityEntity = await this.facilityRepository
-        .findOne({
-          where: { id, isDeleted: false },
-          relations: {
-            facilityScale: true,
-            facilityAppendixList: true,
-            managementHistoryList: {
-              batch: true,
-            },
+      const facilityEntity =
+        await this.facilityRepository.findOneOrFailByIdWithOpenedBatch(
+          id,
+          false,
+          {
+            managementHistoryList: true,
+            penaltyList: true,
+            inspectionList: true,
           },
-        })
-        .then((facility) => {
-          if (!facility)
-            throw new AppError(ErrorResponseData.FACILITY_NOT_FOUND);
-          return facility;
-        });
+        );
 
       if (
-        facilityEntity.managementHistoryList.length > 1 &&
-        facilityEntity.managementHistoryList.find(
-          (history) => history.batch.id === batchOpen.id,
-        )
+        facilityEntity.managementHistoryList.length > 1 ||
+        facilityEntity.penaltyList?.length > 0 ||
+        facilityEntity.inspectionList?.length > 0
       ) {
-        throw new AppError(ErrorResponseData.DELETE_FACILITY_HAS_BATCHES);
+        throw new AppError(ErrorResponseData.CANT_DELETE);
       }
       facilityEntity.isDeleted = true;
       await this.facilityRepository.save(facilityEntity);
@@ -485,67 +474,13 @@ export class FacilityService {
     batchId: string,
     accountId?: string,
   ): Promise<GetFacilityStatisticsResponse> {
-    // Query chung cho tất cả thống kê
-    const createBaseQuery = () => {
-      const queryBuilder = this.facilityRepository
-        .createQueryBuilder('facility')
-        .innerJoin('facility.managementHistoryList', 'history')
-        .innerJoin('history.batch', 'batch')
-        .where('facility.isDeleted = :isDeleted', { isDeleted: false })
-        .andWhere('batch.id = :batchId', { batchId });
-
-      // Chỉ lọc theo accountId khi có truyền vào
-      if (accountId) {
-        queryBuilder
-          .innerJoin('history.account', 'account')
-          .andWhere('account.id = :accountId', { accountId });
-      }
-
-      return queryBuilder;
-    };
-
-    // Thực hiện các truy vấn song song
-    const [
+    const {
       totalFacilities,
       facilityStatusCounts,
       appendixCounts,
       approvalStatusCounts,
       ownerTypeCounts,
-    ] = await Promise.all([
-      // Tổng số cơ sở
-      createBaseQuery()
-        .select('COUNT(DISTINCT facility.id)', 'total')
-        .getRawOne(),
-
-      // Thống kê theo FacilityStatus
-      createBaseQuery()
-        .select('history.facilityRecordStatus', 'facilityRecordStatus')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('history.facilityRecordStatus')
-        .getRawMany(),
-
-      // Thống kê theo FacilityAppendix
-      createBaseQuery()
-        .innerJoin('facility.facilityAppendixList', 'appendix')
-        .select('appendix.name', 'appendix')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('appendix.name')
-        .getRawMany(),
-
-      // Thống kê theo FireSafetyApprovalStatus
-      createBaseQuery()
-        .select('facility.fireSafetyApprovalStatus', 'status')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('facility.fireSafetyApprovalStatus')
-        .getRawMany(),
-
-      // Thống kê theo OwnerType
-      createBaseQuery()
-        .select('facility.ownerType', 'ownerType')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('facility.ownerType')
-        .getRawMany(),
-    ]);
+    } = await this.facilityRepository.getStatisticsRaw(batchId, accountId);
 
     const toNumber = (value: unknown): number => Number(value ?? 0);
 
@@ -595,7 +530,6 @@ export class FacilityService {
       }
     });
 
-    // Ánh xạ vào DTO
     const result: GetFacilityStatisticsResponse = {
       totalFacilities: {
         total: toNumber(totalFacilities.total),

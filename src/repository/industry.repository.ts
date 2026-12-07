@@ -4,11 +4,26 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { GetFieldStatisticResponse } from '../module/industry/payload/response.payload';
 import { FacilityAppendix } from '../common/constant/enum.constant';
+import { ErrorResponseData } from '../common/constant/response.constant';
+import { AppError } from '../common/model/response-api.model';
 
 @Injectable()
 export class IndustryRepository extends Repository<IndustryEntity> {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {
     super(IndustryEntity, dataSource.createEntityManager());
+  }
+
+  async findByIdOrFail(industryId: string): Promise<IndustryEntity> {
+    const industry = await this.findOne({
+      where: { id: industryId },
+      relations: {
+        field: true,
+      },
+    });
+    if (!industry) {
+      throw new AppError(ErrorResponseData.INDUSTRY_NOT_FOUND);
+    }
+    return industry;
   }
 
   async getFieldStatistics(

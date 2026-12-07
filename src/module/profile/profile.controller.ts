@@ -9,7 +9,7 @@ import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator'
 import { UpdateProfileDto } from './payload/profile.request';
 import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
-  SwaggerResponse,
+  SwaggerSummary,
   SwaggerConstant,
 } from '../../common/constant/swagger.constant';
 
@@ -22,7 +22,7 @@ export class ProfileController extends AppController {
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.PROFILE.GET_PROFILE_BY_ACCOUNT_ID,
+    ...SwaggerSummary.PROFILE.GET_PROFILE_BY_ACCOUNT_ID,
     allowedAllRoles: true,
   })
   @Get(':accountId')
@@ -35,7 +35,7 @@ export class ProfileController extends AppController {
 
   @ApiParam(SwaggerConstant.PROFILE_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.PROFILE.UPDATE_PROFILE_BY_PROFILE_ID,
+    ...SwaggerSummary.PROFILE.UPDATE_PROFILE_BY_PROFILE_ID,
     allowedAllRoles: true,
   })
   @Put(':profileId')

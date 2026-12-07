@@ -24,9 +24,13 @@ import {
 import {
   FacilityAppendix,
   FacilityRecordStatus,
+  FacilityStatus,
   FireSafetyApprovalStatus,
+  InspectionScheduleStatus,
+  InspectionType,
   OwnerType,
 } from './enum.constant';
+import { response } from 'express';
 const PROFILE = {
   GET_PROFILE_BY_ACCOUNT_ID: {
     summary: 'Get profile data by account ID',
@@ -176,13 +180,93 @@ const INDUSTRY = {
   },
 };
 
-export const SwaggerResponse = {
+const INSPECTION = {
+  CREATE_INSPECTION_SCHEDULE: {
+    summary: 'Create inspection schedule list',
+    status: HttpStatusCode.OK,
+  },
+  CREATE_INSPECTION_REPORT: {
+    summary: 'Create inspection report',
+    status: HttpStatusCode.OK,
+  },
+  GET_INSPECTION_SCHEDULE_LIST: {
+    dataType: [GetIndustryListResponse],
+    summary: 'Get inspection schedule list',
+    status: HttpStatusCode.OK,
+  },
+  DELETE_INSPECTION_LIST: {
+    summary: 'Delete inspection list',
+    status: HttpStatusCode.OK,
+  },
+};
+
+export const SwaggerSummary = {
   PROFILE,
   AUTH,
   ACCOUNT,
   FACILITY,
   BATCH,
   INDUSTRY,
+  INSPECTION,
+};
+
+export const SwaggerBody = {
+  INSPECTION_TYPE: {
+    name: 'type',
+    example: InspectionType.PERIODIC,
+    description: 'Inspection type',
+    enumName: 'InspectionType',
+    type: InspectionType,
+  },
+  FACILITY_STATUS: {
+    name: 'type',
+    example: FacilityStatus.ACTIVE,
+    description: 'Facility status',
+    enumName: 'FacilityStatus',
+    type: FacilityStatus,
+  },
+  INSPECTION_DATE: {
+    name: 'date',
+    example: '2026-11-22T00:00:00.000Z',
+    type: String,
+    format: 'date-time',
+  },
+  FACILITY_ID: {
+    example: '6af76fee-3e95-47b4-984f-b1839ee4209c',
+    name: 'facilityId',
+  },
+  ACCOUNT_ID: {
+    name: 'accountId',
+    example: 'c596eb27-8d96-4557-b827-38240640bd42',
+  },
+  PROFILE_ID: {
+    example: 'bdab203e-f28e-40e9-9fd9-cb9e7c7b462f',
+    name: 'profileId',
+  },
+  INDUSTRY_ID: {
+    example: '19b6a5bc-7986-4652-a648-d1aa556c2cca',
+    name: 'industryId',
+  },
+  INSPECTION_ID: {
+    example: '19b6a5bc-7986-4652-a648-d1aa556c2cca',
+    name: 'inspectionId',
+  },
+  ID: {
+    example: '19b6a5bc-7986-4652-a648-d1aa556c2cca',
+    name: 'id',
+  },
+  HAS_INSURANCE: {
+    example: false,
+    name: 'hasInsurance',
+  },
+  GUIDELINE_COUNT: {
+    name: 'guidelineCount',
+    example: 7,
+  },
+  NOTE: {
+    name: 'note',
+    example: 'This is a note',
+  },
 };
 
 export const SwaggerConstant = {
@@ -210,7 +294,9 @@ export const SwaggerConstant = {
     required: true,
     description: 'Facility ID',
   },
-  // query
+};
+
+export const SwaggerQuery = {
   PAGING: [
     { name: 'page', required: true, example: 1 },
     { name: 'pageSize', required: true, example: 10 },
@@ -223,6 +309,11 @@ export const SwaggerConstant = {
   ACCOUNT_ID_OPTIONAL: {
     name: 'accountId',
     description: 'Account ID',
+    example: 'c596eb27-8d96-4557-b827-38240640bd42',
+  },
+  ACCOUNT_ID: {
+    require: true,
+    name: 'accountId',
     example: 'c596eb27-8d96-4557-b827-38240640bd42',
   },
   FIELD_ID: {
@@ -258,18 +349,41 @@ export const SwaggerConstant = {
     isArray: true,
   },
 
-  APPENDIX_FACILITY_FILTER_FACILITY_FILTER: {
+  APPENDIX_FACILITY_FILTER: {
     name: 'facilityAppendixList',
     enum: FacilityAppendix,
     example: [FacilityAppendix.APPENDIX_2_GROUP_1],
-    description: 'Phân loại cơ sở',
+    description: 'Facility appendix',
     type: String,
     isArray: true,
   },
-  FACILITY_INDUSTRY_FILTER_FACILITY_FILTER: {
+  FACILITY_INDUSTRY_FILTER: {
     name: 'industryId',
     example: ['19b6a5bc-7986-4652-a648-d1aa556c2cca'],
-    description: 'Danh sách ID ngành nghề',
+    description: 'Industry id list',
+    type: String,
+    isArray: true,
+  },
+
+  FROM_DATE: {
+    name: 'from',
+    description: 'From date',
+    example: '2026-11-19T00:00:00.000Z',
+    type: String,
+    format: 'date-time',
+  },
+  TO_DATE: {
+    name: 'to',
+    description: 'To date',
+    example: '2026-12-22T00:00:00.000Z',
+    type: String,
+    format: 'date-time',
+  },
+  INSPECTION_STATUS_LIST: {
+    name: 'status',
+    enum: InspectionScheduleStatus,
+    example: [InspectionScheduleStatus.DUE_TODAY],
+    description: 'Inspection status',
     type: String,
     isArray: true,
   },

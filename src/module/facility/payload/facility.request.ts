@@ -327,7 +327,7 @@ export class UpdateFacilityDto {
   industryId: string;
 }
 
-export class DeleteFacilityListDto {
+export class DeleteFacilityListRequest {
   @ApiProperty({ example: ['6af76fee-3e95-47b4-984f-b1839ee4209c'] })
   @IsArray()
   @IsNotEmpty()

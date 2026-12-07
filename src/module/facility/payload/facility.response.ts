@@ -132,7 +132,9 @@ export class GetFacilityResponse {
         ' ' +
         managementHistory.account.profile.lastName,
       canDelete:
-        entity.managementHistoryList.length > 1 &&
+        (entity.managementHistoryList.length === 1 ||
+          entity.penaltyList?.length > 0 ||
+          entity.inspectionList?.length > 0) &&
         managementHistory.batch.status === BatchStatus.OPEN,
     };
   }
@@ -313,6 +315,10 @@ export class GetFacilityListResponse {
   facilityList: GetFacilityResponse[];
 
   static fromFacilityEntityList(entities: FacilityEntity[], batchId: string) {
+    console.log(
+      '🚀 ~ GetFacilityListResponse ~ fromFacilityEntityList ~ entities:',
+      entities,
+    );
     return entities.map((entity) =>
       GetFacilityResponse.fromFacilityEntity(entity, batchId),
     );

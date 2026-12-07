@@ -1,13 +1,56 @@
-import { Brackets, DataSource, Repository } from 'typeorm';
+import {
+  Brackets,
+  DataSource,
+  FindOptionsRelations,
+  Repository,
+} from 'typeorm';
 import { FacilityEntity } from '../entity/facility.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { FacilityFilterQuery } from '../common/model/query.model';
+import { BatchEntity } from '../entity/batch.entity';
+import { ErrorResponseData } from '../common/constant/response.constant';
+import { AppError } from '../common/model/response-api.model';
+import { BatchRepository } from './batch.repository';
 
 @Injectable()
 export class FacilityRepository extends Repository<FacilityEntity> {
-  constructor(@InjectDataSource() private dataSource: DataSource) {
+  constructor(
+    @InjectDataSource() private dataSource: DataSource,
+    private readonly batchRepository: BatchRepository,
+  ) {
     super(FacilityEntity, dataSource.createEntityManager());
+  }
+
+  async findOneOrFailByIdWithOpenedBatch(
+    facilityId: string,
+    isDeleted: boolean = false,
+    relations?: FindOptionsRelations<FacilityEntity>,
+  ): Promise<FacilityEntity> {
+    const batch = await this.batchRepository.findOpenBatchOrFail();
+
+    const mergedRelations: FindOptionsRelations<FacilityEntity> = {
+      ...relations,
+    };
+
+    const facility = await this.findOneOrFail({
+      where: {
+        id: facilityId,
+        isDeleted,
+        managementHistoryList: {
+          batch: {
+            id: batch.id,
+          },
+        },
+      },
+      relations: mergedRelations,
+    });
+
+    if (!facility) {
+      throw new AppError(ErrorResponseData.FACILITY_NOT_FOUND);
+    }
+
+    return facility;
   }
 
   async findAllWithFilters({
@@ -172,5 +215,68 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();
+  }
+
+  async getStatisticsRaw(batchId: string, accountId?: string): Promise<any> {
+    const createBaseQuery = () => {
+      const queryBuilder = this.createQueryBuilder('facility')
+        .innerJoin('facility.managementHistoryList', 'history')
+        .innerJoin('history.batch', 'batch')
+        .where('facility.isDeleted = :isDeleted', { isDeleted: false })
+        .andWhere('batch.id = :batchId', { batchId });
+
+      if (accountId) {
+        queryBuilder
+          .innerJoin('history.account', 'account')
+          .andWhere('account.id = :accountId', { accountId });
+      }
+
+      return queryBuilder;
+    };
+
+    const [
+      totalFacilities,
+      facilityStatusCounts,
+      appendixCounts,
+      approvalStatusCounts,
+      ownerTypeCounts,
+    ] = await Promise.all([
+      createBaseQuery()
+        .select('COUNT(DISTINCT facility.id)', 'total')
+        .getRawOne(),
+
+      createBaseQuery()
+        .select('history.facilityRecordStatus', 'facilityRecordStatus')
+        .addSelect('COUNT(DISTINCT facility.id)', 'count')
+        .groupBy('history.facilityRecordStatus')
+        .getRawMany(),
+
+      createBaseQuery()
+        .innerJoin('facility.facilityAppendixList', 'appendix')
+        .select('appendix.name', 'appendix')
+        .addSelect('COUNT(DISTINCT facility.id)', 'count')
+        .groupBy('appendix.name')
+        .getRawMany(),
+
+      createBaseQuery()
+        .select('facility.fireSafetyApprovalStatus', 'status')
+        .addSelect('COUNT(DISTINCT facility.id)', 'count')
+        .groupBy('facility.fireSafetyApprovalStatus')
+        .getRawMany(),
+
+      createBaseQuery()
+        .select('facility.ownerType', 'ownerType')
+        .addSelect('COUNT(DISTINCT facility.id)', 'count')
+        .groupBy('facility.ownerType')
+        .getRawMany(),
+    ]);
+
+    return {
+      totalFacilities,
+      facilityStatusCounts,
+      appendixCounts,
+      approvalStatusCounts,
+      ownerTypeCounts,
+    };
   }
 }

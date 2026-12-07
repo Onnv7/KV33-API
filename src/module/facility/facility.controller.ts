@@ -14,7 +14,7 @@ import { AppController } from '../../app.controller';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
-  DeleteFacilityListDto,
+  DeleteFacilityListRequest as DeleteFacilityListRequest,
   UpdateFacilityDto,
 } from './payload/facility.request';
 import { FacilityService } from './facility.service';
@@ -22,11 +22,13 @@ import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator'
 import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
   SwaggerConstant,
-  SwaggerResponse,
+  SwaggerQuery,
+  SwaggerSummary,
 } from '../../common/constant/swagger.constant';
 import { ApiConsumes, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import {
+  GetAllFacilityListResponse,
   GetFacilityListResponse,
   GetFacilityStatisticsResponse,
   GetMyFacilityStatisticsResponse,
@@ -46,6 +48,7 @@ import {
 } from '../../common/model/query.model';
 import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
 import type { Multer } from 'multer';
+import { Role } from '../../common/constant/enum.constant';
 
 @ApiTags('FACILITY')
 @Controller('facility')
@@ -55,22 +58,23 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.CREATE_FACILITY,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.CREATE_FACILITY,
+    roles: [Role.INSPECTION_OFFICER],
   })
   @Post()
   async createFacility(
     @Body() body: CreateFacilityRequest,
   ): Promise<ResponseAPI<CreateFacilityResponse>> {
+    const data = await this.facilityService.createFacility(body);
     return {
       message: ResponseMessage.CREATE,
-      data: await this.facilityService.createFacility(body),
+      data,
     };
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.CREATE_FACILITY_LIST,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.CREATE_FACILITY_LIST,
+    roles: [Role.INSPECTION_OFFICER],
   })
   @Post('list')
   async createFacilityList(
@@ -83,11 +87,11 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.GET_FACILITY_BY_ID,
+    ...SwaggerSummary.FACILITY.GET_FACILITY_BY_ID,
     allowedAllRoles: true,
   })
   @ApiParam(SwaggerConstant.FACILITY_ID)
-  @ApiQueryURL([SwaggerConstant.BATCH_ID])
+  @ApiQueryURL([SwaggerQuery.BATCH_ID])
   @Get(':facilityId')
   async getFacilityById(
     @Param('facilityId') facilityId: string,
@@ -100,10 +104,10 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.UPDATE_FACILITY,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.UPDATE_FACILITY,
+    roles: [Role.INSPECTION_OFFICER],
   })
-  @ApiQueryURL([SwaggerConstant.BATCH_ID])
+  @ApiQueryURL([SwaggerQuery.BATCH_ID])
   @ApiParam(SwaggerConstant.FACILITY_ID)
   @Put(':facilityId')
   async updateFacility(
@@ -122,17 +126,17 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.GET_ALL_FACILITY_LIST,
+    ...SwaggerSummary.FACILITY.GET_ALL_FACILITY_LIST,
     allowedAllRoles: true,
   })
   @ApiQueryURL([
-    ...SwaggerConstant.PAGING,
-    SwaggerConstant.BATCH_ID,
-    SwaggerConstant.FACILITY_STATUS_FACILITY_FILTER,
-    SwaggerConstant.OWNER_TYPE_FACILITY_FILTER,
-    SwaggerConstant.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
-    SwaggerConstant.APPENDIX_FACILITY_FILTER_FACILITY_FILTER,
-    SwaggerConstant.FACILITY_INDUSTRY_FILTER_FACILITY_FILTER,
+    ...SwaggerQuery.PAGING,
+    SwaggerQuery.BATCH_ID,
+    SwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
+    SwaggerQuery.OWNER_TYPE_FACILITY_FILTER,
+    SwaggerQuery.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
+    SwaggerQuery.APPENDIX_FACILITY_FILTER,
+    SwaggerQuery.FACILITY_INDUSTRY_FILTER,
   ])
   @Get('')
   async getAllFacilityList(
@@ -140,7 +144,7 @@ export class FacilityController extends AppController {
     @Query() batchIdQuery: BatchIdQuery,
     @Query() keyQuery: KeyQuery,
     @Query() facilityFilterQuery: FacilityFilterQuery,
-  ) {
+  ): Promise<ResponseAPI<GetAllFacilityListResponse>> {
     const data = await this.facilityService.getAllFacilityList(
       pageSizeQuery,
       batchIdQuery,
@@ -154,19 +158,19 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.GET_FACILITY_LIST,
+    ...SwaggerSummary.FACILITY.GET_FACILITY_LIST,
     allowedAllRoles: true,
   })
   @ApiQueryURL([
-    ...SwaggerConstant.PAGING,
-    SwaggerConstant.BATCH_ID,
-    SwaggerConstant.ACCOUNT_ID,
-    SwaggerConstant.KEY,
-    SwaggerConstant.FACILITY_STATUS_FACILITY_FILTER,
-    SwaggerConstant.OWNER_TYPE_FACILITY_FILTER,
-    SwaggerConstant.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
-    SwaggerConstant.APPENDIX_FACILITY_FILTER_FACILITY_FILTER,
-    SwaggerConstant.FACILITY_INDUSTRY_FILTER_FACILITY_FILTER,
+    ...SwaggerQuery.PAGING,
+    SwaggerQuery.BATCH_ID,
+    SwaggerQuery.ACCOUNT_ID,
+    SwaggerQuery.KEY,
+    SwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
+    SwaggerQuery.OWNER_TYPE_FACILITY_FILTER,
+    SwaggerQuery.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
+    SwaggerQuery.APPENDIX_FACILITY_FILTER,
+    SwaggerQuery.FACILITY_INDUSTRY_FILTER,
   ])
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @Get('/account/:accountId')
@@ -191,8 +195,8 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.CREATE_FACILITY_LIST_EXCEL,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.CREATE_FACILITY_LIST_EXCEL,
+    roles: [Role.INSPECTION_OFFICER],
     file: true,
   })
   @ApiConsumes('multipart/form-data')
@@ -208,8 +212,8 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.DELETE_FACILITY,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.DELETE_FACILITY,
+    roles: [Role.INSPECTION_OFFICER],
   })
   @Delete(':facilityId')
   async deleteFacility(
@@ -222,8 +226,8 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.IMPORT_FACILITY_FROM_PREVIOUS_BATCH,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.IMPORT_FACILITY_FROM_PREVIOUS_BATCH,
+    roles: [Role.ADMIN],
   })
   @Post('/import-from-previous-batch')
   async importFacilityFromPreviousBatch(): Promise<ResponseAPI<void>> {
@@ -234,12 +238,12 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.DELETE_FACILITY_LIST,
-    allowedAllRoles: true,
+    ...SwaggerSummary.FACILITY.DELETE_FACILITY_LIST,
+    roles: [Role.INSPECTION_OFFICER],
   })
   @Delete('/delete-facility-list')
   async deleteFacilityList(
-    @Body() body: DeleteFacilityListDto,
+    @Body() body: DeleteFacilityListRequest,
   ): Promise<ResponseAPI<void>> {
     await this.facilityService.deleteFacilityList(body);
     return {
@@ -248,7 +252,7 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.GET_FACILITY_STATISTICS,
+    ...SwaggerSummary.FACILITY.GET_FACILITY_STATISTICS,
     allowedAllRoles: true,
   })
   @Get('statistics/batch/:batchId')
@@ -263,7 +267,7 @@ export class FacilityController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.FACILITY.GET_MY_FACILITY_STATISTICS,
+    ...SwaggerSummary.FACILITY.GET_MY_FACILITY_STATISTICS,
     allowedAllRoles: true,
   })
   @Get('statistics/account/:accountId/batch/:batchId')

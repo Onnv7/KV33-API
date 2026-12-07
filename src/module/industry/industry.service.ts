@@ -10,10 +10,7 @@ import { FieldRepository } from '../../repository/field.repository';
 import { AppError } from '../../common/model/response-api.model';
 import { ErrorResponseData } from '../../common/constant/response.constant';
 import { IndustryEntity } from '../../entity/industry.entity';
-import {
-  AccountIdOptionalQuery,
-  BatchIdQuery,
-} from '../../common/model/query.model';
+import { AccountIdQuery, BatchIdQuery } from '../../common/model/query.model';
 
 @Injectable()
 export class IndustryService {
@@ -53,7 +50,7 @@ export class IndustryService {
 
   async getFieldStatistic(
     batchIdQuery: BatchIdQuery,
-    accountIdQuery?: AccountIdOptionalQuery,
+    accountIdQuery?: AccountIdQuery,
   ): Promise<GetFieldStatisticResponse[]> {
     const data = await this.industryRepository.getFieldStatistics(
       batchIdQuery.batchId,

@@ -9,7 +9,6 @@ export enum Role {
 export enum AccountStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
-  SUSPENDED = 'SUSPENDED',
 }
 
 export enum OwnerType {
@@ -52,10 +51,28 @@ export enum FacilityStatus {
   ACTIVE = 'ACTIVE',
   TEMPORARILY_SUSPENDED = 'TEMPORARILY_SUSPENDED',
   INACTIVE = 'INACTIVE',
-  DISSOLVED = 'DISSOLVED',
 }
 
-export enum DatabaseDeclarationStatus {
-  DECLARED = 'DECLARED',
-  NOT_DECLARED = 'NOT_DECLARED',
+export enum InspectionType {
+  PERIODIC = 'PERIODIC',
+  UNSCHEDULED = 'UNSCHEDULED',
+}
+
+export enum EnforcementStatus {
+  PENDING = 'PENDING',
+  COMPLETED = 'COMPLETED',
+}
+
+export enum InspectionScheduleStatus {
+  UPCOMING = 'UPCOMING',
+  DUE_TODAY = 'DUE_TODAY',
+  OVERDUE = 'OVERDUE',
+  RESCHEDULED = 'RESCHEDULED',
+  REPORTED = 'REPORTED',
+}
+
+export enum InspectionStatus {
+  CREATED = 'CREATED',
+  REPORTED = 'REPORTED',
+  CANCELED = 'CANCELED',
 }

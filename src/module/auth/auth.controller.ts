@@ -23,7 +23,7 @@ import {
 import { HasAuthorize } from '../../common/decorator/role.decorator';
 import { Role } from '../../common/constant/enum.constant';
 import {
-  SwaggerResponse,
+  SwaggerSummary,
   SwaggerConstant,
 } from '../../common/constant/swagger.constant';
 import type { Response } from 'express';
@@ -41,7 +41,7 @@ export class AuthController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.AUTH.REGISTER,
+    ...SwaggerSummary.AUTH.REGISTER,
     roles: [Role.ADMIN],
   })
   @Post('create-account')
@@ -52,7 +52,7 @@ export class AuthController extends AppController {
     return { message: ResponseMessage.CREATE };
   }
 
-  @ApiConfigApp(SwaggerResponse.AUTH.LOGIN)
+  @ApiConfigApp(SwaggerSummary.AUTH.LOGIN)
   @Post('login')
   async login(
     @Body() body: LoginAccountDto,
@@ -73,21 +73,21 @@ export class AuthController extends AppController {
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.AUTH.CHANGE_PASSWORD,
+    ...SwaggerSummary.AUTH.CHANGE_PASSWORD,
     allowedAllRoles: true,
   })
   @Patch('change-password/:accountId')
   async changePassword(
     @Body() body: ChangePasswordDto,
     @Param('accountId') accountId: string,
-  ): Promise<{ message: string }> {
+  ): Promise<ResponseAPI<void>> {
     await this.authService.changePassword(body, accountId);
     return { message: ResponseMessage.UPDATE };
   }
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.AUTH.RESET_PASSWORD,
+    ...SwaggerSummary.AUTH.RESET_PASSWORD,
     roles: [Role.ADMIN],
   })
   @Patch('/:accountId/reset-password')
@@ -101,7 +101,7 @@ export class AuthController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.AUTH.REFRESH_TOKEN,
+    ...SwaggerSummary.AUTH.REFRESH_TOKEN,
   })
   @ApiCookieAuth('refreshToken')
   @Get('refresh-token')

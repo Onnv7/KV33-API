@@ -13,8 +13,12 @@ import {
   BatchStatus,
   FacilityRecordStatus,
   FacilityAppendix,
+  InspectionScheduleStatus,
 } from '../common/constant/enum.constant';
 import { BatchRepository } from '../repository/batch.repository';
+import { InspectionRepository } from '../repository/inspection.repository';
+import { AccountEntity } from '../entity/account.entity';
+import { FacilityEntity } from '../entity/facility.entity';
 
 @Injectable()
 export class FakeDataProvider implements OnModuleInit {
@@ -26,11 +30,13 @@ export class FakeDataProvider implements OnModuleInit {
     private readonly batchRepository: BatchRepository,
     private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly authContextProvider: AuthContextProvider,
+    private readonly inspectionRepository: InspectionRepository,
   ) {}
   async onModuleInit() {
     await this.seedAccounts();
     await this.seedBatches();
     await this.seedFacilities();
+    await this.seedInspectionSchedule();
   }
 
   async seedBatches() {
@@ -101,7 +107,7 @@ export class FakeDataProvider implements OnModuleInit {
         console.log('Create facility:', facility.name);
 
         const facilityAppendixList = await this.facilityAppendixRepository
-          .findByNames(facility.facilityAppendixList)
+          .findByNamesOrFail(facility.facilityAppendixList)
           .then((result) => {
             if (!result || result.length === 0 || result.includes(null)) {
               throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
@@ -182,5 +188,111 @@ export class FakeDataProvider implements OnModuleInit {
         profile: profileEntity,
       });
     }
+  }
+  async seedInspectionSchedule(): Promise<void> {
+    const accounts = await this.accountRepository.find({
+      relations: {
+        facilityList: true,
+      },
+    });
+
+    const eligibleAccounts = accounts.filter(
+      (account) => account.facilityList?.length,
+    );
+
+    if (!eligibleAccounts.length) {
+      return;
+    }
+
+    const targetAccount = eligibleAccounts.find(
+      (account) => account.username === 'nva6112002',
+    );
+
+    if (targetAccount) {
+      await this.createRandomInspections(targetAccount, 50);
+    }
+
+    // Tạo thêm lịch cho các account khác
+    const otherAccounts = eligibleAccounts.filter(
+      (account) => account.username !== 'nva6112002',
+    );
+
+    if (otherAccounts.length) {
+      await this.createRandomInspectionsFromAccounts(otherAccounts, 100);
+    }
+  }
+
+  private async createRandomInspections(
+    account: AccountEntity,
+    count: number,
+  ): Promise<void> {
+    for (let i = 0; i < count; i++) {
+      const facility =
+        account.facilityList[
+          Math.floor(Math.random() * account.facilityList.length)
+        ];
+
+      await this.createRandomInspection(account, facility);
+    }
+  }
+
+  private async createRandomInspectionsFromAccounts(
+    accounts: AccountEntity[],
+    count: number,
+  ): Promise<void> {
+    for (let i = 0; i < count; i++) {
+      const account = accounts[Math.floor(Math.random() * accounts.length)];
+      const facility =
+        account.facilityList[
+          Math.floor(Math.random() * account.facilityList.length)
+        ];
+
+      await this.createRandomInspection(account, facility);
+    }
+  }
+
+  private async createRandomInspection(
+    account: AccountEntity,
+    facility: FacilityEntity,
+  ): Promise<void> {
+    const rescheduleCount = Math.random() < 0.5 ? 1 : 2;
+
+    const inspectionRescheduleList = Array.from(
+      { length: rescheduleCount },
+      () => ({
+        date: this.randomDateWithinDays(40),
+      }),
+    );
+
+    const latestInspectionDate = new Date(
+      Math.max(
+        ...inspectionRescheduleList.map((reschedule) =>
+          reschedule.date.getTime(),
+        ),
+      ),
+    );
+
+    const reportedAt =
+      Math.random() < 0.5 ? null : this.randomDateAfter(latestInspectionDate);
+
+    await this.inspectionRepository.save({
+      account,
+      facility,
+      reportedAt,
+      inspectionRescheduleList,
+    });
+  }
+
+  private randomDateWithinDays(days: number): Date {
+    const now = new Date();
+    const rangeInMs = days * 24 * 60 * 60 * 1000;
+    const offsetInMs = (Math.random() * 2 - 1) * rangeInMs;
+
+    return new Date(now.getTime() + offsetInMs);
+  }
+
+  private randomDateAfter(date: Date): Date {
+    const daysAfter = Math.floor(Math.random() * 30) + 1;
+    return new Date(date.getTime() + daysAfter * 24 * 60 * 60 * 1000);
   }
 }

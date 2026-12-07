@@ -17,6 +17,8 @@ import { RoleEntity } from './role.entity';
 import { ref } from 'process';
 import { FacilityEntity } from './facility.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
+import { InspectionEntity } from './inspection.entity';
+import { PenaltyEntity } from './penalty.entity';
 
 @Entity({ name: 'account' })
 export class AccountEntity {
@@ -60,4 +62,10 @@ export class AccountEntity {
     (managementHistory) => managementHistory.account,
   )
   managementHistoryList: ManagementHistoryEntity[];
+
+  @OneToMany(() => InspectionEntity, (inspection) => inspection.account)
+  inspectionList: InspectionEntity[];
+
+  @OneToMany(() => PenaltyEntity, (penalty) => penalty.account)
+  penaltyList: PenaltyEntity[];
 }
