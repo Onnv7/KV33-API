@@ -72,12 +72,15 @@ class TestRepositoryModule {}
 
 describe('Batch HTTP contract', () => {
   let app: INestApplication;
+  let roles: Role[];
   const repository = {
     find: jest.fn(),
     findAndCount: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(),
     delete: jest.fn(),
+    existsBy: jest.fn(),
+    countFacilities: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -90,7 +93,7 @@ describe('Batch HTTP contract', () => {
       .overrideProvider(JwtGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = { roles: [Role.ADMIN] };
+          context.switchToHttp().getRequest().user = { roles };
           return true;
         },
       })
@@ -110,7 +113,10 @@ describe('Batch HTTP contract', () => {
     await app.init();
   });
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    roles = [Role.ADMIN];
+  });
   afterAll(async () => {
     await app?.close();
   });
@@ -219,7 +225,10 @@ describe('Batch HTTP contract', () => {
         { errorCode: 5, errorMessage: 'Bad Request Exception' },
         {
           message: {
-            message: ['name must be a string'],
+            message: [
+              'name must be shorter than or equal to 255 characters',
+              'name must be a string',
+            ],
             error: 'Bad Request',
             statusCode: 400,
           },
@@ -231,14 +240,75 @@ describe('Batch HTTP contract', () => {
 
   it('lists a page of batches with the total page count', async () => {
     repository.findAndCount.mockResolvedValue([[batchEntity()], 7]);
+    repository.countFacilities.mockResolvedValue(new Map([[batchBody.id, 4]]));
 
     const response = await batches().get(path).query({ page: 3, pageSize: 3 });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(
-      success('Get successfully', { batchList: [batchBody], totalPages: 3 }),
+      success('Get successfully', {
+        batchList: [{ ...batchBody, facilityCount: 4 }],
+        totalPages: 3,
+        totalItems: 7,
+      }),
     );
-    expect(repository.findAndCount).toHaveBeenCalledWith({ skip: 6, take: 3 });
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      order: { createdAt: 'DESC', id: 'ASC' },
+      skip: 6,
+      take: 3,
+    });
+  });
+
+  it('lets other roles list batches but not change them', async () => {
+    roles = [Role.INSPECTION_OFFICER];
+    repository.findAndCount.mockResolvedValue([[], 0]);
+    repository.countFacilities.mockResolvedValue(new Map());
+
+    const list = await batches().get(path).query({ page: 1, pageSize: 10 });
+    const changes = [
+      await batches().post(path).send({ name: 'New batch' }),
+      await batches().put(itemPath).send(update),
+      await batches().delete(itemPath),
+    ];
+
+    expect(list.status).toBe(200);
+    expect(changes.map(({ status }) => status)).toEqual([403, 403, 403]);
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.delete).not.toHaveBeenCalled();
+  });
+
+  it('rejects a name used by another batch', async () => {
+    repository.find.mockResolvedValue([]);
+    repository.existsBy.mockResolvedValue(true);
+
+    const responses = [
+      await batches().post(path).send({ name: ' Taken ' }),
+      await batches().put(itemPath).send(update),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual(
+        errorBody({
+          errorCode: 6,
+          errorMessage: 'Data is existed',
+          subErrorCode: 603,
+          subErrorMessage: 'Batch name already exists',
+        }),
+      );
+    }
+    expect(repository.existsBy).toHaveBeenNthCalledWith(1, { name: 'Taken' });
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: '  ', status: 'OPEN' },
+    { name: 'Batch', status: 'PAUSED' },
+  ])('rejects the invalid update %j', async (body) => {
+    const response = await batches().put(itemPath).send(body);
+
+    expect(response.status).toBe(400);
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it('updates the loaded entity with save and returns the persisted fields', async () => {

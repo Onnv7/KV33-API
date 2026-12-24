@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Not } from 'typeorm';
 import { BatchRepository } from '../../../repository/batch.repository';
 import type { BatchFields, BatchStore } from '../application/batch-port';
 import {
@@ -14,6 +15,13 @@ function toBatch({ id, name, status, createdAt, updatedAt }: Batch): Batch {
 @Injectable()
 export class TypeOrmBatchStore implements BatchStore {
   constructor(private readonly batches: BatchRepository) {}
+
+  nameExists(name: string, exceptBatchId?: string) {
+    return this.batches.existsBy({
+      name,
+      ...(exceptBatchId && { id: Not(exceptBatchId) }),
+    });
+  }
 
   async listStatuses() {
     const batches = await this.batches.find();
@@ -53,10 +61,20 @@ export class TypeOrmBatchStore implements BatchStore {
 
   async list(skip: number, take: number) {
     const [batches, totalItems] = await this.batches.findAndCount({
+      order: { createdAt: 'DESC', id: 'ASC' },
       skip,
       take,
     });
-    return { batches: batches.map(toBatch), totalItems };
+    const counts = await this.batches.countFacilities(
+      batches.map(({ id }) => id),
+    );
+    return {
+      batches: batches.map((batch) => ({
+        ...toBatch(batch),
+        facilityCount: counts.get(batch.id) ?? 0,
+      })),
+      totalItems,
+    };
   }
 
   async update(batchId: string, { name, status }: BatchFields) {

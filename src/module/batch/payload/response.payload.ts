@@ -50,11 +50,17 @@ export class BatchResponse {
 
   @ApiProperty()
   updatedAt: Date;
+
+  @ApiProperty()
+  facilityCount: number;
 }
 
 export class GetAllBatchesResponse {
   @ApiProperty()
   totalPages: number;
+
+  @ApiProperty()
+  totalItems: number;
 
   @ApiProperty({ type: [BatchResponse] })
   batchList: BatchResponse[];

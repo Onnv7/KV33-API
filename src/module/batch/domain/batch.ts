@@ -19,6 +19,7 @@ export type FacilityRecord = {
 
 export type BatchFailure =
   | 'open-batch-exists'
+  | 'batch-name-exists'
   | 'batch-not-found'
   | 'batch-closed'
   | 'batch-has-facilities';

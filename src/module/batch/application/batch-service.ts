@@ -2,6 +2,7 @@ import { BatchStatus } from '../../../common/constant/enum.constant';
 import {
   assertBatchCanBeCreated,
   assertBatchCanBeDeleted,
+  BatchError,
   carryOverRecords,
 } from '../domain/batch';
 import type { BatchFields, BatchStore } from './batch-port';
@@ -11,6 +12,7 @@ export class BatchService {
 
   async createBatch({ name }: Pick<BatchFields, 'name'>) {
     assertBatchCanBeCreated(await this.store.listStatuses());
+    await this.assertNameIsFree(name);
     const records = carryOverRecords(await this.store.listLatestBatchRecords());
     return this.store.create({ name, status: BatchStatus.OPEN }, records);
   }
@@ -20,7 +22,11 @@ export class BatchService {
       (page - 1) * pageSize,
       pageSize,
     );
-    return { totalPages: Math.ceil(totalItems / pageSize), batchList: batches };
+    return {
+      totalPages: Math.ceil(totalItems / pageSize),
+      totalItems,
+      batchList: batches,
+    };
   }
 
   async deleteBatch(batchId: string) {
@@ -28,7 +34,14 @@ export class BatchService {
     await this.store.delete(batchId);
   }
 
-  updateBatch(batchId: string, fields: BatchFields) {
+  async updateBatch(batchId: string, fields: BatchFields) {
+    await this.assertNameIsFree(fields.name, batchId);
     return this.store.update(batchId, fields);
+  }
+
+  private async assertNameIsFree(name: string, exceptBatchId?: string) {
+    if (await this.store.nameExists(name, exceptBatchId)) {
+      throw new BatchError('batch-name-exists');
+    }
   }
 }
