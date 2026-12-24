@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { BatchStatus, Role } from '../../common/constant/enum.constant';
+import {
+  BatchStatus,
+  FacilityRecordStatus,
+  Role,
+} from '../../common/constant/enum.constant';
 import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
@@ -95,7 +99,9 @@ describe('Batch HTTP contract', () => {
     app = module.createNestApplication({ logger: false });
     app.setGlobalPrefix('api');
     app.useGlobalGuards(app.get(JwtGuard), app.get(RoleGuard));
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     app.useGlobalInterceptors(new ResponseInterceptor());
     app.useGlobalFilters(
       new ExceptionHandlerFilter(),
@@ -126,7 +132,65 @@ describe('Batch HTTP contract', () => {
     expect(repository.save).toHaveBeenCalledWith({
       name: 'New batch',
       status: 'OPEN',
+      managementHistoryList: [],
     });
+  });
+
+  it('carries the previous batch over with its officers, except ended records', async () => {
+    const record = (
+      id: string,
+      facilityRecordStatus: FacilityRecordStatus,
+      isDeleted = false,
+    ) => ({
+      id: `history-${id}`,
+      facilityRecordStatus,
+      facility: { id: `facility-${id}`, isDeleted },
+      account: { id: `officer-${id}` },
+      createdAt: new Date(batchBody.createdAt),
+      updatedAt: new Date(batchBody.updatedAt),
+    });
+    repository.find.mockResolvedValue([
+      Object.assign(batchEntity(BatchStatus.CLOSED), {
+        managementHistoryList: [
+          record('active', FacilityRecordStatus.ACTIVE),
+          record('new', FacilityRecordStatus.NEW),
+          record('ended', FacilityRecordStatus.ENDED),
+          record('deleted', FacilityRecordStatus.ACTIVE, true),
+        ],
+      }),
+    ]);
+    repository.save.mockResolvedValue(batchEntity());
+
+    const response = await batches().post(path).send({ name: 'New batch' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(success('Create successfully', batchBody));
+    expect(repository.find).toHaveBeenLastCalledWith({
+      order: { createdAt: 'DESC' },
+      take: 1,
+      relations: { managementHistoryList: { facility: true, account: true } },
+    });
+    // One save: the batch and its records are stored together or not at all.
+    expect(repository.save.mock.calls).toEqual([
+      [
+        {
+          name: 'New batch',
+          status: 'OPEN',
+          managementHistoryList: [
+            {
+              facility: { id: 'facility-active' },
+              account: { id: 'officer-active' },
+              facilityRecordStatus: 'ACTIVE',
+            },
+            {
+              facility: { id: 'facility-new' },
+              account: { id: 'officer-new' },
+              facilityRecordStatus: 'ACTIVE',
+            },
+          ],
+        },
+      ],
+    ]);
   });
 
   it('rejects creation when an open batch already exists', async () => {

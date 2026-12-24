@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { BatchRepository } from '../../../repository/batch.repository';
 import type { BatchFields, BatchStore } from '../application/batch-port';
-import { assertBatchCanBeUpdated, type Batch } from '../domain/batch';
+import {
+  assertBatchCanBeUpdated,
+  type Batch,
+  type FacilityRecord,
+} from '../domain/batch';
 
 function toBatch({ id, name, status, createdAt, updatedAt }: Batch): Batch {
   return { id, name, status, createdAt, updatedAt };
@@ -16,8 +20,35 @@ export class TypeOrmBatchStore implements BatchStore {
     return batches?.map(({ status }) => status) ?? [];
   }
 
-  async create(fields: BatchFields) {
-    return toBatch(await this.batches.save(fields));
+  async listLatestBatchRecords() {
+    const [latest] = await this.batches.find({
+      order: { createdAt: 'DESC' },
+      take: 1,
+      relations: { managementHistoryList: { facility: true, account: true } },
+    });
+    return (latest?.managementHistoryList ?? [])
+      .filter(({ facility }) => facility && !facility.isDeleted)
+      .map(({ facility, account, facilityRecordStatus }) => ({
+        facilityId: facility.id,
+        officerId: account?.id ?? null,
+        status: facilityRecordStatus,
+      }));
+  }
+
+  async create(fields: BatchFields, records: FacilityRecord[]) {
+    // The relation cascades, so batch and records share one transaction.
+    return toBatch(
+      await this.batches.save({
+        ...fields,
+        managementHistoryList: records.map(
+          ({ facilityId, officerId, status }) => ({
+            facility: { id: facilityId },
+            account: officerId ? { id: officerId } : null,
+            facilityRecordStatus: status,
+          }),
+        ),
+      }),
+    );
   }
 
   async list(skip: number, take: number) {

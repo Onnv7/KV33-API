@@ -1,11 +1,12 @@
 import type { BatchStatus } from '../../../common/constant/enum.constant';
-import type { Batch } from '../domain/batch';
+import type { Batch, FacilityRecord } from '../domain/batch';
 
 export type BatchFields = Pick<Batch, 'name' | 'status'>;
 
 export interface BatchStore {
   listStatuses(): Promise<BatchStatus[]>;
-  create(fields: BatchFields): Promise<Batch>;
+  listLatestBatchRecords(): Promise<FacilityRecord[]>;
+  create(fields: BatchFields, records: FacilityRecord[]): Promise<Batch>;
   list(
     skip: number,
     take: number,

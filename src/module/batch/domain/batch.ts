@@ -1,4 +1,7 @@
-import { BatchStatus } from '../../../common/constant/enum.constant';
+import {
+  BatchStatus,
+  FacilityRecordStatus,
+} from '../../../common/constant/enum.constant';
 
 export type Batch = {
   id: string;
@@ -6,6 +9,12 @@ export type Batch = {
   status: BatchStatus;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type FacilityRecord = {
+  facilityId: string;
+  officerId: string | null;
+  status: FacilityRecordStatus;
 };
 
 export type BatchFailure =
@@ -24,6 +33,13 @@ export function assertBatchCanBeCreated(statuses: BatchStatus[]) {
   if (statuses.includes(BatchStatus.OPEN)) {
     throw new BatchError('open-batch-exists');
   }
+}
+
+// Ended records stay in the old batch; the rest continue with the same officer.
+export function carryOverRecords(previous: FacilityRecord[]): FacilityRecord[] {
+  return previous
+    .filter(({ status }) => status !== FacilityRecordStatus.ENDED)
+    .map((record) => ({ ...record, status: FacilityRecordStatus.ACTIVE }));
 }
 
 export function assertBatchCanBeUpdated(batch: { status: BatchStatus } | null) {

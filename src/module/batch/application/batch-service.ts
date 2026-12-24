@@ -2,6 +2,7 @@ import { BatchStatus } from '../../../common/constant/enum.constant';
 import {
   assertBatchCanBeCreated,
   assertBatchCanBeDeleted,
+  carryOverRecords,
 } from '../domain/batch';
 import type { BatchFields, BatchStore } from './batch-port';
 
@@ -10,7 +11,8 @@ export class BatchService {
 
   async createBatch({ name }: Pick<BatchFields, 'name'>) {
     assertBatchCanBeCreated(await this.store.listStatuses());
-    return this.store.create({ name, status: BatchStatus.OPEN });
+    const records = carryOverRecords(await this.store.listLatestBatchRecords());
+    return this.store.create({ name, status: BatchStatus.OPEN }, records);
   }
 
   async getAllBatches({ page, pageSize }: { page: number; pageSize: number }) {
