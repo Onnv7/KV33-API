@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsDate,
   IsEmail,
   IsEmpty,
   IsEnum,
@@ -10,14 +11,30 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Validate,
+  ValidationArguments,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
 } from 'class-validator';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
   FireSafetyApprovalStatus,
+  InspectionStatus,
   OwnerType,
 } from '../constant/enum.constant';
 import { AppendixEntity } from '../../entity/appendix.entity';
+@ValidatorConstraint({ name: 'dateRangePair', async: false })
+class DateRangePairConstraint implements ValidatorConstraintInterface {
+  validate(_: unknown, args: ValidationArguments) {
+    const query = args.object as DateRangeQuery;
+    return Boolean(query.from) === Boolean(query.to);
+  }
+
+  defaultMessage() {
+    return 'Both from and to must be provided together';
+  }
+}
 
 export class PageSizeQuery {
   @Type(() => Number)
@@ -38,7 +55,7 @@ export class BatchIdQuery {
   batchId: string;
 }
 
-export class AccountIdOptionalQuery {
+export class AccountIdQuery {
   @Type(() => String)
   @IsString()
   @IsOptional()
@@ -50,6 +67,26 @@ export class KeyQuery {
   @IsString()
   @IsOptional()
   key: string;
+}
+
+export class InspectionStatusQuery {
+  @IsArray()
+  @IsEnum(InspectionStatus, { each: true })
+  @IsOptional()
+  statusList: InspectionStatus[];
+}
+
+export class DateRangeQuery {
+  @Type(() => String)
+  @Type(() => Date)
+  @IsOptional()
+  from: string;
+
+  @Type(() => String)
+  @Type(() => Date)
+  @IsOptional()
+  @Validate(DateRangePairConstraint)
+  to: string;
 }
 
 export class FacilityFilterQuery {

@@ -1,0 +1,77 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { FacilityEntity } from './facility.entity';
+import {
+  FacilityStatus,
+  InspectionType,
+} from '../common/constant/enum.constant';
+import { AccountEntity } from './account.entity';
+import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
+import { PenaltyEntity } from './penalty.entity';
+
+@Entity('inspection')
+export class InspectionEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => FacilityEntity, (facility) => facility.inspectionList)
+  @JoinColumn({ name: 'facility_id' })
+  facility: FacilityEntity;
+
+  @Column({ name: 'has_insurance', nullable: true })
+  hasInsurance?: boolean;
+
+  @Column({ name: 'type', enum: InspectionType, type: 'enum' })
+  type?: InspectionType;
+
+  @Column({
+    name: 'facility_status',
+    type: 'enum',
+    enum: FacilityStatus,
+    default: FacilityStatus.ACTIVE,
+  })
+  facilityStatus?: FacilityStatus;
+
+  @Column({ name: 'guideline_count', nullable: true })
+  guidelineCount?: number;
+
+  @Column({ name: 'note', type: 'text', nullable: true })
+  note?: string;
+
+  @Column({ name: 'registration_note', type: 'text', nullable: true })
+  registrationNote?: string;
+
+  @ManyToOne(() => AccountEntity, (account) => account.inspectionList)
+  @JoinColumn({ name: 'account_id' })
+  account: AccountEntity;
+
+  @OneToOne(() => PenaltyEntity)
+  @JoinColumn({ name: 'penalty_id' })
+  penalty: PenaltyEntity;
+
+  @Column({ name: 'reportedAt', type: 'datetime', nullable: true })
+  reportedAt?: Date;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+
+  //======================
+  @OneToMany(
+    () => InspectionRescheduleEntity,
+    (inspectionReschedule) => inspectionReschedule.inspection,
+    { cascade: ['insert'] },
+  )
+  inspectionRescheduleList: InspectionRescheduleEntity[];
+}

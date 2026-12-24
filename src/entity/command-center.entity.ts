@@ -1,6 +1,5 @@
 import { Column, Entity, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
-import { DatabaseDeclarationStatus } from '../common/constant/enum.constant';
 
 @Entity('command_center')
 export class CommandCenterEntity {

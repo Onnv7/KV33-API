@@ -22,6 +22,8 @@ import { FacilityScaleEntity } from './facility-scale.entity';
 import { IndustryEntity } from './industry.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
 import { CommandCenterEntity } from './command-center.entity';
+import { PenaltyEntity } from './penalty.entity';
+import { InspectionEntity } from './inspection.entity';
 
 @Entity({ name: 'facility' })
 export class FacilityEntity {
@@ -60,7 +62,7 @@ export class FacilityEntity {
   @OneToOne(
     () => FacilityScaleEntity,
     (facilityScale) => facilityScale.facility,
-    { cascade: true },
+    { cascade: ['remove'] },
   )
   @JoinColumn({ name: 'facility_scale_id' })
   facilityScale: FacilityScaleEntity;
@@ -68,13 +70,13 @@ export class FacilityEntity {
   @OneToOne(
     () => CommandCenterEntity,
     (facilityScale) => facilityScale.facility,
-    { cascade: true },
+    { cascade: ['remove'] },
   )
   @JoinColumn({ name: 'command_center_id' })
   commandCenter: CommandCenterEntity;
 
   @ManyToOne(() => IndustryEntity, (industry) => industry.facilityList, {
-    cascade: true,
+    cascade: ['insert', 'update'],
   })
   @JoinColumn({ name: 'industry_id' })
   industry: IndustryEntity;
@@ -88,9 +90,7 @@ export class FacilityEntity {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @ManyToOne(() => AccountEntity, (account) => account.facilityList, {
-    cascade: true,
-  })
+  @ManyToOne(() => AccountEntity, (account) => account.facilityList)
   @JoinColumn({ name: 'edited_by' })
   editedBy: AccountEntity;
 
@@ -108,6 +108,14 @@ export class FacilityEntity {
   })
   facilityAppendixList: FacilityAppendixEntity[];
 
+  @Column({
+    name: 'facility_status',
+    type: 'enum',
+    enum: FacilityStatus,
+    default: FacilityStatus.ACTIVE,
+  })
+  facilityStatus: FacilityStatus;
+
   @OneToMany(
     () => ManagementHistoryEntity,
     (facilityBatch) => facilityBatch.facility,
@@ -117,11 +125,9 @@ export class FacilityEntity {
   )
   managementHistoryList: ManagementHistoryEntity[];
 
-  @Column({
-    name: 'facility_status',
-    type: 'enum',
-    enum: FacilityStatus,
-    default: FacilityStatus.ACTIVE,
-  })
-  facilityStatus: FacilityStatus;
+  @OneToMany(() => PenaltyEntity, (penalty) => penalty.facility)
+  penaltyList: PenaltyEntity[];
+
+  @OneToMany(() => InspectionEntity, (inspection) => inspection.facility)
+  inspectionList: InspectionEntity[];
 }

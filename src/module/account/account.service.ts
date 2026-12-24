@@ -5,13 +5,14 @@ import {
 } from './payload/account.response';
 import { AccountRepository } from '../../repository/auth.repository';
 import { PageSizeQuery } from '../../common/model/query.model';
-import { AppError, ErrorData } from '../../common/model/response-api.model';
+import { AppError } from '../../common/model/response-api.model';
 import { ErrorResponseData } from '../../common/constant/response.constant';
 import { UpdateAccountStatusDto } from './payload/account.request';
 
 @Injectable()
 export class AccountService {
   constructor(private readonly accountRepository: AccountRepository) {}
+
   async getAllAccounts(
     pageSizeQuery: PageSizeQuery,
   ): Promise<GetAllAccountsResponseData> {
@@ -46,7 +47,7 @@ export class AccountService {
       throw new AppError(ErrorResponseData.USER_NOT_FOUND);
     }
 
-    return await GetAccountByIdResponseData.fromAccountEntity(accountEntity);
+    return GetAccountByIdResponseData.fromAccountEntity(accountEntity);
   }
 
   async updateAccountStatus(

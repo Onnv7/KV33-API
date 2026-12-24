@@ -19,7 +19,8 @@ import {
 } from './payload/response.payload';
 import {
   SwaggerConstant,
-  SwaggerResponse,
+  SwaggerQuery,
+  SwaggerSummary,
 } from '../../common/constant/swagger.constant';
 import { PageSizeQuery } from '../../common/model/query.model';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -37,7 +38,7 @@ export class BatchController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.BATCH.CREATE_BATCH,
+    ...SwaggerSummary.BATCH.CREATE_BATCH,
     roles: [Role.ADMIN],
   })
   @Post()
@@ -52,10 +53,10 @@ export class BatchController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.BATCH.GET_ALL_BATCHES,
+    ...SwaggerSummary.BATCH.GET_ALL_BATCHES,
     allowedAllRoles: true,
   })
-  @ApiQueryURL(SwaggerConstant.PAGING)
+  @ApiQueryURL(SwaggerQuery.PAGING)
   @Get()
   async getAllBatches(
     @Query() pageSizeQuery: PageSizeQuery,
@@ -67,7 +68,7 @@ export class BatchController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.BATCH.DELETE_BATCH,
+    ...SwaggerSummary.BATCH.DELETE_BATCH,
     roles: [Role.ADMIN],
   })
   @Delete(':batchId')
@@ -79,7 +80,7 @@ export class BatchController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.BATCH.UPDATE_BATCH,
+    ...SwaggerSummary.BATCH.UPDATE_BATCH,
     roles: [Role.ADMIN],
   })
   @Put(':batchId')

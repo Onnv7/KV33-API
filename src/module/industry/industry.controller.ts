@@ -12,14 +12,12 @@ import { ResponseAPI } from '../../common/model/response-api.model';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import {
   SwaggerConstant,
-  SwaggerResponse,
+  SwaggerQuery,
+  SwaggerSummary,
 } from '../../common/constant/swagger.constant';
 import { UpdateIndustryListRequest } from './payload/request.payload';
 import { Role } from '../../common/constant/enum.constant';
-import {
-  AccountIdOptionalQuery,
-  BatchIdQuery,
-} from '../../common/model/query.model';
+import { AccountIdQuery, BatchIdQuery } from '../../common/model/query.model';
 import { ApiQueryURL } from '../../common/decorator/query-swagger.decorator';
 
 @ApiTags('INDUSTRY')
@@ -30,7 +28,7 @@ export class IndustryController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.INDUSTRY.GET_INDUSTRY_LIST,
+    ...SwaggerSummary.INDUSTRY.GET_INDUSTRY_LIST,
     allowedAllRoles: true,
   })
   @Get()
@@ -40,7 +38,7 @@ export class IndustryController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.INDUSTRY.GET_INDUSTRY_LIST,
+    ...SwaggerSummary.INDUSTRY.GET_INDUSTRY_LIST,
     allowedAllRoles: true,
   })
   @Get('field/code/:fieldCode')
@@ -52,7 +50,7 @@ export class IndustryController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.INDUSTRY.UPDATE_INDUSTRY_LIST,
+    ...SwaggerSummary.INDUSTRY.UPDATE_INDUSTRY_LIST,
     roles: [Role.ADMIN],
   })
   @Put('field/:fieldId')
@@ -65,14 +63,14 @@ export class IndustryController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.INDUSTRY.GET_INDUSTRY_STATISTIC_LIST,
+    ...SwaggerSummary.INDUSTRY.GET_INDUSTRY_STATISTIC_LIST,
     allowedAllRoles: true,
   })
-  @ApiQueryURL([SwaggerConstant.BATCH_ID, SwaggerConstant.ACCOUNT_ID_OPTIONAL])
+  @ApiQueryURL([SwaggerQuery.BATCH_ID, SwaggerQuery.ACCOUNT_ID_OPTIONAL])
   @Get('field/statistic')
   async getFieldStatistic(
     @Query() batchIdQuery: BatchIdQuery,
-    @Query() accountIdQuery: AccountIdOptionalQuery,
+    @Query() accountIdQuery: AccountIdQuery,
   ): Promise<ResponseAPI<GetFieldStatisticResponse[]>> {
     const data = await this.industryService.getFieldStatistic(
       batchIdQuery,

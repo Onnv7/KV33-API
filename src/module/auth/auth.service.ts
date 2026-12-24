@@ -73,10 +73,6 @@ export class AuthService {
         roles: true,
       },
     });
-    console.log(
-      '🚀 ~ AuthService ~ loginAccount ~ accountEntity:',
-      accountEntity,
-    );
 
     if (!accountEntity) {
       throw new AppError(ErrorResponseData.USER_NOT_FOUND);

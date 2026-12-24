@@ -7,7 +7,6 @@ import {
 } from './payload/account.response';
 import { ApiQueryURL } from '../../common/decorator/query-swagger.decorator';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
-import { PageSizeIntPipe } from '../../common/pipe/page-size.pipe';
 import { PageSizeQuery } from '../../common/model/query.model';
 import { AccountService } from './account.service';
 import { ResponseAPI } from '../../common/model/response-api.model';
@@ -18,7 +17,8 @@ import { UpdateAccountStatusDto } from './payload/account.request';
 import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
   SwaggerConstant,
-  SwaggerResponse,
+  SwaggerQuery,
+  SwaggerSummary,
 } from '../../common/constant/swagger.constant';
 
 @ApiTags('ACCOUNT')
@@ -29,10 +29,10 @@ export class AccountController extends AppController {
   }
 
   @ApiConfigApp({
-    ...SwaggerResponse.ACCOUNT.GET_ALL_ACCOUNTS,
+    ...SwaggerSummary.ACCOUNT.GET_ALL_ACCOUNTS,
     roles: [Role.ADMIN],
   })
-  @ApiQueryURL(SwaggerConstant.PAGING)
+  @ApiQueryURL(SwaggerQuery.PAGING)
   @Get()
   async getAllAccounts(
     @Query() pageSizeQuery: PageSizeQuery,
@@ -45,7 +45,7 @@ export class AccountController extends AppController {
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.ACCOUNT.GET_ACCOUNT_BY_ID,
+    ...SwaggerSummary.ACCOUNT.GET_ACCOUNT_BY_ID,
     roles: [Role.ADMIN],
   })
   @Get('/:accountId')
@@ -61,7 +61,7 @@ export class AccountController extends AppController {
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerResponse.ACCOUNT.UPDATE_ACCOUNT_STATUS,
+    ...SwaggerSummary.ACCOUNT.UPDATE_ACCOUNT_STATUS,
     roles: [Role.ADMIN],
   })
   @Patch('/:accountId/status')

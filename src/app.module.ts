@@ -55,6 +55,13 @@ import { ExcelProvider } from './provider/excel.provider';
 import { ManagementHistoryRepository } from './repository/management-history.repository';
 import { CommandCenterEntity } from './entity/command-center.entity';
 import { CommandCenterRepository } from './repository/command-center.repository';
+import { InspectionRescheduleEntity } from './entity/inspection-reschedule.entity';
+import { InspectionEntity } from './entity/inspection.entity';
+import { PenaltyViolationEntity } from './entity/penalty-violen.entity';
+import { PenaltyEntity } from './entity/penalty.entity';
+import { InspectionModule } from './module/inspection/inspection.module';
+import { InspectionRepository } from './repository/inspection.repository';
+import { InspectionRescheduleRepository } from './repository/inspection-reschedule.repository';
 
 const childModuleList = [
   AuthModule,
@@ -64,6 +71,7 @@ const childModuleList = [
   FacilityModule,
   BatchModule,
   IndustryModule,
+  InspectionModule,
 ];
 const repositories = [
   AccountRepository,
@@ -76,6 +84,8 @@ const repositories = [
   FacilityAppendixRepository,
   ManagementHistoryRepository,
   CommandCenterRepository,
+  InspectionRepository,
+  InspectionRescheduleRepository,
 ];
 const entityList = [
   AccountEntity,
@@ -89,6 +99,10 @@ const entityList = [
   ManagementHistoryEntity,
   BatchEntity,
   CommandCenterEntity,
+  InspectionRescheduleEntity,
+  InspectionEntity,
+  PenaltyEntity,
+  PenaltyViolationEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];

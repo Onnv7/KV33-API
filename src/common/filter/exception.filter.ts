@@ -3,6 +3,7 @@ import {
   BadRequestException,
   Catch,
   ExceptionFilter,
+  HttpException,
   Logger,
 } from '@nestjs/common';
 import { AppError } from '../model/response-api.model';
@@ -40,10 +41,20 @@ export class ExceptionHandlerFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const message = exception.message;
+    const status =
+      exception instanceof HttpException ? exception.getStatus() : 500;
+    const errorCode =
+      status === 400
+        ? ErrorCode.DATA_SEND_INVALID
+        : status === 401
+          ? ErrorCode.UNAUTHORIZED
+          : status === 403
+            ? ErrorCode.FORBIDDEN
+            : ErrorCode.SERVER_ERROR;
 
-    response.status(500).json({
+    response.status(status).json({
       success: false,
-      error: { errorCode: ErrorCode.SERVER_ERROR, errorMessage: message },
+      error: { errorCode, errorMessage: message },
       ...(process.env.NODE_ENV !== 'production' && {
         devError: {
           message:

@@ -77,9 +77,9 @@ export class GetAccountByIdResponseData {
   @ApiProperty()
   createdAt: Date;
 
-  static async fromAccountEntity(
+  static fromAccountEntity(
     accountEntity: AccountEntity,
-  ): Promise<GetAccountByIdResponseData> {
+  ): GetAccountByIdResponseData {
     return {
       id: accountEntity.id,
       username: accountEntity.username,

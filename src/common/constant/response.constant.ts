@@ -42,6 +42,30 @@ export const HttpCodeMessage = {
 };
 
 export const ErrorResponseData = {
+  INSPECTION_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 6,
+    subErrorMessage: 'Inspection schedule not found.',
+  },
+  INSPECTION_BATCH_CLOSED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 6,
+    subErrorMessage: 'There is no open batch for inspection registration.',
+  },
+  INVALID_INSPECTION_DATE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+    subErrorCode: ErrorCode.DATA_SEND_INVALID * 100 + 1,
+    subErrorMessage: 'The inspection date must be today or later.',
+  },
+  INSPECTION_ALREADY_SCHEDULED: {
+    errorCode: ErrorCode.EXISTED,
+    errorMessage: ErrorMessage[ErrorCode.EXISTED],
+    subErrorCode: ErrorCode.EXISTED * 100 + 2,
+    subErrorMessage: 'This account already has an inspection scheduled for this facility on that day.',
+  },
   USERNAME_EXISTED: {
     errorCode: ErrorCode.EXISTED,
     errorMessage: ErrorMessage[ErrorCode.EXISTED],
@@ -143,11 +167,12 @@ export const ErrorResponseData = {
     subErrorMessage: 'Batch has associated facilities',
   } as ErrorData,
 
-  DELETE_FACILITY_HAS_BATCHES: {
+  CANT_DELETE_FACILITY: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
     subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 3,
-    subErrorMessage: 'Facility has associated batches and cannot be deleted',
+    subErrorMessage:
+      'Cannot delete facility because it has associated records.',
   } as ErrorData,
 
   BATCH_CLOSED_CANNOT_UPDATE: {
