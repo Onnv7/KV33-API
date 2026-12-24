@@ -1,0 +1,194 @@
+import { Role } from '../../../common/constant/enum.constant';
+import {
+  approvalStatusOnCreate,
+  canDeleteFacility,
+  isValidAppendixList,
+} from '../domain/facility-rules';
+import {
+  FacilityError,
+  type FacilityInput,
+  type FacilityQuery,
+  type FacilityStore,
+  type NewFacility,
+} from './facility-port';
+
+type CurrentUser = { id: string; roles: string[] };
+
+export class FacilityService {
+  constructor(private readonly store: FacilityStore) {}
+
+  private async openBatch(id: string) {
+    const batch = await this.store.findOpenBatch(id);
+    if (!batch) throw new FacilityError('batch-not-found');
+    return batch;
+  }
+
+  private async industry(id: string, withField: boolean) {
+    const industry = await this.store.findIndustry(id, withField);
+    if (!industry) throw new FacilityError('industry-not-found');
+    return industry;
+  }
+
+  async createFacility(
+    user: CurrentUser,
+    body: FacilityInput & { batchId: string },
+  ) {
+    const account = await this.store.findAccount(user?.id);
+    const industry = await this.industry(body.industryId, true);
+    const batch = await this.openBatch(body.batchId);
+    return this.store.saveCreated(
+      await this.buildFacility('single', body, industry, {
+        account,
+        batch,
+        facilityRecordStatus: body.facilityRecordStatus,
+      }),
+    );
+  }
+
+  async createFacilityList(
+    user: CurrentUser,
+    body: { batchId: string; facilityList: FacilityInput[] },
+  ) {
+    const batch = await this.openBatch(body.batchId);
+    const account = await this.store.findAccount(user?.id);
+    const facilities: NewFacility[] = [];
+    for (const item of body.facilityList) {
+      const industry = await this.industry(item.industryId, true);
+      facilities.push(
+        await this.buildFacility('list', item, industry, {
+          account,
+          batch,
+          facilityRecordStatus: item.facilityRecordStatus,
+        }),
+      );
+    }
+    await this.store.saveList(facilities);
+  }
+
+  private async buildFacility(
+    source: 'single' | 'list',
+    body: FacilityInput,
+    industry: NewFacility['industry'],
+    history: NewFacility['managementHistoryList'][number],
+  ): Promise<NewFacility> {
+    const names = body.facilityAppendixList;
+    if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
+    const facilityAppendixList = await this.store.findByNames(names);
+    if (!facilityAppendixList?.length || facilityAppendixList.includes(null))
+      throw new FacilityError('appendix-not-found');
+    return this.store.create({
+      name: body.name,
+      facilityStatus: body.facilityStatus,
+      ownerType: body.ownerType,
+      pc07RecordCode: body.pc07RecordCode,
+      commandCenter:
+        source === 'single'
+          ? {
+              code: body.commandCenter.code,
+              isDbDeclared: body.commandCenter.isDbDeclared,
+              isTransmissionCommitted:
+                body.commandCenter.isTransmissionCommitted,
+              hasInstalledTransmission:
+                body.commandCenter.hasInstalledTransmission,
+            }
+          : { ...body.commandCenter },
+      streetName: body.streetName,
+      neighborhood: body.neighborhood,
+      ward: body.ward,
+      establishedYear: body.establishedYear,
+      fireSafetyApprovalStatus: approvalStatusOnCreate(
+        names,
+        body.fireSafetyApprovalStatus,
+      ),
+      facilityAppendixList,
+      facilityScale: {
+        numberOfFloors: body.numberOfFloors,
+        totalArea: body.totalArea,
+        volume: body.volume,
+      },
+      industry,
+      managementHistoryList: [history],
+    });
+  }
+
+  getFacilityById(id: string, batchId: string) {
+    return this.store.get(id, batchId);
+  }
+
+  async updateFacility(id: string, batchId: string, body: FacilityInput) {
+    const facility = await this.store.findForUpdate(id, batchId);
+    if (!facility) throw new FacilityError('facility-not-found');
+    const industry = await this.industry(body.industryId, false);
+    const appendixList = await this.store.findMatchingAppendices(
+      body.facilityAppendixList,
+    );
+    if (!appendixList?.length) throw new FacilityError('user-not-found');
+    facility.industry = industry;
+    facility.name = body.name;
+    facility.facilityStatus = body.facilityStatus;
+    facility.managementHistoryList.find(
+      (history) => history.batch.id === batchId,
+    ).facilityRecordStatus = body.facilityRecordStatus;
+    facility.ownerType = body.ownerType;
+    facility.pc07RecordCode = body.pc07RecordCode;
+    facility.commandCenter = {
+      ...facility.commandCenter,
+      ...body.commandCenter,
+    };
+    facility.streetName = body.streetName;
+    facility.neighborhood = body.neighborhood;
+    facility.ward = body.ward;
+    facility.establishedYear = body.establishedYear;
+    facility.fireSafetyApprovalStatus = body.fireSafetyApprovalStatus;
+    facility.facilityAppendixList = appendixList;
+    facility.facilityScale = {
+      ...facility.facilityScale,
+      numberOfFloors: body.numberOfFloors,
+      totalArea: body.totalArea,
+      volume: body.volume,
+    };
+
+    await this.store.save(facility);
+  }
+
+  private async list(query: FacilityQuery, accountId?: string) {
+    const [facilityList, totalItems] = await this.store.list(query, accountId);
+    return {
+      facilityList,
+      totalItems,
+      totalPages: Math.ceil(totalItems / query.pageSize),
+    };
+  }
+
+  getAllFacilityList(query: FacilityQuery) {
+    return this.list(query);
+  }
+
+  getFacilityList(user: CurrentUser, accountId: string, query: FacilityQuery) {
+    if (!user.roles.includes(Role.ADMIN) && user.id !== accountId)
+      throw new FacilityError('forbidden');
+    return this.list(query, accountId);
+  }
+
+  async createFacilityListExcel(buffer: Buffer) {
+    const rows = await this.store.readExcel(buffer);
+    await this.store.saveList(rows);
+  }
+
+  async deleteFacility(id: string) {
+    const facility = await this.store.findForDeletion(id);
+    if (
+      !canDeleteFacility(
+        facility.managementHistoryList.length,
+        facility.penaltyList?.length ?? 0,
+        facility.inspectionList?.length ?? 0,
+      )
+    )
+      throw new FacilityError('cannot-delete');
+    await this.store.softDelete(facility);
+  }
+
+  async deleteFacilityList(ids: string[]) {
+    for (const id of ids) await this.deleteFacility(id);
+  }
+}

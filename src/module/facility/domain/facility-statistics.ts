@@ -89,7 +89,9 @@ export function summarizeFacilityStatistics({
       approvedNotAccepted:
         fireSafetyApprovalMap[FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED],
       notApprovedNotAccepted:
-        fireSafetyApprovalMap[FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED],
+        fireSafetyApprovalMap[
+          FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED
+        ],
     },
     ownerTypeStatistics,
   };

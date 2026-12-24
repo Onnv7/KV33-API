@@ -12,6 +12,14 @@ import { ErrorResponseData } from '../common/constant/response.constant';
 import { AppError } from '../common/model/response-api.model';
 import { BatchRepository } from './batch.repository';
 
+type FacilityListOptions = {
+  page: number;
+  pageSize: number;
+  batchId: string;
+  key?: string;
+  filters?: FacilityFilterQuery;
+};
+
 @Injectable()
 export class FacilityRepository extends Repository<FacilityEntity> {
   constructor(
@@ -52,102 +60,18 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     return facility;
   }
 
-  async findAllWithFilters({
-    page,
-    pageSize,
-    batchId,
-    key,
-    filters,
-  }: {
-    page: number;
-    pageSize: number;
-    batchId: string;
-    key?: string;
-    filters?: FacilityFilterQuery;
-  }): Promise<[FacilityEntity[], number]> {
-    const queryBuilder = this.createQueryBuilder('facility')
-      .leftJoinAndSelect('facility.facilityScale', 'facilityScale')
-      .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
-      .leftJoinAndSelect('facility.commandCenter', 'commandCenter')
-      .leftJoinAndSelect('facility.industry', 'industry')
-      .leftJoinAndSelect('industry.field', 'field')
-      .leftJoinAndSelect('facility.editedBy', 'editedBy')
-      .leftJoinAndSelect('editedBy.profile', 'editedByProfile')
-      .leftJoinAndSelect('facility.managementHistoryList', 'managementHistory')
-      .leftJoinAndSelect('managementHistory.batch', 'batch')
-      .leftJoinAndSelect('managementHistory.account', 'historyAccount')
-      .leftJoinAndSelect('historyAccount.profile', 'historyAccountProfile')
-      .where('facility.isDeleted = :isDeleted', {
-        isDeleted: false,
-      })
-      .andWhere('batch.id = :batchId', { batchId });
-
-    // Tìm kiếm theo tên cơ sở, mã PC07 hoặc mã Trung tâm chỉ huy.
-    if (key?.trim()) {
-      const searchKey = `%${key.trim()}%`;
-
-      queryBuilder.andWhere(
-        new Brackets((qb) => {
-          qb.where('facility.name LIKE :searchKey', { searchKey })
-            .orWhere('facility.pc07RecordCode LIKE :searchKey', { searchKey })
-            .orWhere('commandCenter.code LIKE :searchKey', { searchKey });
-        }),
-      );
-    }
-
-    if (filters?.status?.length) {
-      queryBuilder.andWhere(
-        'managementHistory.facilityRecordStatus IN (:...statuses)',
-        { statuses: filters.status },
-      );
-    }
-
-    if (filters?.ownerType?.length) {
-      queryBuilder.andWhere('facility.ownerType IN (:...ownerTypes)', {
-        ownerTypes: filters.ownerType,
-      });
-    }
-
-    if (filters?.fireSafetyApprovalStatus?.length) {
-      queryBuilder.andWhere(
-        'facility.fireSafetyApprovalStatus IN (:...approvalStatuses)',
-        { approvalStatuses: filters.fireSafetyApprovalStatus },
-      );
-    }
-    if (filters?.facilityAppendixList?.length) {
-      queryBuilder.andWhere('facilityAppendix.name IN (:...appendixList)', {
-        appendixList: filters.facilityAppendixList,
-      });
-    }
-
-    if (filters?.industry?.length) {
-      queryBuilder.andWhere('industry.id IN (:...industryIds)', {
-        industryIds: filters.industry,
-      });
-    }
-
-    return queryBuilder
-      .orderBy('facility.createdAt', 'DESC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
-      .getManyAndCount();
+  async findAllWithFilters(options: FacilityListOptions) {
+    return this.findFacilities(options);
   }
 
-  async findAllByAccount({
-    page,
-    pageSize,
-    batchId,
-    accountId,
-    key,
-    filters,
-  }: {
-    page: number;
-    pageSize: number;
-    batchId: string;
-    accountId: string;
-    key?: string;
-    filters?: FacilityFilterQuery;
-  }): Promise<[FacilityEntity[], number]> {
+  async findAllByAccount(options: FacilityListOptions & { accountId: string }) {
+    return this.findFacilities(options, options.accountId);
+  }
+
+  private findFacilities(
+    { page, pageSize, batchId, key, filters }: FacilityListOptions,
+    accountId?: string,
+  ): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
       .leftJoinAndSelect('facility.facilityScale', 'facilityScale')
       .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
@@ -162,10 +86,13 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       .leftJoinAndSelect('historyAccount.profile', 'historyAccountProfile')
       .where('facility.isDeleted = :isDeleted', {
         isDeleted: false,
-      })
-      .andWhere('historyAccount.id = :accountId', { accountId })
-      .andWhere('batch.id = :batchId', { batchId });
+      });
+    if (accountId !== undefined) {
+      queryBuilder.andWhere('historyAccount.id = :accountId', { accountId });
+    }
+    queryBuilder.andWhere('batch.id = :batchId', { batchId });
 
+    // Tìm kiếm theo tên cơ sở, mã PC07 hoặc mã Trung tâm chỉ huy.
     if (key?.trim()) {
       const searchKey = `%${key.trim()}%`;
 

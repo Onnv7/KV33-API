@@ -8,6 +8,7 @@ import {
   Put,
   Query,
   UploadedFile,
+  Req,
   UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
@@ -18,7 +19,8 @@ import {
   DeleteFacilityListDto,
   UpdateFacilityDto,
 } from './payload/facility.request';
-import { FacilityService } from './facility.service';
+import { FacilityService } from './application/facility-service';
+import type { UserContextType } from '../../provider/auth-context.provider';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import {
   SwaggerConstant,
@@ -53,6 +55,7 @@ import { FacilityExceptionFilter } from './facility-exception.filter';
 
 @ApiTags('FACILITY')
 @Controller('facility')
+@UseFilters(FacilityExceptionFilter)
 export class FacilityController extends AppController {
   constructor(
     private readonly facilityService: FacilityService,
@@ -67,12 +70,13 @@ export class FacilityController extends AppController {
   })
   @Post()
   async createFacility(
+    @Req() request: { user: UserContextType },
     @Body() body: CreateFacilityRequest,
   ): Promise<ResponseAPI<CreateFacilityResponse>> {
-    const data = await this.facilityService.createFacility(body);
+    const data = await this.facilityService.createFacility(request.user, body);
     return {
       message: ResponseMessage.CREATE,
-      data,
+      data: CreateFacilityResponse.fromFacility(data),
     };
   }
 
@@ -82,9 +86,10 @@ export class FacilityController extends AppController {
   })
   @Post('list')
   async createFacilityList(
+    @Req() request: { user: UserContextType },
     @Body() body: CreateFacilityListRequest,
   ): Promise<ResponseAPI<void>> {
-    await this.facilityService.createFacilityList(body);
+    await this.facilityService.createFacilityList(request.user, body);
     return {
       message: ResponseMessage.CREATE,
     };
@@ -103,7 +108,10 @@ export class FacilityController extends AppController {
   ): Promise<ResponseAPI<GetFacilityResponse>> {
     return {
       message: ResponseMessage.GET,
-      data: await this.facilityService.getFacilityById(facilityId, batchId),
+      data: GetFacilityResponse.fromFacility(
+        await this.facilityService.getFacilityById(facilityId, batchId),
+        batchId,
+      ),
     };
   }
 
@@ -121,7 +129,7 @@ export class FacilityController extends AppController {
   ): Promise<ResponseAPI<UpdateFacilityResponse>> {
     await this.facilityService.updateFacility(
       facilityId,
-      batchIdQuery,
+      batchIdQuery.batchId,
       updateFacilityDto,
     );
     return {
@@ -149,15 +157,22 @@ export class FacilityController extends AppController {
     @Query() keyQuery: KeyQuery,
     @Query() facilityFilterQuery: FacilityFilterQuery,
   ): Promise<ResponseAPI<GetAllFacilityListResponse>> {
-    const data = await this.facilityService.getAllFacilityList(
-      pageSizeQuery,
-      batchIdQuery,
-      keyQuery,
-      facilityFilterQuery,
-    );
+    const data = await this.facilityService.getAllFacilityList({
+      page: pageSizeQuery.page,
+      pageSize: pageSizeQuery.pageSize,
+      batchId: batchIdQuery.batchId,
+      key: keyQuery.key,
+      filters: facilityFilterQuery,
+    });
     return {
       message: ResponseMessage.GET,
-      data: data,
+      data: {
+        ...data,
+        facilityList: GetAllFacilityListResponse.fromFacilityList(
+          data.facilityList,
+          batchIdQuery.batchId,
+        ),
+      },
     };
   }
 
@@ -179,6 +194,7 @@ export class FacilityController extends AppController {
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @Get('/account/:accountId')
   async getFacilityList(
+    @Req() request: { user: UserContextType },
     @Param('accountId') accountId: string,
     @Query() pageSizeQuery: PageSizeQuery,
     @Query() batchIdQuery: BatchIdQuery,
@@ -186,15 +202,25 @@ export class FacilityController extends AppController {
     @Query() facilityFilterQuery: FacilityFilterQuery,
   ): Promise<ResponseAPI<GetFacilityListResponse>> {
     const data = await this.facilityService.getFacilityList(
+      request.user,
       accountId,
-      pageSizeQuery,
-      batchIdQuery,
-      keyQuery,
-      facilityFilterQuery,
+      {
+        page: pageSizeQuery.page,
+        pageSize: pageSizeQuery.pageSize,
+        batchId: batchIdQuery.batchId,
+        key: keyQuery.key,
+        filters: facilityFilterQuery,
+      },
     );
     return {
       message: ResponseMessage.GET,
-      data: data,
+      data: {
+        ...data,
+        facilityList: GetFacilityListResponse.fromFacilityList(
+          data.facilityList,
+          batchIdQuery.batchId,
+        ),
+      },
     };
   }
 
@@ -234,7 +260,6 @@ export class FacilityController extends AppController {
     roles: [Role.ADMIN],
   })
   @Post('/import-from-previous-batch')
-  @UseFilters(FacilityExceptionFilter)
   async importFacilityFromPreviousBatch(): Promise<ResponseAPI<void>> {
     await this.facilityBatchService.importFacilityFromPreviousBatch();
     return {
@@ -250,7 +275,7 @@ export class FacilityController extends AppController {
   async deleteFacilityList(
     @Body() body: DeleteFacilityListDto,
   ): Promise<ResponseAPI<void>> {
-    await this.facilityService.deleteFacilityList(body);
+    await this.facilityService.deleteFacilityList(body.facilityIdList);
     return {
       message: ResponseMessage.DELETE,
     };

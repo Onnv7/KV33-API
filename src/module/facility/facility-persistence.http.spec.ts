@@ -225,10 +225,12 @@ describe('Facility HTTP persistence', () => {
   }
 
   it('saves the complete facility and its batch history on create', async () => {
-    const response = await api().post(path).send({
-      ...facilityBody,
-      batchId: batch.id,
-    });
+    const response = await api()
+      .post(path)
+      .send({
+        ...facilityBody,
+        batchId: batch.id,
+      });
 
     expect(response.status).toBe(200);
     expect(facilities.save.mock.calls).toEqual([[persistedCreation()]]);
@@ -238,13 +240,15 @@ describe('Facility HTTP persistence', () => {
     appendices.findByNames.mockResolvedValueOnce([appendix]);
     appendices.findByNames.mockResolvedValueOnce([otherAppendix]);
     const secondBody = { ...facilityBody, name: 'Second facility' };
-    const response = await api().post(`${path}/list`).send({
-      batchId: batch.id,
-      facilityList: [
-        facilityBody,
-        { ...secondBody, facilityAppendixList: [otherAppendix.name] },
-      ],
-    });
+    const response = await api()
+      .post(`${path}/list`)
+      .send({
+        batchId: batch.id,
+        facilityList: [
+          facilityBody,
+          { ...secondBody, facilityAppendixList: [otherAppendix.name] },
+        ],
+      });
 
     expect(response.status).toBe(200);
     expect(facilities.save.mock.calls).toEqual([
@@ -266,8 +270,14 @@ describe('Facility HTTP persistence', () => {
       ...facilityEntity(),
       fireSafetyApprovalStatus: null,
     };
-    stored.commandCenter = { ...stored.commandCenter, id: 'command-1' } as typeof stored.commandCenter;
-    stored.facilityScale = { ...stored.facilityScale, id: 'scale-1' } as typeof stored.facilityScale;
+    stored.commandCenter = {
+      ...stored.commandCenter,
+      id: 'command-1',
+    } as typeof stored.commandCenter;
+    stored.facilityScale = {
+      ...stored.facilityScale,
+      id: 'scale-1',
+    } as typeof stored.facilityScale;
     const nextIndustry = { ...industry, id: 'industry-2' };
     const body = {
       ...facilityBody,
@@ -297,10 +307,16 @@ describe('Facility HTTP persistence', () => {
     industries.findOne.mockResolvedValue(nextIndustry);
     appendices.find.mockResolvedValue([otherAppendix]);
 
-    const response = await api().put(itemPath).query({ batchId: batch.id }).send(body);
+    const response = await api()
+      .put(itemPath)
+      .query({ batchId: batch.id })
+      .send(body);
 
     expect(response.status).toBe(200);
-    const expected = persistedCreation({ ...body, facilityAppendixList: [appendix.name] });
+    const expected = persistedCreation({
+      ...body,
+      facilityAppendixList: [appendix.name],
+    });
     expect(facilities.save.mock.calls).toEqual([
       [
         {
@@ -317,4 +333,3 @@ describe('Facility HTTP persistence', () => {
     ]);
   });
 });
-

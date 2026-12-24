@@ -1,0 +1,132 @@
+import type {
+  BatchStatus,
+  FacilityAppendix,
+  FacilityRecordStatus,
+  FacilityStatus,
+  FireSafetyApprovalStatus,
+  OwnerType,
+} from '../../../common/constant/enum.constant';
+
+export type FacilityInput = {
+  name: string;
+  facilityStatus: FacilityStatus;
+  facilityRecordStatus: FacilityRecordStatus;
+  ownerType: OwnerType;
+  pc07RecordCode: string;
+  commandCenter: {
+    code: string;
+    isDbDeclared: boolean;
+    isTransmissionCommitted: boolean;
+    hasInstalledTransmission: boolean;
+  };
+  streetName: string;
+  neighborhood: string;
+  ward: string;
+  establishedYear: number;
+  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
+  facilityAppendixList: FacilityAppendix[];
+  industryId: string;
+  numberOfFloors: number;
+  totalArea: number;
+  volume: number;
+};
+
+export type FacilityQuery = {
+  batchId: string;
+  page: number;
+  pageSize: number;
+  key?: string;
+  filters: {
+    status?: FacilityRecordStatus[];
+    ownerType?: OwnerType[];
+    industry?: string[];
+    facilityAppendixList?: FacilityAppendix[];
+    fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
+  };
+};
+
+type Account = {
+  id: string;
+  profile?: { firstName: string; lastName: string };
+};
+type Batch = { id: string; status: BatchStatus };
+type Industry = {
+  id: string;
+  name: string;
+  field?: { id: string; name: string };
+};
+type Appendix = { id: string; name: FacilityAppendix };
+
+export type NewFacility = Omit<
+  FacilityInput,
+  | 'commandCenter'
+  | 'fireSafetyApprovalStatus'
+  | 'facilityRecordStatus'
+  | 'facilityAppendixList'
+  | 'industryId'
+  | 'numberOfFloors'
+  | 'totalArea'
+  | 'volume'
+> & {
+  industry: Industry;
+  fireSafetyApprovalStatus: FireSafetyApprovalStatus | null;
+  commandCenter: FacilityInput['commandCenter'] & { id?: string };
+  facilityAppendixList: Appendix[];
+  facilityScale: Pick<
+    FacilityInput,
+    'numberOfFloors' | 'totalArea' | 'volume'
+  > & { id?: string };
+  managementHistoryList: {
+    facilityRecordStatus: FacilityRecordStatus;
+    account: Account | null;
+    batch: Batch;
+  }[];
+};
+
+export type Facility = NewFacility & {
+  id: string;
+  editedBy?: Account;
+  penaltyList?: { id: string }[];
+  inspectionList?: { id: string }[];
+};
+
+export type FacilityForDeletion = {
+  id: string;
+  managementHistoryList: { id: string }[];
+  penaltyList: { id: string }[];
+  inspectionList: { id: string }[];
+};
+
+export interface FacilityStore {
+  findAccount(id: string): Promise<Account | null>;
+  findOpenBatch(id: string): Promise<Batch | null>;
+  findIndustry(id: string, withField: boolean): Promise<Industry | null>;
+  findByNames(names: FacilityAppendix[]): Promise<(Appendix | null)[]>;
+  findMatchingAppendices(names: FacilityAppendix[]): Promise<Appendix[]>;
+  create(data: NewFacility): NewFacility;
+  saveCreated(data: NewFacility): Promise<Facility>;
+  saveList(data: NewFacility[]): Promise<void>;
+  get(id: string, batchId: string): Promise<Facility | null>;
+  findForUpdate(id: string, batchId: string): Promise<Facility | null>;
+  save(facility: Facility): Promise<void>;
+  findForDeletion(id: string): Promise<FacilityForDeletion>;
+  softDelete(facility: FacilityForDeletion): Promise<void>;
+  list(query: FacilityQuery, accountId?: string): Promise<[Facility[], number]>;
+  readExcel(buffer: Buffer): Promise<NewFacility[]>;
+}
+
+export type FacilityFailure =
+  | 'industry-not-found'
+  | 'batch-not-found'
+  | 'invalid-data'
+  | 'appendix-not-found'
+  | 'facility-not-found'
+  | 'user-not-found'
+  | 'forbidden'
+  | 'cannot-delete';
+
+export class FacilityError extends Error {
+  constructor(readonly reason: FacilityFailure) {
+    super(reason);
+  }
+}

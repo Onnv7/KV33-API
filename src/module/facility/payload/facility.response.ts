@@ -7,7 +7,8 @@ import {
   BatchStatus,
   FacilityStatus,
 } from '../../../common/constant/enum.constant';
-import { FacilityEntity } from '../../../entity/facility.entity';
+import type { Facility } from '../application/facility-port';
+
 export class CommandCenterDto {
   @ApiProperty({ required: true })
   code: string;
@@ -89,10 +90,7 @@ export class GetFacilityResponse {
   @ApiProperty()
   canDelete: boolean;
 
-  static fromFacilityEntity(
-    entity: FacilityEntity,
-    batchId: string,
-  ): GetFacilityResponse {
+  static fromFacility(entity: Facility, batchId: string): GetFacilityResponse {
     const managementHistory = entity.managementHistoryList?.find(
       (facilityBatch) => facilityBatch.batch?.id === batchId,
     );
@@ -193,7 +191,7 @@ export class CreateFacilityResponse {
     name: string;
   };
 
-  static fromFacilityEntity(entity: FacilityEntity): CreateFacilityResponse {
+  static fromFacility(entity: Facility): CreateFacilityResponse {
     return {
       id: entity.id,
       name: entity.name,
@@ -274,7 +272,7 @@ export class UpdateFacilityResponse {
     id: string;
     name: string;
   };
-  static fromFacilityEntity(entity: FacilityEntity): UpdateFacilityResponse {
+  static fromFacility(entity: Facility): UpdateFacilityResponse {
     return {
       id: entity.id,
       name: entity.name,
@@ -314,9 +312,9 @@ export class GetFacilityListResponse {
   @ApiProperty({ type: [GetFacilityResponse] })
   facilityList: GetFacilityResponse[];
 
-  static fromFacilityEntityList(entities: FacilityEntity[], batchId: string) {
+  static fromFacilityList(entities: Facility[], batchId: string) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacilityEntity(entity, batchId),
+      GetFacilityResponse.fromFacility(entity, batchId),
     );
   }
 }
@@ -331,9 +329,9 @@ export class GetAllFacilityListResponse {
   @ApiProperty({ type: [GetFacilityResponse] })
   facilityList: GetFacilityResponse[];
 
-  static fromFacilityEntityList(entities: FacilityEntity[], batchId: string) {
+  static fromFacilityList(entities: Facility[], batchId: string) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacilityEntity(entity, batchId),
+      GetFacilityResponse.fromFacility(entity, batchId),
     );
   }
 }
