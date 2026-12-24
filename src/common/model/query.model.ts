@@ -1,11 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
-  IsBoolean,
-  IsDate,
-  IsEmail,
-  IsEmpty,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -23,7 +18,6 @@ import {
   InspectionStatus,
   OwnerType,
 } from '../constant/enum.constant';
-import { AppendixEntity } from '../../entity/appendix.entity';
 @ValidatorConstraint({ name: 'dateRangePair', async: false })
 class DateRangePairConstraint implements ValidatorConstraintInterface {
   validate(_: unknown, args: ValidationArguments) {

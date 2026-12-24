@@ -11,7 +11,6 @@ import { ResponseMessage } from '../../common/constant/response.constant';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import {
-  SwaggerConstant,
   SwaggerQuery,
   SwaggerSummary,
 } from '../../common/constant/swagger.constant';

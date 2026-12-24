@@ -1,5 +1,5 @@
-import { All, Body, Controller, Get, Param, Put } from '@nestjs/common';
-import { ApiParam, ApiResponseProperty, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { ProfileService } from './profile.service';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import { GetProfileResponseData } from './payload/profile.response';
@@ -7,7 +7,6 @@ import { ResponseMessage } from '../../common/constant/response.constant';
 import { AppController } from '../../app.controller';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import { UpdateProfileDto } from './payload/profile.request';
-import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
   SwaggerSummary,
   SwaggerConstant,

@@ -11,7 +11,6 @@ import { AccountRepository } from '../../repository/auth.repository';
 import { AppError } from '../../common/model/response-api.model';
 import {
   ErrorResponseData,
-  ResponseMessage,
 } from '../../common/constant/response.constant';
 import { TokenAuthProvider } from '../../provider/token-auth.provider';
 import { PayloadToken } from '../../common/model/token.model';
@@ -19,7 +18,6 @@ import {
   LoginAccountResponseData,
   RefreshTokenResponseData,
 } from './payload/auth.response';
-import { RoleEntity } from '../../entity/role.entity';
 import { AccountStatus } from '../../common/constant/enum.constant';
 import {
   DEFAULT_PASSWORD_ACCOUNT_ENV,
@@ -158,7 +156,7 @@ export class AuthService {
   async refreshToken(
     refreshToken: string,
   ): Promise<RefreshTokenResponseData & { refreshToken: string }> {
-    const { id } = this.tokenAuthProvider.decode(refreshToken);
+    this.tokenAuthProvider.decode(refreshToken).id;
     const payload = this.tokenAuthProvider.verifyRefreshToken(refreshToken);
     const accessTokenPayload: PayloadToken = {
       id: payload.id,

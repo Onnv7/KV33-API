@@ -11,13 +11,11 @@ import {
   IsArray,
   IsBoolean,
   IsDefined,
-  IsEmpty,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
-  Length,
   ValidateNested,
 } from 'class-validator';
 import { SwaggerConstant } from '../../../common/constant/swagger.constant';

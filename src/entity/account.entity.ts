@@ -7,14 +7,12 @@ import {
   ManyToMany,
   OneToMany,
   OneToOne,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { ProfileEntity } from './profile.entity';
-import { AccountStatus, Role } from '../common/constant/enum.constant';
+import { AccountStatus } from '../common/constant/enum.constant';
 import { RoleEntity } from './role.entity';
-import { ref } from 'process';
 import { FacilityEntity } from './facility.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
 import { InspectionEntity } from './inspection.entity';

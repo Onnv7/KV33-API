@@ -3,7 +3,6 @@ import {
   TypeOrmModuleAsyncOptions,
   TypeOrmModuleOptions,
 } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
 import {
   DB_DATABASE_ENV,
   DB_HOST_ENV,
@@ -11,7 +10,6 @@ import {
   DB_PORT_ENV,
   DB_USERNAME_ENV,
 } from '../constant/config.constant';
-import { FacilitySubscriber } from '../../entity/event/facility.event';
 
 export default class TypeOrmConfig {
   static getOrmConfig(configService: ConfigService): TypeOrmModuleOptions {

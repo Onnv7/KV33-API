@@ -43,7 +43,7 @@ export class ExcelProvider {
 
     const facilityEntityList: FacilityEntity[] = [];
     const currentAccount = this.authContextProvider.getAuthContext();
-    const accountEntity = await this.accountRepository.findOne({
+    await this.accountRepository.findOne({
       where: { id: currentAccount.user.id },
     });
     const batch = await this.batchRepository.findOne({

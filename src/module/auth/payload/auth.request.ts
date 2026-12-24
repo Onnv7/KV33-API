@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, MinLength } from 'class-validator';
-import { Role } from '../../../common/constant/enum.constant';
 import { RoleEntity } from '../../../entity/role.entity';
 
 export class CreateAccountDto {

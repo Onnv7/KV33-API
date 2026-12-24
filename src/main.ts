@@ -10,11 +10,9 @@ import {
 } from './common/filter/exception.filter';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor';
 import { RoleGuard } from './common/guard/role.guard';
-import { DataSource } from 'typeorm';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const dataSource = app.get(DataSource);
   app.setGlobalPrefix('api');
 
   app.enableCors({

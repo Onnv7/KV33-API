@@ -1,6 +1,5 @@
 import { GetProfileResponseData } from '../../module/profile/payload/profile.response';
 import { LoginAccountResponseData } from '../../module/auth/payload/auth.response';
-import { ChangePasswordDto } from '../../module/auth/payload/auth.request';
 import {
   GetAllAccountsResponseData,
   GetAccountByIdResponseData,
@@ -31,7 +30,6 @@ import {
   InspectionType,
   OwnerType,
 } from './enum.constant';
-import { response } from 'express';
 const PROFILE = {
   GET_PROFILE_BY_ACCOUNT_ID: {
     summary: 'Get profile data by account ID',

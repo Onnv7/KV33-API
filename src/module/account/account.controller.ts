@@ -11,10 +11,8 @@ import { PageSizeQuery } from '../../common/model/query.model';
 import { AccountService } from './account.service';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import { ResponseMessage } from '../../common/constant/response.constant';
-import { HasAuthorize } from '../../common/decorator/role.decorator';
 import { Role } from '../../common/constant/enum.constant';
 import { UpdateAccountStatusDto } from './payload/account.request';
-import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
   SwaggerConstant,
   SwaggerQuery,

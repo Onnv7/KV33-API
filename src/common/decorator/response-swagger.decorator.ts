@@ -12,19 +12,6 @@ import { Role } from '../constant/enum.constant';
 import { AllowAllRoles } from './allow-all-roles.decorator';
 import { HasAuthorize } from './role.decorator';
 
-function getSchemaOptions(dataType: any): any {
-  if (Array.isArray(dataType)) {
-    return {
-      type: 'array',
-      items: { $ref: getSchemaPath(dataType[0]) },
-    };
-  } else {
-    return {
-      type: 'object',
-      $ref: getSchemaPath(dataType),
-    };
-  }
-}
 const buildApiResponse = ({
   status,
   dataType,

@@ -20,7 +20,6 @@ import {
 } from './payload/facility.request';
 import { FacilityService } from './facility.service';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
-import { AllowAllRoles } from '../../common/decorator/allow-all-roles.decorator';
 import {
   SwaggerConstant,
   SwaggerQuery,
@@ -48,7 +47,6 @@ import {
   PageSizeQuery,
 } from '../../common/model/query.model';
 import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
-import type { Multer } from 'multer';
 import { Role } from '../../common/constant/enum.constant';
 import { FacilityBatchService } from './application/facility-batch-service';
 import { FacilityExceptionFilter } from './facility-exception.filter';
@@ -86,7 +84,7 @@ export class FacilityController extends AppController {
   async createFacilityList(
     @Body() body: CreateFacilityListRequest,
   ): Promise<ResponseAPI<void>> {
-    const data = await this.facilityService.createFacilityList(body);
+    await this.facilityService.createFacilityList(body);
     return {
       message: ResponseMessage.CREATE,
     };

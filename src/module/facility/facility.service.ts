@@ -2,8 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { ExcelProvider } from '../../provider/excel.provider';
 import { FacilityRepository } from '../../repository/facility.repository';
 import { AccountRepository } from '../../repository/auth.repository';
-import { FacilityEntity } from '../../entity/facility.entity';
-import { IndustryEntity } from '../../entity/industry.entity';
 import { IndustryRepository } from '../../repository/industry.repository';
 import {
   CreateFacilityListRequest,
@@ -24,7 +22,6 @@ import {
   GetAllFacilityListResponse,
   GetFacilityListResponse,
   GetFacilityResponse,
-  UpdateFacilityResponse,
 } from './payload/facility.response';
 import { BatchRepository } from '../../repository/batch.repository';
 import { FacilityAppendixRepository } from '../../repository/facility-appendix.repository';
@@ -34,9 +31,7 @@ import {
   KeyQuery,
   PageSizeQuery,
 } from '../../common/model/query.model';
-import { Like } from 'typeorm/browser/find-options/operator/Like.js';
-import { Brackets } from 'typeorm/browser/query-builder/Brackets.js';
-import { FindOptionsWhere, In } from 'typeorm';
+import { In } from 'typeorm';
 
 @Injectable()
 export class FacilityService {

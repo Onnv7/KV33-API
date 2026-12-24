@@ -9,7 +9,6 @@ import {
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import { ResponseMessage } from '../../common/constant/response.constant';
 import {
-  ApiBearerAuth,
   ApiCookieAuth,
   ApiParam,
   ApiTags,
@@ -20,7 +19,6 @@ import {
   LoginAccountResponseData,
   RefreshTokenResponseData,
 } from './payload/auth.response';
-import { HasAuthorize } from '../../common/decorator/role.decorator';
 import { Role } from '../../common/constant/enum.constant';
 import {
   SwaggerSummary,
@@ -94,7 +92,7 @@ export class AuthController extends AppController {
   async resetPassword(
     @Param('accountId') accountId: string,
   ): Promise<ResponseAPI<void>> {
-    const data = await this.authService.resetPassword(accountId);
+    await this.authService.resetPassword(accountId);
     return {
       message: ResponseMessage.UPDATE,
     };

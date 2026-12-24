@@ -18,7 +18,6 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
-  SwaggerConstant,
   SwaggerBody,
 } from '../../../common/constant/swagger.constant';
 import {

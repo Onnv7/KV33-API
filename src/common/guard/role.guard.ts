@@ -1,11 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { HasAuthorize } from '../decorator/role.decorator';
 import { AppError } from '../model/response-api.model';
 import { ErrorResponseData } from '../constant/response.constant';
 import {
-  AllowAllRoles,
   AllowAllRolesMetadata,
 } from '../decorator/allow-all-roles.decorator';
 

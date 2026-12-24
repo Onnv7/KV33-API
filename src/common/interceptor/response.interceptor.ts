@@ -1,13 +1,11 @@
 import {
   CallHandler,
   ExecutionContext,
-  Inject,
   Injectable,
   Logger,
   NestInterceptor,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { AppLoggerProvider } from '../../provider/logger.provider';
 
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<T, any> {

@@ -8,8 +8,7 @@ import {
 } from '@nestjs/common';
 import { AppError } from '../model/response-api.model';
 import { ErrorCode, HttpCodeMessage } from '../constant/response.constant';
-import { Request, Response } from 'express';
-import { AppLoggerProvider } from '../../provider/logger.provider';
+import { Response } from 'express';
 
 @Catch(AppError)
 export class AppExceptionHandlerFilter implements ExceptionFilter {
@@ -18,7 +17,6 @@ export class AppExceptionHandlerFilter implements ExceptionFilter {
     this.logger.error('AppError occurred', exception.stack);
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
 
     response.status(HttpCodeMessage[exception.errorData.errorCode]).json({
       success: false,

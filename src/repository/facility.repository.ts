@@ -8,7 +8,6 @@ import { FacilityEntity } from '../entity/facility.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { FacilityFilterQuery } from '../common/model/query.model';
-import { BatchEntity } from '../entity/batch.entity';
 import { ErrorResponseData } from '../common/constant/response.constant';
 import { AppError } from '../common/model/response-api.model';
 import { BatchRepository } from './batch.repository';
