@@ -51,11 +51,6 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
 
-  @ApiProperty({ example: FacilityRecordStatus.NEW })
-  @IsEnum(FacilityRecordStatus)
-  @IsNotEmpty()
-  facilityRecordStatus: FacilityRecordStatus;
-
   @ApiProperty({ example: OwnerType.ORGANIZATION })
   @IsEnum(OwnerType)
   @IsNotEmpty()
@@ -141,11 +136,6 @@ class CreateFacilityItemDto {
   @IsEnum(FacilityStatus)
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
-
-  @ApiProperty({ example: FacilityRecordStatus.NEW })
-  @IsEnum(FacilityRecordStatus)
-  @IsNotEmpty()
-  facilityRecordStatus: FacilityRecordStatus;
 
   @ApiProperty({ example: OwnerType.ORGANIZATION })
   @IsEnum(OwnerType)

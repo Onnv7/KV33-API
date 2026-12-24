@@ -224,11 +224,12 @@ describe('Facility HTTP persistence', () => {
     };
   }
 
-  it('saves the complete facility and its batch history on create', async () => {
+  it('saves the complete facility as a new record on create', async () => {
     const response = await api()
       .post(path)
       .send({
         ...facilityBody,
+        facilityRecordStatus: FacilityRecordStatus.ACTIVE,
         batchId: batch.id,
       });
 
@@ -278,6 +279,8 @@ describe('Facility HTTP persistence', () => {
       ...stored.facilityScale,
       id: 'scale-1',
     } as typeof stored.facilityScale;
+    stored.managementHistoryList[0].facilityRecordStatus =
+      FacilityRecordStatus.ACTIVE;
     const nextIndustry = { ...industry, id: 'industry-2' };
     const body = {
       ...facilityBody,

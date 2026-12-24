@@ -1,6 +1,10 @@
-import { Role } from '../../../common/constant/enum.constant';
+import {
+  FacilityRecordStatus,
+  Role,
+} from '../../../common/constant/enum.constant';
 import {
   approvalStatusFor,
+  canChangeRecordStatus,
   canDeleteFacility,
   canManageFacility,
   isValidAppendixList,
@@ -12,6 +16,7 @@ import {
   type FacilityInput,
   type FacilityQuery,
   type FacilityStore,
+  type FacilityUpdate,
   type NewFacility,
 } from './facility-port';
 
@@ -43,7 +48,7 @@ export class FacilityService {
       await this.buildFacility('single', body, industry, {
         account,
         batch,
-        facilityRecordStatus: body.facilityRecordStatus,
+        facilityRecordStatus: FacilityRecordStatus.NEW,
       }),
     );
   }
@@ -61,7 +66,7 @@ export class FacilityService {
         await this.buildFacility('list', item, industry, {
           account,
           batch,
-          facilityRecordStatus: item.facilityRecordStatus,
+          facilityRecordStatus: FacilityRecordStatus.NEW,
         }),
       );
     }
@@ -125,7 +130,7 @@ export class FacilityService {
     user: CurrentUser,
     id: string,
     batchId: string,
-    body: FacilityInput,
+    body: FacilityUpdate,
   ) {
     const facility = await this.store.findForUpdate(id, batchId);
     if (!facility) throw new FacilityError('facility-not-found');
@@ -134,6 +139,14 @@ export class FacilityService {
     );
     if (!canManageFacility(user, batchHistories))
       throw new FacilityError('forbidden');
+    const [history] = batchHistories;
+    if (
+      !canChangeRecordStatus(
+        history.facilityRecordStatus,
+        body.facilityRecordStatus,
+      )
+    )
+      throw new FacilityError('record-status-flow');
     const industry = await this.industry(body.industryId, false);
     const names = body.facilityAppendixList;
     if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
@@ -143,9 +156,7 @@ export class FacilityService {
     facility.industry = industry;
     facility.name = body.name;
     facility.facilityStatus = body.facilityStatus;
-    facility.managementHistoryList.find(
-      (history) => history.batch.id === batchId,
-    ).facilityRecordStatus = body.facilityRecordStatus;
+    history.facilityRecordStatus = body.facilityRecordStatus;
     facility.ownerType = body.ownerType;
     facility.pc07RecordCode = body.pc07RecordCode;
     facility.commandCenter = {

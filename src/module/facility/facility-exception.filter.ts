@@ -15,6 +15,7 @@ const errorResponses: Record<FacilityFailure, ErrorData> = {
   'industry-not-found': ErrorResponseData.INDUSTRY_NOT_FOUND,
   'batch-not-found': ErrorResponseData.BATCH_NOT_FOUND,
   'invalid-data': ErrorResponseData.DATA_SEND_INVALID,
+  'record-status-flow': ErrorResponseData.FACILITY_RECORD_STATUS_FLOW,
   'appendix-not-found': ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND,
   'facility-not-found': ErrorResponseData.FACILITY_NOT_FOUND,
   forbidden: ErrorResponseData.FORBIDDEN,

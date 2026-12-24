@@ -1,5 +1,6 @@
 import {
   FacilityAppendix,
+  FacilityRecordStatus,
   type FireSafetyApprovalStatus,
   Role,
 } from '../../../common/constant/enum.constant';
@@ -19,6 +20,18 @@ export function approvalStatusFor(
   status: FireSafetyApprovalStatus,
 ) {
   return list.includes(FacilityAppendix.APPENDIX_3) ? status : null;
+}
+
+// A record starts as NEW and becomes ACTIVE when the next batch opens.
+// The only change a user can make is to end an active record.
+export function canChangeRecordStatus(
+  from: FacilityRecordStatus,
+  to: FacilityRecordStatus,
+) {
+  return (
+    from === to ||
+    (from === FacilityRecordStatus.ACTIVE && to === FacilityRecordStatus.ENDED)
+  );
 }
 
 export function canManageFacility(

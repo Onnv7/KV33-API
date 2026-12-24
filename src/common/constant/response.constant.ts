@@ -64,7 +64,8 @@ export const ErrorResponseData = {
     errorCode: ErrorCode.EXISTED,
     errorMessage: ErrorMessage[ErrorCode.EXISTED],
     subErrorCode: ErrorCode.EXISTED * 100 + 2,
-    subErrorMessage: 'This account already has an inspection scheduled for this facility on that day.',
+    subErrorMessage:
+      'This account already has an inspection scheduled for this facility on that day.',
   },
   USERNAME_EXISTED: {
     errorCode: ErrorCode.EXISTED,
@@ -180,6 +181,13 @@ export const ErrorResponseData = {
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
     subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 4,
     subErrorMessage: 'Closed batch cannot be updated',
+  } as ErrorData,
+
+  FACILITY_RECORD_STATUS_FLOW: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 7,
+    subErrorMessage: 'Only an active facility record can be ended',
   } as ErrorData,
 
   NO_PREVIOUS_BATCH: {

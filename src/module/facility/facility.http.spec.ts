@@ -360,7 +360,33 @@ describe('Facility HTTP contract', () => {
     expect(facilities.save).toHaveBeenCalledTimes(1);
   });
 
-  it('updates the operating and record statuses', async () => {
+  const storedWithRecordStatus = (status: FacilityRecordStatus) => {
+    const stored = facilityEntity();
+    stored.managementHistoryList[0].facilityRecordStatus = status;
+    return stored;
+  };
+
+  it('rejects ending a new record', async () => {
+    const response = await api()
+      .put(itemPath)
+      .query({ batchId: batch.id })
+      .send({
+        ...facilityBody,
+        facilityRecordStatus: FacilityRecordStatus.ENDED,
+      });
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(
+      failure(
+        incorrectFlow(707, 'Only an active facility record can be ended'),
+      ),
+    );
+    expect(facilities.save).not.toHaveBeenCalled();
+  });
+
+  it('updates the operating status and ends an active record', async () => {
+    facilities.findOne.mockResolvedValue(
+      storedWithRecordStatus(FacilityRecordStatus.ACTIVE),
+    );
     const facilityStatus = FacilityStatus.INACTIVE;
     const facilityRecordStatus = FacilityRecordStatus.ENDED;
     await api()

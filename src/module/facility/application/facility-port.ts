@@ -10,7 +10,6 @@ import type {
 export type FacilityInput = {
   name: string;
   facilityStatus: FacilityStatus;
-  facilityRecordStatus: FacilityRecordStatus;
   ownerType: OwnerType;
   pc07RecordCode: string;
   commandCenter: {
@@ -29,6 +28,10 @@ export type FacilityInput = {
   numberOfFloors: number;
   totalArea: number;
   volume: number;
+};
+
+export type FacilityUpdate = FacilityInput & {
+  facilityRecordStatus: FacilityRecordStatus;
 };
 
 export type FacilityQuery = {
@@ -61,7 +64,6 @@ export type NewFacility = Omit<
   FacilityInput,
   | 'commandCenter'
   | 'fireSafetyApprovalStatus'
-  | 'facilityRecordStatus'
   | 'facilityAppendixList'
   | 'industryId'
   | 'numberOfFloors'
@@ -126,6 +128,7 @@ export type FacilityFailure =
   | 'industry-not-found'
   | 'batch-not-found'
   | 'invalid-data'
+  | 'record-status-flow'
   | 'appendix-not-found'
   | 'facility-not-found'
   | 'forbidden'
