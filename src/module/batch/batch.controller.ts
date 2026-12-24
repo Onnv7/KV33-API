@@ -7,9 +7,11 @@ import {
   Delete,
   Param,
   Put,
+  UseFilters,
 } from '@nestjs/common';
 import { AppController } from '../../app.controller';
-import { BatchService } from './batch.service';
+import { BatchService } from './application/batch-service';
+import { BatchExceptionFilter } from './batch-exception.filter';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import { CreateBatchDto, UpdateBatchDto } from './payload/request.payload';
 import {
@@ -18,20 +20,19 @@ import {
   UpdateBatchResponse,
 } from './payload/response.payload';
 import {
-  SwaggerConstant,
   SwaggerQuery,
   SwaggerSummary,
 } from '../../common/constant/swagger.constant';
 import { PageSizeQuery } from '../../common/model/query.model';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { ApiQueryURL } from '../../common/decorator/query-swagger.decorator';
-import { HasAuthorize } from '../../common/decorator/role.decorator';
 import { Role } from '../../common/constant/enum.constant';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import { ResponseMessage } from '../../common/constant/response.constant';
 
 @ApiTags('BATCH')
 @Controller('batch')
+@UseFilters(BatchExceptionFilter)
 export class BatchController extends AppController {
   constructor(private readonly batchService: BatchService) {
     super();

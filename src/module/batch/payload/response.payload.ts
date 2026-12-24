@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { BatchStatus } from '../../../common/constant/enum.constant';
-import { BatchEntity } from '../../../entity/batch.entity';
 
 export class CreateBatchResponse {
   @ApiProperty()
@@ -17,16 +16,6 @@ export class CreateBatchResponse {
 
   @ApiProperty()
   updatedAt: Date;
-
-  static fromEntity(entity: BatchEntity): CreateBatchResponse {
-    return {
-      id: entity.id,
-      name: entity.name,
-      status: entity.status,
-      createdAt: entity.createdAt,
-      updatedAt: entity.updatedAt,
-    };
-  }
 }
 
 export class UpdateBatchResponse {
@@ -44,16 +33,6 @@ export class UpdateBatchResponse {
 
   @ApiProperty()
   updatedAt: Date;
-
-  static fromEntity(entity: BatchEntity): UpdateBatchResponse {
-    return {
-      id: entity.id,
-      name: entity.name,
-      status: entity.status,
-      createdAt: entity.createdAt,
-      updatedAt: entity.updatedAt,
-    };
-  }
 }
 
 export class BatchResponse {
@@ -71,16 +50,6 @@ export class BatchResponse {
 
   @ApiProperty()
   updatedAt: Date;
-
-  static fromBatchEntity(entity: BatchEntity): BatchResponse {
-    return {
-      id: entity.id,
-      name: entity.name,
-      status: entity.status,
-      createdAt: entity.createdAt,
-      updatedAt: entity.updatedAt,
-    };
-  }
 }
 
 export class GetAllBatchesResponse {
@@ -89,8 +58,4 @@ export class GetAllBatchesResponse {
 
   @ApiProperty({ type: [BatchResponse] })
   batchList: BatchResponse[];
-
-  static fromBatchEntityList(entities: BatchEntity[]): BatchResponse[] {
-    return entities.map((entity) => BatchResponse.fromBatchEntity(entity));
-  }
 }

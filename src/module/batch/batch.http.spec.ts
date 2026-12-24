@@ -1,0 +1,272 @@
+import {
+  Global,
+  Module,
+  ValidationPipe,
+  type ExecutionContext,
+  type INestApplication,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { BatchStatus, Role } from '../../common/constant/enum.constant';
+import {
+  AppExceptionHandlerFilter,
+  ExceptionHandlerFilter,
+} from '../../common/filter/exception.filter';
+import { JwtGuard } from '../../common/guard/jwt.guard';
+import { RoleGuard } from '../../common/guard/role.guard';
+import { ResponseInterceptor } from '../../common/interceptor/response.interceptor';
+import { BatchEntity } from '../../entity/batch.entity';
+import { ManagementHistoryEntity } from '../../entity/management-history.entity';
+import { BatchRepository } from '../../repository/batch.repository';
+import { BatchModule } from './batch.module';
+
+const batchBody = {
+  id: 'batch-1',
+  name: 'Batch 1',
+  status: 'OPEN',
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+function batchEntity(status = BatchStatus.OPEN) {
+  return Object.assign(new BatchEntity(), {
+    ...batchBody,
+    status,
+    createdAt: new Date(batchBody.createdAt),
+    updatedAt: new Date(batchBody.updatedAt),
+    managementHistoryList: [],
+  });
+}
+
+const timestamp = expect.stringMatching(
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+);
+
+function success(message: string, data: object) {
+  return { success: true, message, data, timestamp };
+}
+
+function errorBody(error: object, devError = {}) {
+  return {
+    success: false,
+    error,
+    ...(process.env.NODE_ENV !== 'production' && { devError }),
+    timestamp,
+  };
+}
+
+const batchNotFound = {
+  errorCode: 1,
+  errorMessage: 'Not found',
+  subErrorCode: 103,
+  subErrorMessage: 'Batch not found',
+};
+
+@Global()
+@Module({ providers: [BatchRepository], exports: [BatchRepository] })
+class TestRepositoryModule {}
+
+describe('Batch HTTP contract', () => {
+  let app: INestApplication;
+  const repository = {
+    find: jest.fn(),
+    findAndCount: jest.fn(),
+    findOne: jest.fn(),
+    save: jest.fn(),
+    delete: jest.fn(),
+  };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      imports: [TestRepositoryModule, BatchModule],
+      providers: [JwtGuard, RoleGuard],
+    })
+      .overrideProvider(BatchRepository)
+      .useValue(repository)
+      .overrideProvider(JwtGuard)
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          context.switchToHttp().getRequest().user = { roles: [Role.ADMIN] };
+          return true;
+        },
+      })
+      .compile();
+
+    app = module.createNestApplication({ logger: false });
+    app.setGlobalPrefix('api');
+    app.useGlobalGuards(app.get(JwtGuard), app.get(RoleGuard));
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalInterceptors(new ResponseInterceptor());
+    app.useGlobalFilters(
+      new ExceptionHandlerFilter(),
+      new AppExceptionHandlerFilter(),
+    );
+    await app.init();
+  });
+
+  beforeEach(() => jest.resetAllMocks());
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const batches = () => request(app.getHttpServer());
+  const path = '/api/batch';
+  const itemPath = `${path}/${batchBody.id}`;
+  const update = { name: 'Renamed batch', status: 'CLOSED' };
+
+  it('creates an open batch and returns the persisted fields', async () => {
+    repository.find.mockResolvedValue([batchEntity(BatchStatus.CLOSED)]);
+    repository.save.mockResolvedValue(batchEntity());
+
+    const response = await batches().post(path).send({ name: 'New batch' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(success('Create successfully', batchBody));
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(repository.save).toHaveBeenCalledWith({
+      name: 'New batch',
+      status: 'OPEN',
+    });
+  });
+
+  it('rejects creation when an open batch already exists', async () => {
+    repository.find.mockResolvedValue([batchEntity()]);
+
+    const response = await batches().post(path).send({ name: 'New batch' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(
+      errorBody({
+        errorCode: 7,
+        errorMessage: 'Incorrect flow',
+        subErrorCode: 701,
+        subErrorMessage: 'An open batch already exists',
+      }),
+    );
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid create body through the global validation pipe', async () => {
+    const response = await batches().post(path).send({ name: 42 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(
+      errorBody(
+        { errorCode: 5, errorMessage: 'Bad Request Exception' },
+        {
+          message: {
+            message: ['name must be a string'],
+            error: 'Bad Request',
+            statusCode: 400,
+          },
+        },
+      ),
+    );
+    expect(repository.find).not.toHaveBeenCalled();
+  });
+
+  it('lists a page of batches with the total page count', async () => {
+    repository.findAndCount.mockResolvedValue([[batchEntity()], 7]);
+
+    const response = await batches().get(path).query({ page: 3, pageSize: 3 });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(
+      success('Get successfully', { batchList: [batchBody], totalPages: 3 }),
+    );
+    expect(repository.findAndCount).toHaveBeenCalledWith({ skip: 6, take: 3 });
+  });
+
+  it('updates the loaded entity with save and returns the persisted fields', async () => {
+    const existing = batchEntity();
+    const updatedAt = '2026-12-02T00:00:00.000Z';
+    repository.findOne.mockResolvedValue(existing);
+    repository.save.mockResolvedValue({
+      ...existing,
+      ...update,
+      updatedAt: new Date(updatedAt),
+    });
+
+    const response = await batches().put(itemPath).send(update);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(
+      success('Update successfully', { ...batchBody, ...update, updatedAt }),
+    );
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(repository.save.mock.calls[0][0]).toBe(existing);
+    expect(existing).toMatchObject(update);
+  });
+
+  it('returns the batch-not-found error when updating a missing batch', async () => {
+    repository.findOne.mockResolvedValue(null);
+
+    const response = await batches().put(itemPath).send(update);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual(errorBody(batchNotFound));
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects updates to a closed batch', async () => {
+    repository.findOne.mockResolvedValue(batchEntity(BatchStatus.CLOSED));
+
+    const response = await batches().put(itemPath).send(update);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(
+      errorBody({
+        errorCode: 7,
+        errorMessage: 'Incorrect flow',
+        subErrorCode: 704,
+        subErrorMessage: 'Closed batch cannot be updated',
+      }),
+    );
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('deletes a batch without facilities and returns an empty 204 response', async () => {
+    repository.findOne.mockResolvedValue(batchEntity(BatchStatus.CLOSED));
+    repository.delete.mockResolvedValue({ affected: 1 });
+
+    const response = await batches().delete(itemPath);
+
+    expect(response.status).toBe(204);
+    expect(response.text).toBe('');
+    expect(repository.findOne).toHaveBeenCalledWith({
+      where: { id: batchBody.id },
+      relations: { managementHistoryList: true },
+    });
+    expect(repository.delete).toHaveBeenCalledWith({ id: batchBody.id });
+  });
+
+  it('returns the batch-not-found error when deleting a missing batch', async () => {
+    repository.findOne.mockResolvedValue(null);
+
+    const response = await batches().delete(itemPath);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual(errorBody(batchNotFound));
+    expect(repository.delete).not.toHaveBeenCalled();
+  });
+
+  it('rejects deletion when a batch has associated facilities', async () => {
+    repository.findOne.mockResolvedValue({
+      ...batchEntity(),
+      managementHistoryList: [new ManagementHistoryEntity()],
+    });
+
+    const response = await batches().delete(itemPath);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(
+      errorBody({
+        errorCode: 7,
+        errorMessage: 'Incorrect flow',
+        subErrorCode: 702,
+        subErrorMessage: 'Batch has associated facilities',
+      }),
+    );
+    expect(repository.delete).not.toHaveBeenCalled();
+  });
+});

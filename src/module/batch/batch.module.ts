@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
 import { BatchController } from './batch.controller';
-import { BatchService } from './batch.service';
+import { BatchService } from './application/batch-service';
+import { TypeOrmBatchStore } from './infrastructure/typeorm-batch-store';
 
 @Module({
   controllers: [BatchController],
-  providers: [BatchService]
+  providers: [
+    TypeOrmBatchStore,
+    {
+      provide: BatchService,
+      inject: [TypeOrmBatchStore],
+      useFactory: (store: TypeOrmBatchStore) => new BatchService(store),
+    },
+  ],
 })
 export class BatchModule {}
