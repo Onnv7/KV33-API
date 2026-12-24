@@ -70,7 +70,7 @@ export class FacilityEntity {
   @OneToOne(
     () => CommandCenterEntity,
     (facilityScale) => facilityScale.facility,
-    { cascade: ['remove'] },
+    { cascade: ['insert', 'update', 'remove'] },
   )
   @JoinColumn({ name: 'command_center_id' })
   commandCenter: CommandCenterEntity;

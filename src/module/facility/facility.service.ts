@@ -42,7 +42,6 @@ import { Like } from 'typeorm/browser/find-options/operator/Like.js';
 import { Brackets } from 'typeorm/browser/query-builder/Brackets.js';
 import { FindOptionsWhere, In } from 'typeorm';
 import { ManagementHistoryRepository } from '../../repository/management-history.repository';
-import { CommandCenterEntity } from '../../entity/command-center.entity';
 
 @Injectable()
 export class FacilityService {
@@ -189,6 +188,8 @@ export class FacilityService {
           batch: true,
         },
         facilityAppendixList: true,
+        commandCenter: true,
+        facilityScale: true,
       },
     });
     if (!facility) {
@@ -225,7 +226,10 @@ export class FacilityService {
     ).facilityRecordStatus = body.facilityRecordStatus;
     facility.ownerType = body.ownerType;
     facility.pc07RecordCode = body.pc07RecordCode;
-    facility.commandCenter = { ...body.commandCenter } as CommandCenterEntity;
+    facility.commandCenter = {
+      ...facility.commandCenter,
+      ...body.commandCenter,
+    };
     facility.streetName = body.streetName;
     facility.neighborhood = body.neighborhood;
     facility.ward = body.ward;

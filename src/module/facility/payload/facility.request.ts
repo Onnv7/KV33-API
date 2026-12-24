@@ -9,6 +9,8 @@ import { FacilityAppendix } from '../../../common/constant/enum.constant';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
+  IsDefined,
   IsEmpty,
   IsEnum,
   IsNotEmpty,
@@ -20,6 +22,25 @@ import {
 } from 'class-validator';
 import { SwaggerConstant } from '../../../common/constant/swagger.constant';
 import { Type } from 'class-transformer';
+
+export class CommandCenterDto {
+  @ApiProperty({ example: '7925006271043' })
+  @IsString()
+  @IsNotEmpty()
+  code: string;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  isDbDeclared: boolean;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  isTransmissionCommitted: boolean;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  hasInstalledTransmission: boolean;
+}
 
 export class CreateFacilityRequest {
   @ApiProperty({ example: 'Công ty TNHH ABC' })
@@ -49,20 +70,12 @@ export class CreateFacilityRequest {
 
   @ApiProperty({
     required: true,
-    type: Object,
-    example: {
-      code: '7925006271043',
-      isDbDeclared: true,
-      isTransmissionCommitted: true,
-      hasInstalledTransmission: true,
-    },
+    type: () => CommandCenterDto,
   })
-  commandCenter: {
-    code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
-  };
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CommandCenterDto)
+  commandCenter: CommandCenterDto;
 
   @ApiProperty({ example: '54d11268-3589-4244-adb2-caa155f6b6cf' })
   @IsString()
@@ -148,20 +161,12 @@ class CreateFacilityItemDto {
 
   @ApiProperty({
     required: false,
-    type: Object,
-    example: {
-      code: '7925006271043',
-      isDbDeclared: true,
-      isTransmissionCommitted: true,
-      hasInstalledTransmission: true,
-    },
+    type: () => CommandCenterDto,
   })
-  commandCenter: {
-    code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
-  };
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CommandCenterDto)
+  commandCenter: CommandCenterDto;
 
   @ApiProperty({ example: 'Số 123, Đường ABC' })
   @IsString()
@@ -260,20 +265,12 @@ export class UpdateFacilityDto {
 
   @ApiProperty({
     required: true,
-    type: Object,
-    example: {
-      code: '7925006271043',
-      isDbDeclared: true,
-      isTransmissionCommitted: true,
-      hasInstalledTransmission: true,
-    },
+    type: () => CommandCenterDto,
   })
-  commandCenter: {
-    code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
-  };
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CommandCenterDto)
+  commandCenter: CommandCenterDto;
 
   @ApiProperty({ example: 'Số 123, Đường ABC' })
   @IsString()
