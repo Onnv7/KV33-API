@@ -8,6 +8,7 @@ import {
   Put,
   Query,
   UploadedFile,
+  UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
 import { AppController } from '../../app.controller';
@@ -49,11 +50,16 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
 import type { Multer } from 'multer';
 import { Role } from '../../common/constant/enum.constant';
+import { FacilityBatchService } from './application/facility-batch-service';
+import { FacilityExceptionFilter } from './facility-exception.filter';
 
 @ApiTags('FACILITY')
 @Controller('facility')
 export class FacilityController extends AppController {
-  constructor(private readonly facilityService: FacilityService) {
+  constructor(
+    private readonly facilityService: FacilityService,
+    private readonly facilityBatchService: FacilityBatchService,
+  ) {
     super();
   }
 
@@ -230,8 +236,9 @@ export class FacilityController extends AppController {
     roles: [Role.ADMIN],
   })
   @Post('/import-from-previous-batch')
+  @UseFilters(FacilityExceptionFilter)
   async importFacilityFromPreviousBatch(): Promise<ResponseAPI<void>> {
-    await this.facilityService.importFacilityFromPreviousBatch();
+    await this.facilityBatchService.importFacilityFromPreviousBatch();
     return {
       message: ResponseMessage.CREATE,
     };
@@ -259,7 +266,7 @@ export class FacilityController extends AppController {
   async getFacilityStatistics(
     @Param('batchId') batchId: string,
   ): Promise<ResponseAPI<GetFacilityStatisticsResponse>> {
-    const data = await this.facilityService.getFacilityStatistics(batchId);
+    const data = await this.facilityBatchService.getFacilityStatistics(batchId);
     return {
       message: ResponseMessage.GET,
       data: data,
@@ -275,7 +282,7 @@ export class FacilityController extends AppController {
     @Param('batchId') batchId: string,
     @Param('accountId') accountId: string,
   ): Promise<ResponseAPI<GetMyFacilityStatisticsResponse>> {
-    const data = await this.facilityService.getFacilityStatistics(
+    const data = await this.facilityBatchService.getFacilityStatistics(
       batchId,
       accountId,
     );

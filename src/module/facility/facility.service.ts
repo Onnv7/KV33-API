@@ -13,11 +13,8 @@ import {
 } from './payload/facility.request';
 import {
   BatchStatus,
-  FacilityRecordStatus,
   FacilityAppendix,
   Role,
-  FireSafetyApprovalStatus,
-  OwnerType,
 } from '../../common/constant/enum.constant';
 import { AuthContextProvider } from '../../provider/auth-context.provider';
 import { AppError } from '../../common/model/response-api.model';
@@ -27,7 +24,6 @@ import {
   GetAllFacilityListResponse,
   GetFacilityListResponse,
   GetFacilityResponse,
-  GetFacilityStatisticsResponse,
   UpdateFacilityResponse,
 } from './payload/facility.response';
 import { BatchRepository } from '../../repository/batch.repository';
@@ -41,7 +37,6 @@ import {
 import { Like } from 'typeorm/browser/find-options/operator/Like.js';
 import { Brackets } from 'typeorm/browser/query-builder/Brackets.js';
 import { FindOptionsWhere, In } from 'typeorm';
-import { ManagementHistoryRepository } from '../../repository/management-history.repository';
 
 @Injectable()
 export class FacilityService {
@@ -53,7 +48,6 @@ export class FacilityService {
     private readonly batchRepository: BatchRepository,
     private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly excelProvider: ExcelProvider,
-    private readonly managementHistoryRepository: ManagementHistoryRepository,
   ) {}
 
   async createFacility(
@@ -413,45 +407,6 @@ export class FacilityService {
     await this.facilityRepository.save(facility);
   }
 
-  async importFacilityFromPreviousBatch(): Promise<void> {
-    const batchEntityList = await this.batchRepository.find({
-      order: {
-        createdAt: 'DESC',
-      },
-      relations: {
-        managementHistoryList: {
-          facility: {
-            facilityAppendixList: true,
-            industry: true,
-            facilityScale: true,
-            editedBy: {
-              profile: true,
-            },
-          },
-        },
-      },
-    });
-
-    if (batchEntityList.length <= 1) {
-      throw new AppError(ErrorResponseData.NO_PREVIOUS_BATCH);
-    }
-    const openedBatch = batchEntityList[0];
-    const latestClosedFacilityBatch = batchEntityList[1];
-    const newHistoryList = latestClosedFacilityBatch.managementHistoryList
-      .filter(
-        ({ facilityRecordStatus }) =>
-          facilityRecordStatus === FacilityRecordStatus.ACTIVE ||
-          facilityRecordStatus === FacilityRecordStatus.NEW,
-      )
-      .map(({ id, ...history }) => ({
-        ...history,
-        batch: openedBatch,
-        facilityRecordStatus: FacilityRecordStatus.ACTIVE,
-      }));
-    // Saving the array at once keeps the import in a single transaction.
-    await this.managementHistoryRepository.save(newHistoryList);
-  }
-
   async deleteFacilityList(body: DeleteFacilityListDto): Promise<void> {
     const idList = body.facilityIdList;
 
@@ -477,101 +432,5 @@ export class FacilityService {
       facilityEntity.isDeleted = true;
       await this.facilityRepository.save(facilityEntity);
     }
-  }
-  async getFacilityStatistics(
-    batchId: string,
-    accountId?: string,
-  ): Promise<GetFacilityStatisticsResponse> {
-    const {
-      totalFacilities,
-      facilityStatusCounts,
-      appendixCounts,
-      approvalStatusCounts,
-      ownerTypeCounts,
-    } = await this.facilityRepository.getStatisticsRaw(batchId, accountId);
-
-    const toNumber = (value: unknown): number => Number(value ?? 0);
-
-    const facilityStatusMap: Record<FacilityRecordStatus, number> = {
-      [FacilityRecordStatus.ACTIVE]: 0,
-      [FacilityRecordStatus.NEW]: 0,
-      [FacilityRecordStatus.ENDED]: 0,
-    };
-
-    facilityStatusCounts.forEach(({ facilityRecordStatus, count }) => {
-      facilityStatusMap[facilityRecordStatus as FacilityRecordStatus] =
-        toNumber(count);
-    });
-
-    const facilityAppendixMap: Record<FacilityAppendix, number> = {
-      [FacilityAppendix.APPENDIX_2_GROUP_1]: 0,
-      [FacilityAppendix.APPENDIX_2_GROUP_2]: 0,
-      [FacilityAppendix.APPENDIX_3]: 0,
-      [FacilityAppendix.APPENDIX_7]: 0,
-    };
-
-    appendixCounts.forEach(({ appendix, count }) => {
-      facilityAppendixMap[appendix as FacilityAppendix] = toNumber(count);
-    });
-
-    const fireSafetyApprovalMap: Record<FireSafetyApprovalStatus, number> = {
-      [FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED]: 0,
-      [FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED]: 0,
-      [FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED]: 0,
-    };
-
-    approvalStatusCounts.forEach(({ status, count }) => {
-      fireSafetyApprovalMap[status as FireSafetyApprovalStatus] =
-        toNumber(count);
-    });
-
-    const ownerTypeMap = {
-      individual: 0,
-      organization: 0,
-    };
-
-    ownerTypeCounts.forEach(({ ownerType, count }) => {
-      if (ownerType === OwnerType.INDIVIDUAL) {
-        ownerTypeMap.individual = toNumber(count);
-      } else if (ownerType === OwnerType.ORGANIZATION) {
-        ownerTypeMap.organization = toNumber(count);
-      }
-    });
-
-    const result: GetFacilityStatisticsResponse = {
-      totalFacilities: {
-        total: toNumber(totalFacilities.total),
-        active: facilityStatusMap[FacilityRecordStatus.ACTIVE],
-        new: facilityStatusMap[FacilityRecordStatus.NEW],
-        ended: facilityStatusMap[FacilityRecordStatus.ENDED],
-      },
-
-      facilityAppendixStatistics: {
-        appendix2Group1:
-          facilityAppendixMap[FacilityAppendix.APPENDIX_2_GROUP_1],
-        appendix2Group2:
-          facilityAppendixMap[FacilityAppendix.APPENDIX_2_GROUP_2],
-        appendix3: facilityAppendixMap[FacilityAppendix.APPENDIX_3],
-        appendix4: facilityAppendixMap[FacilityAppendix.APPENDIX_7],
-      },
-
-      fireSafetyApprovalStatistics: {
-        // Facilities outside approval scope are stored without a status.
-        notSubjectToApproval: toNumber(
-          approvalStatusCounts.find(({ status }) => status === null)?.count,
-        ),
-        approvedAndAccepted:
-          fireSafetyApprovalMap[FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED],
-        approvedNotAccepted:
-          fireSafetyApprovalMap[FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED],
-        notApprovedNotAccepted:
-          fireSafetyApprovalMap[
-            FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED
-          ],
-      },
-      ownerTypeStatistics: ownerTypeMap,
-    };
-
-    return result;
   }
 }
