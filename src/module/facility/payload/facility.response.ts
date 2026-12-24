@@ -130,9 +130,7 @@ export class GetFacilityResponse {
         ' ' +
         managementHistory.account.profile.lastName,
       canDelete:
-        (entity.managementHistoryList.length === 1 ||
-          entity.penaltyList?.length > 0 ||
-          entity.inspectionList?.length > 0) &&
+        !!entity.canDelete &&
         managementHistory.batch.status === BatchStatus.OPEN,
     };
   }

@@ -17,7 +17,6 @@ const errorResponses: Record<FacilityFailure, ErrorData> = {
   'invalid-data': ErrorResponseData.DATA_SEND_INVALID,
   'appendix-not-found': ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND,
   'facility-not-found': ErrorResponseData.FACILITY_NOT_FOUND,
-  'user-not-found': ErrorResponseData.USER_NOT_FOUND,
   forbidden: ErrorResponseData.FORBIDDEN,
   'cannot-delete': ErrorResponseData.CANT_DELETE_FACILITY,
 };

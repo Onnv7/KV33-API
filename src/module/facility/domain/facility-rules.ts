@@ -14,7 +14,7 @@ export function isValidAppendixList(list: FacilityAppendix[]) {
   );
 }
 
-export function approvalStatusOnCreate(
+export function approvalStatusFor(
   list: FacilityAppendix[],
   status: FireSafetyApprovalStatus,
 ) {

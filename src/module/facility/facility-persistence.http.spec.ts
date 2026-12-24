@@ -265,7 +265,7 @@ describe('Facility HTTP persistence', () => {
     ]);
   });
 
-  it('saves all updated fields and keeps the supplied approval without appendix 3', async () => {
+  it('saves all updated fields and clears approval without appendix 3', async () => {
     const stored = {
       ...facilityEntity(),
       fireSafetyApprovalStatus: null,
@@ -324,6 +324,7 @@ describe('Facility HTTP persistence', () => {
           commandCenter: { ...body.commandCenter, id: 'command-1' },
           facilityScale: { ...expected.facilityScale, id: 'scale-1' },
           industry: nextIndustry,
+          fireSafetyApprovalStatus: null,
           facilityAppendixList: [otherAppendix],
           editedBy: account,
           inspectionList: [],

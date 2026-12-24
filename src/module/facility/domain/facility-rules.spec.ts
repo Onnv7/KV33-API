@@ -3,7 +3,7 @@ import {
   FireSafetyApprovalStatus,
 } from '../../../common/constant/enum.constant';
 import {
-  approvalStatusOnCreate,
+  approvalStatusFor,
   canDeleteFacility,
   isValidAppendixList,
 } from './facility-rules';
@@ -23,10 +23,10 @@ describe('facility rules', () => {
     expect(isValidAppendixList([second, third, first])).toBe(false);
   });
 
-  it('keeps approval on create only for appendix 3', () => {
+  it('keeps approval only for appendix 3', () => {
     const status = FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED;
-    expect(approvalStatusOnCreate([first, third], status)).toBe(status);
-    expect(approvalStatusOnCreate([first], status)).toBeNull();
+    expect(approvalStatusFor([first, third], status)).toBe(status);
+    expect(approvalStatusFor([first], status)).toBeNull();
   });
 
   it.each([

@@ -15,6 +15,7 @@ import type {
   FacilityForDeletion,
   FacilityQuery,
   FacilityStore,
+  FacilityUsage,
   NewFacility,
 } from '../application/facility-port';
 
@@ -101,17 +102,9 @@ export class TypeOrmFacilityStore implements FacilityStore {
     facilityId: string,
     batchId: string,
   ): Promise<Facility | null> {
+    // Load every history: saving a partial list detaches the missing ones.
     const facility = await this.facilityRepository.findOne({
-      where: {
-        id: facilityId,
-        isDeleted: false,
-        managementHistoryList: {
-          batch: {
-            id: batchId,
-            status: BatchStatus.OPEN,
-          },
-        },
-      },
+      where: { id: facilityId, isDeleted: false },
       relations: {
         managementHistoryList: {
           batch: true,
@@ -122,7 +115,10 @@ export class TypeOrmFacilityStore implements FacilityStore {
         facilityScale: true,
       },
     });
-    return facility;
+    const isInOpenBatch = facility?.managementHistoryList.some(
+      ({ batch }) => batch?.id === batchId && batch.status === BatchStatus.OPEN,
+    );
+    return isInOpenBatch ? facility : null;
   }
 
   async save(facility: Facility) {
@@ -136,18 +132,20 @@ export class TypeOrmFacilityStore implements FacilityStore {
         false,
         {
           managementHistoryList: { account: true },
-          penaltyList: true,
-          inspectionList: true,
         },
       );
 
     return facility;
   }
 
+  findUsage(ids: string[]): Promise<FacilityUsage[]> {
+    return this.facilityRepository.findUsage(ids);
+  }
+
   // One save call keeps the whole deletion in a single transaction.
   async softDelete(facilities: FacilityForDeletion[]) {
     await this.facilityRepository.save(
-      facilities.map((facility) => ({ ...facility, isDeleted: true })),
+      facilities.map(({ id }) => ({ id, isDeleted: true })),
     );
   }
 

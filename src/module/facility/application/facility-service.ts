@@ -1,12 +1,13 @@
 import { Role } from '../../../common/constant/enum.constant';
 import {
-  approvalStatusOnCreate,
+  approvalStatusFor,
   canDeleteFacility,
   canManageFacility,
   isValidAppendixList,
 } from '../domain/facility-rules';
 import {
   FacilityError,
+  type Facility,
   type FacilityForDeletion,
   type FacilityInput,
   type FacilityQuery,
@@ -98,7 +99,7 @@ export class FacilityService {
       neighborhood: body.neighborhood,
       ward: body.ward,
       establishedYear: body.establishedYear,
-      fireSafetyApprovalStatus: approvalStatusOnCreate(
+      fireSafetyApprovalStatus: approvalStatusFor(
         names,
         body.fireSafetyApprovalStatus,
       ),
@@ -113,8 +114,11 @@ export class FacilityService {
     });
   }
 
-  getFacilityById(id: string, batchId: string) {
-    return this.store.get(id, batchId);
+  async getFacilityById(id: string, batchId: string) {
+    const facility = await this.store.get(id, batchId);
+    if (!facility) return facility;
+    const [result] = await this.markDeletable([facility]);
+    return result;
   }
 
   async updateFacility(
@@ -125,13 +129,17 @@ export class FacilityService {
   ) {
     const facility = await this.store.findForUpdate(id, batchId);
     if (!facility) throw new FacilityError('facility-not-found');
-    if (!canManageFacility(user, facility.managementHistoryList))
+    const batchHistories = facility.managementHistoryList.filter(
+      (history) => history.batch?.id === batchId,
+    );
+    if (!canManageFacility(user, batchHistories))
       throw new FacilityError('forbidden');
     const industry = await this.industry(body.industryId, false);
-    const appendixList = await this.store.findMatchingAppendices(
-      body.facilityAppendixList,
-    );
-    if (!appendixList?.length) throw new FacilityError('user-not-found');
+    const names = body.facilityAppendixList;
+    if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
+    const appendixList = await this.store.findMatchingAppendices(names);
+    if (!appendixList?.length || appendixList.length !== names.length)
+      throw new FacilityError('appendix-not-found');
     facility.industry = industry;
     facility.name = body.name;
     facility.facilityStatus = body.facilityStatus;
@@ -148,7 +156,10 @@ export class FacilityService {
     facility.neighborhood = body.neighborhood;
     facility.ward = body.ward;
     facility.establishedYear = body.establishedYear;
-    facility.fireSafetyApprovalStatus = body.fireSafetyApprovalStatus;
+    facility.fireSafetyApprovalStatus = approvalStatusFor(
+      names,
+      body.fireSafetyApprovalStatus,
+    );
     facility.facilityAppendixList = appendixList;
     facility.facilityScale = {
       ...facility.facilityScale,
@@ -160,10 +171,29 @@ export class FacilityService {
     await this.store.save(facility);
   }
 
+  private async findDeletableIds(facilities: { id: string }[]) {
+    const usage = await this.store.findUsage(facilities.map(({ id }) => id));
+    return new Set(
+      usage
+        .filter(({ histories, penalties, inspections }) =>
+          canDeleteFacility(histories, penalties, inspections),
+        )
+        .map(({ id }) => id),
+    );
+  }
+
+  private async markDeletable(facilities: Facility[]): Promise<Facility[]> {
+    const deletable = await this.findDeletableIds(facilities);
+    return facilities.map((facility) => ({
+      ...facility,
+      canDelete: deletable.has(facility.id),
+    }));
+  }
+
   private async list(query: FacilityQuery, accountId?: string) {
     const [facilityList, totalItems] = await this.store.list(query, accountId);
     return {
-      facilityList,
+      facilityList: await this.markDeletable(facilityList),
       totalItems,
       totalPages: Math.ceil(totalItems / query.pageSize),
     };
@@ -194,16 +224,11 @@ export class FacilityService {
       const facility = await this.store.findForDeletion(id);
       if (!canManageFacility(user, facility.managementHistoryList))
         throw new FacilityError('forbidden');
-      if (
-        !canDeleteFacility(
-          facility.managementHistoryList.length,
-          facility.penaltyList?.length ?? 0,
-          facility.inspectionList?.length ?? 0,
-        )
-      )
-        throw new FacilityError('cannot-delete');
       facilities.push(facility);
     }
+    const deletable = await this.findDeletableIds(facilities);
+    if (deletable.size !== facilities.length)
+      throw new FacilityError('cannot-delete');
     await this.store.softDelete(facilities);
   }
 }

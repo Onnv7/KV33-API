@@ -88,13 +88,19 @@ export type Facility = NewFacility & {
   editedBy?: Account;
   penaltyList?: { id: string }[];
   inspectionList?: { id: string }[];
+  canDelete?: boolean;
 };
 
 export type FacilityForDeletion = {
   id: string;
   managementHistoryList: { id: string; account?: { id: string } | null }[];
-  penaltyList: { id: string }[];
-  inspectionList: { id: string }[];
+};
+
+export type FacilityUsage = {
+  id: string;
+  histories: number;
+  penalties: number;
+  inspections: number;
 };
 
 export interface FacilityStore {
@@ -110,6 +116,7 @@ export interface FacilityStore {
   findForUpdate(id: string, batchId: string): Promise<Facility | null>;
   save(facility: Facility): Promise<void>;
   findForDeletion(id: string): Promise<FacilityForDeletion>;
+  findUsage(ids: string[]): Promise<FacilityUsage[]>;
   softDelete(facilities: FacilityForDeletion[]): Promise<void>;
   list(query: FacilityQuery, accountId?: string): Promise<[Facility[], number]>;
   readExcel(buffer: Buffer): Promise<NewFacility[]>;
@@ -121,7 +128,6 @@ export type FacilityFailure =
   | 'invalid-data'
   | 'appendix-not-found'
   | 'facility-not-found'
-  | 'user-not-found'
   | 'forbidden'
   | 'cannot-delete';
 

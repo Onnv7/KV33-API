@@ -1,5 +1,6 @@
 import {
   Brackets,
+  In,
   DataSource,
   FindOptionsRelations,
   Repository,
@@ -60,6 +61,25 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     return facility;
   }
 
+  async findUsage(ids: string[]) {
+    if (!ids.length) return [];
+    const facilities = await this.find({
+      where: { id: In(ids) },
+      relations: {
+        managementHistoryList: true,
+        penaltyList: true,
+        inspectionList: true,
+      },
+      relationLoadStrategy: 'query',
+    });
+    return facilities.map((facility) => ({
+      id: facility.id,
+      histories: facility.managementHistoryList.length,
+      penalties: facility.penaltyList.length,
+      inspections: facility.inspectionList.length,
+    }));
+  }
+
   async findAllWithFilters(options: FacilityListOptions) {
     return this.findFacilities(options);
   }
@@ -92,7 +112,7 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     }
     queryBuilder.andWhere('batch.id = :batchId', { batchId });
 
-    // Tìm kiếm theo tên cơ sở, mã PC07 hoặc mã Trung tâm chỉ huy.
+    // Tìm kiếm theo tên cơ sở, mã PC07, mã Trung tâm chỉ huy hoặc địa chỉ.
     if (key?.trim()) {
       const searchKey = `%${key.trim()}%`;
 
@@ -100,7 +120,10 @@ export class FacilityRepository extends Repository<FacilityEntity> {
         new Brackets((qb) => {
           qb.where('facility.name LIKE :searchKey', { searchKey })
             .orWhere('facility.pc07RecordCode LIKE :searchKey', { searchKey })
-            .orWhere('commandCenter.code LIKE :searchKey', { searchKey });
+            .orWhere('commandCenter.code LIKE :searchKey', { searchKey })
+            .orWhere('facility.streetName LIKE :searchKey', { searchKey })
+            .orWhere('facility.neighborhood LIKE :searchKey', { searchKey })
+            .orWhere('facility.ward LIKE :searchKey', { searchKey });
         }),
       );
     }
@@ -125,9 +148,13 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       );
     }
     if (filters?.facilityAppendixList?.length) {
-      queryBuilder.andWhere('facilityAppendix.name IN (:...appendixList)', {
-        appendixList: filters.facilityAppendixList,
-      });
+      // A separate join keeps every appendix of a matching facility in the result.
+      queryBuilder.innerJoin(
+        'facility.facilityAppendixList',
+        'appendixFilter',
+        'appendixFilter.name IN (:...appendixList)',
+        { appendixList: filters.facilityAppendixList },
+      );
     }
 
     if (filters?.industry?.length) {

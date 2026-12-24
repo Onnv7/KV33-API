@@ -158,6 +158,7 @@ const facilities = {
   findOneOrFailByIdWithOpenedBatch: jest.fn(),
   findAllWithFilters: jest.fn(),
   findAllByAccount: jest.fn(),
+  findUsage: jest.fn(),
   getStatisticsRaw: jest.fn(),
 };
 const batches = { findOne: jest.fn(), find: jest.fn() };
@@ -229,6 +230,9 @@ describe('Facility HTTP contract', () => {
     }));
     facilities.save.mockImplementation(async (value) => value);
     facilities.findOne.mockResolvedValue(facilityEntity());
+    facilities.findUsage.mockImplementation(async (ids: string[]) =>
+      ids.map((id) => ({ id, histories: 1, penalties: 0, inspections: 0 })),
+    );
     facilities.findOneOrFailByIdWithOpenedBatch.mockResolvedValue(
       facilityEntity(),
     );
@@ -389,7 +393,7 @@ describe('Facility HTTP contract', () => {
     {
       reason: 'appendix',
       repository: appendices.find,
-      error: notFound(101, 'User not found'),
+      error: notFound(104, 'Appendix facility not found'),
       value: [],
     },
   ])(
@@ -434,6 +438,31 @@ describe('Facility HTTP contract', () => {
       expect((await send()).status).toBe(200);
       expect(facilities.save).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('marks a listed facility with related records as not deletable', async () => {
+    facilities.findAllWithFilters.mockResolvedValue([[facilityEntity()], 1]);
+    facilities.findUsage.mockResolvedValue([
+      { id: 'facility-1', histories: 1, penalties: 0, inspections: 1 },
+    ]);
+    const response = await api().get(path).query(query);
+    expect(response.body.data.facilityList[0].canDelete).toBe(false);
+  });
+
+  it('rejects an update with conflicting appendices', async () => {
+    const response = await api()
+      .put(itemPath)
+      .query({ batchId: batch.id })
+      .send({
+        ...facilityBody,
+        facilityAppendixList: [
+          FacilityAppendix.APPENDIX_2_GROUP_1,
+          FacilityAppendix.APPENDIX_2_GROUP_2,
+        ],
+      });
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual(failure(invalidData));
+    expect(facilities.save).not.toHaveBeenCalled();
   });
 
   const page = { facilityList: [detail], totalItems: 5, totalPages: 3 };
@@ -528,8 +557,6 @@ describe('Facility HTTP contract', () => {
         false,
         {
           managementHistoryList: { account: true },
-          penaltyList: true,
-          inspectionList: true,
         },
       );
       expect(facilities.save).toHaveBeenCalledWith([
@@ -580,19 +607,21 @@ describe('Facility HTTP contract', () => {
     });
 
     it.each([
-      {
-        relation: 'managementHistoryList',
-        records: [{ account }, { account }],
-      },
-      { relation: 'penaltyList', records: [{}] },
-      { relation: 'inspectionList', records: [{}] },
+      { relation: 'histories', count: 2 },
+      { relation: 'penalties', count: 1 },
+      { relation: 'inspections', count: 1 },
     ])(
       'rejects deletion with associated $relation records',
-      async ({ relation, records }) => {
-        facilities.findOneOrFailByIdWithOpenedBatch.mockResolvedValue({
-          ...facilityEntity(),
-          [relation]: records,
-        });
+      async ({ relation, count }) => {
+        facilities.findUsage.mockResolvedValue([
+          {
+            id: 'facility-1',
+            histories: 1,
+            penalties: 0,
+            inspections: 0,
+            [relation]: count,
+          },
+        ]);
         const response = await api()
           .delete(route)
           .send({ facilityIdList: ['body-id'] });

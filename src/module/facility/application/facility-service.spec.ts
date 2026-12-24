@@ -1,4 +1,8 @@
-import { Role } from '../../../common/constant/enum.constant';
+import {
+  BatchStatus,
+  FacilityAppendix,
+  Role,
+} from '../../../common/constant/enum.constant';
 import { TypeOrmFacilityStore } from '../infrastructure/typeorm-facility-store';
 import { FacilityService } from './facility-service';
 
@@ -12,7 +16,11 @@ describe('FacilityService.updateFacility', () => {
       commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: false },
       facilityScale: { id: 's1', numberOfFloors: 1, totalArea: 10, volume: 30 },
       managementHistoryList: [
-        { batch: { id: 'batch-1' }, account: { id: officer.id } },
+        { batch: { id: 'batch-0' }, account: { id: 'other' } },
+        {
+          batch: { id: 'batch-1', status: BatchStatus.OPEN },
+          account: { id: officer.id },
+        },
       ],
     };
     // Like TypeORM, return only the relations that were asked for.
@@ -38,12 +46,16 @@ describe('FacilityService.updateFacility', () => {
     );
     await service.updateFacility(officer, 'f1', 'batch-1', {
       commandCenter: { code: '7925006271043', isDbDeclared: true },
-      facilityAppendixList: [],
+      facilityAppendixList: [FacilityAppendix.APPENDIX_3],
       numberOfFloors: 2,
       totalArea: 20,
       volume: 60,
     } as never);
 
+    // Filtering here would save a partial history list and detach old batches.
+    expect(findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'f1', isDeleted: false } }),
+    );
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({
         commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: true },
@@ -61,16 +73,24 @@ describe('FacilityService.updateFacility', () => {
 describe('FacilityService.deleteFacilityList', () => {
   const facility = (id: string, accountId: string, histories = 1) => ({
     id,
-    managementHistoryList: Array.from({ length: histories }, () => ({
-      account: { id: accountId },
-    })),
+    histories,
+    managementHistoryList: [{ account: { id: accountId } }],
   });
-  const setup = (...found: object[]) => {
+  const setup = (...found: ReturnType<typeof facility>[]) => {
     const findForDeletion = jest.fn();
     found.forEach((item) => findForDeletion.mockResolvedValueOnce(item));
     const softDelete = jest.fn();
+    const findUsage = jest.fn().mockResolvedValue(
+      found.map(({ id, histories }) => ({
+        id,
+        histories,
+        penalties: 0,
+        inspections: 0,
+      })),
+    );
     const service = new FacilityService({
       findForDeletion,
+      findUsage,
       softDelete,
     } as never);
     return { service, softDelete };
