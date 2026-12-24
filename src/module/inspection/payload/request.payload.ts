@@ -112,6 +112,16 @@ export class CreateInspectionReportRequest {
   @IsString()
   inspectionId: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    example: '2026-12-24',
+    description: 'Day of the visit. Defaults to the scheduled day.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateString({ strict: true })
+  inspectedOn?: string;
+
   @ApiProperty(SwaggerBody.HAS_INSURANCE)
   @IsNotEmpty()
   @IsBoolean()

@@ -81,6 +81,6 @@ export class InspectionService {
   async createReport(currentAccountId: string, report: InspectionReport) {
     if (report.accountId !== currentAccountId)
       throw new InspectionError('forbidden');
-    await this.store.saveReport(report);
+    await this.store.saveReport(report, this.today());
   }
 }

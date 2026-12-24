@@ -31,6 +31,7 @@ export type RegistrationCommand = {
 export type InspectionReport = {
   inspectionId: string;
   accountId: string;
+  inspectedOn?: string;
   hasInsurance: boolean;
   facilityStatus: FacilityStatus;
   guidelineCount: number;
@@ -57,7 +58,7 @@ export interface InspectionStore {
     totalItems: number;
   }>;
   register(command: RegistrationCommand): Promise<void>;
-  saveReport(report: InspectionReport): Promise<void>;
+  saveReport(report: InspectionReport, today: string): Promise<void>;
 }
 
 export class InspectionError extends Error {

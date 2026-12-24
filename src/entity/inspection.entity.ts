@@ -58,6 +58,10 @@ export class InspectionEntity {
   @JoinColumn({ name: 'penalty_id' })
   penalty: PenaltyEntity;
 
+  // The day of the visit; a late report has a later reportedAt.
+  @Column({ name: 'inspected_on', type: 'date', nullable: true })
+  inspectedOn?: string;
+
   @Column({ name: 'reportedAt', type: 'datetime', nullable: true })
   reportedAt?: Date;
 

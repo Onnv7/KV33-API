@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { In, type EntityManager } from 'typeorm';
+import { In, IsNull, MoreThan, Not, type EntityManager } from 'typeorm';
 import {
   AccountStatus,
   BatchStatus,
@@ -10,6 +10,7 @@ import { FacilityEntity } from '../../../entity/facility.entity';
 import { InspectionEntity } from '../../../entity/inspection.entity';
 import { BatchRepository } from '../../../repository/batch.repository';
 import { InspectionRepository } from '../../../repository/inspection.repository';
+import { resolveInspectedOn } from '../domain/inspection-schedule';
 import {
   InspectionError,
   type InspectionListQuery,
@@ -105,15 +106,64 @@ export class TypeOrmInspectionStore implements InspectionStore {
     });
   }
 
-  async saveReport({ accountId, inspectionId, ...report }: InspectionReport) {
+  async saveReport(
+    {
+      accountId,
+      inspectionId,
+      inspectedOn: requestedDay,
+      hasInsurance,
+      facilityStatus,
+      guidelineCount,
+      note,
+    }: InspectionReport,
+    today: string,
+  ) {
     await this.inspections.manager.transaction(async (manager) => {
       await this.lockActiveAccount(manager, accountId);
-      const result = await manager.update(
-        InspectionEntity,
-        { id: inspectionId, account: { id: accountId } },
-        { ...report, reportedAt: new Date() },
+      const inspection = await manager.findOne(InspectionEntity, {
+        where: { id: inspectionId, account: { id: accountId } },
+        relations: { facility: true, inspectionRescheduleList: true },
+      });
+      if (!inspection) throw new InspectionError('inspection-not-found');
+
+      const scheduled = inspection.inspectionRescheduleList
+        .map(({ date }) => inspectionDay(date))
+        .sort()
+        .at(-1);
+      const inspectedOn = resolveInspectedOn(
+        requestedDay ?? inspection.inspectedOn,
+        scheduled ?? null,
+        today,
       );
-      if (!result.affected) throw new InspectionError('inspection-not-found');
+      if (!inspectedOn) throw new InspectionError('invalid-date');
+
+      // Serialize reports for one facility so the newest visit decides its status.
+      const facility = await manager.findOne(FacilityEntity, {
+        where: { id: inspection.facility.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      await manager.update(
+        InspectionEntity,
+        { id: inspectionId },
+        {
+          hasInsurance,
+          facilityStatus,
+          guidelineCount,
+          note,
+          inspectedOn,
+          reportedAt: inspection.reportedAt ?? new Date(),
+        },
+      );
+      const newerVisit = await manager.existsBy(InspectionEntity, {
+        id: Not(inspectionId),
+        facility: { id: facility.id },
+        reportedAt: Not(IsNull()),
+        inspectedOn: MoreThan(inspectedOn),
+      });
+      if (!newerVisit && facility.facilityStatus !== facilityStatus) {
+        facility.facilityStatus = facilityStatus;
+        await manager.save(facility);
+      }
     });
   }
 
