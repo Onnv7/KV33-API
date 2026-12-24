@@ -8,11 +8,7 @@ import {
 } from './payload/auth.request';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import { ResponseMessage } from '../../common/constant/response.constant';
-import {
-  ApiCookieAuth,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiCookieAuth, ApiParam, ApiTags } from '@nestjs/swagger';
 import { AppController } from '../../app.controller';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import {
@@ -62,9 +58,10 @@ export class AuthController extends AppController {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      maxAge: this.configService.get<number>(
-        JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV,
-      ),
+      maxAge:
+        Number(
+          this.configService.get(JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV),
+        ) * 1000,
     });
     return { message: ResponseMessage.GET, data };
   }
@@ -113,9 +110,10 @@ export class AuthController extends AppController {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      maxAge: this.configService.get<number>(
-        JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV,
-      ),
+      maxAge:
+        Number(
+          this.configService.get(JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV),
+        ) * 1000,
     });
     return { message: ResponseMessage.GET, data };
   }

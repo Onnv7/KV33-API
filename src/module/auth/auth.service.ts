@@ -9,9 +9,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import { AccountRepository } from '../../repository/auth.repository';
 import { AppError } from '../../common/model/response-api.model';
-import {
-  ErrorResponseData,
-} from '../../common/constant/response.constant';
+import { ErrorResponseData } from '../../common/constant/response.constant';
 import { TokenAuthProvider } from '../../provider/token-auth.provider';
 import { PayloadToken } from '../../common/model/token.model';
 import {
@@ -156,12 +154,22 @@ export class AuthService {
   async refreshToken(
     refreshToken: string,
   ): Promise<RefreshTokenResponseData & { refreshToken: string }> {
-    this.tokenAuthProvider.decode(refreshToken).id;
-    const payload = this.tokenAuthProvider.verifyRefreshToken(refreshToken);
+    let accountId: string;
+    try {
+      accountId = this.tokenAuthProvider.verifyRefreshToken(refreshToken).id;
+    } catch {
+      throw new AppError(ErrorResponseData.UNAUTHORIZED);
+    }
+    // Read the account again so a lock or role change applies immediately.
+    const account = await this.accountRepository.findOne({
+      where: { id: accountId, status: AccountStatus.ACTIVE },
+      relations: { roles: true },
+    });
+    if (!account) throw new AppError(ErrorResponseData.UNAUTHORIZED);
     const accessTokenPayload: PayloadToken = {
-      id: payload.id,
-      username: payload.username,
-      roles: payload.roles,
+      id: account.id,
+      username: account.username,
+      roles: account.roles.map((role) => role.name),
     };
     const dataResponse: RefreshTokenResponseData & { refreshToken: string } = {
       accessToken:

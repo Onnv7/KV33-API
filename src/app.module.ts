@@ -18,6 +18,7 @@ import { ProfileRepository } from './repository/profile.repository';
 import { AccountEntity } from './entity/account.entity';
 import { ProfileEntity } from './entity/profile.entity';
 import { LoggerModule } from './module/logger.module';
+import { AuthContextMiddleware } from './common/middleware/auth-context.middleware';
 import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { jwtConfigAsync } from './common/config/jwt.config';
@@ -147,7 +148,7 @@ const strategyList = [JwtStrategy];
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
-      .apply(HttpLoggerMiddleware)
+      .apply(AuthContextMiddleware, HttpLoggerMiddleware)
       .forRoutes({ path: '{*path}', method: RequestMethod.ALL });
   }
 }
