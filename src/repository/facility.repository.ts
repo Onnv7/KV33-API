@@ -163,11 +163,15 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       });
     }
 
-    return queryBuilder
-      .orderBy('facility.createdAt', 'DESC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
-      .getManyAndCount();
+    return (
+      queryBuilder
+        .orderBy('facility.createdAt', 'DESC')
+        // Imported facilities share a timestamp; pages need a stable order.
+        .addOrderBy('facility.id', 'ASC')
+        .skip((page - 1) * pageSize)
+        .take(pageSize)
+        .getManyAndCount()
+    );
   }
 
   async getStatisticsRaw(batchId: string, accountId?: string): Promise<any> {

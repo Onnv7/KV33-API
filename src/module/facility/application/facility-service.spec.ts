@@ -1,6 +1,7 @@
 import {
   BatchStatus,
   FacilityAppendix,
+  FacilityRecordStatus,
   Role,
 } from '../../../common/constant/enum.constant';
 import { TypeOrmFacilityStore } from '../infrastructure/typeorm-facility-store';
@@ -70,6 +71,77 @@ describe('FacilityService.updateFacility', () => {
   });
 });
 
+describe('FacilityService.updateFacility in a closed batch', () => {
+  const setup = (laterBatch: boolean) => {
+    const batch = {
+      id: 'b1',
+      status: BatchStatus.CLOSED,
+      createdAt: new Date('2026-01-01'),
+    };
+    const history = {
+      batch,
+      account: { id: officer.id },
+      facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+    };
+    const later = {
+      ...history,
+      batch: { ...batch, id: 'b2', createdAt: new Date('2026-06-01') },
+    };
+    const save = jest.fn().mockResolvedValue({});
+    const service = new FacilityService(
+      new TypeOrmFacilityStore(
+        {
+          findOne: () =>
+            Promise.resolve({
+              id: 'f1',
+              managementHistoryList: laterBatch ? [history, later] : [history],
+            }),
+          save,
+        } as never,
+        {} as never,
+        { findOne: () => Promise.resolve({ id: 'i1' }) } as never,
+        {} as never,
+        { find: () => Promise.resolve([{ id: 'a1' }]) } as never,
+        {} as never,
+      ),
+    );
+    const update = (
+      user: typeof officer,
+      facilityRecordStatus: FacilityRecordStatus,
+    ) =>
+      service.updateFacility(user, 'f1', 'b1', {
+        commandCenter: {},
+        facilityAppendixList: [FacilityAppendix.APPENDIX_3],
+        facilityRecordStatus,
+      } as never);
+    return { update, save };
+  };
+
+  it('is view-only for the officer who manages the facility', async () => {
+    const { update, save } = setup(false);
+    await expect(
+      update(officer, FacilityRecordStatus.ACTIVE),
+    ).rejects.toMatchObject({ reason: 'batch-closed' });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin edit and end a record that was not carried over', async () => {
+    const { update, save } = setup(false);
+    await update(admin, FacilityRecordStatus.ENDED);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets an admin edit but not end a record continued in a later batch', async () => {
+    const { update, save } = setup(true);
+    await update(admin, FacilityRecordStatus.ACTIVE);
+    expect(save).toHaveBeenCalledTimes(1);
+    await expect(
+      update(admin, FacilityRecordStatus.ENDED),
+    ).rejects.toMatchObject({ reason: 'record-carried-over' });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('FacilityService.deleteFacilityList', () => {
   const facility = (id: string, accountId: string, histories = 1) => ({
     id,
@@ -90,6 +162,7 @@ describe('FacilityService.deleteFacilityList', () => {
     );
     const service = new FacilityService({
       findForDeletion,
+      findForDeletionInOpenBatch: findForDeletion,
       findUsage,
       softDelete,
     } as never);

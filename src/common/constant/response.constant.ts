@@ -190,6 +190,13 @@ export const ErrorResponseData = {
     subErrorMessage: 'Closed batch cannot be updated',
   } as ErrorData,
 
+  FACILITY_RECORD_CARRIED_OVER: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 8,
+    subErrorMessage: 'The record continues in a later batch',
+  } as ErrorData,
+
   FACILITY_RECORD_STATUS_FLOW: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],

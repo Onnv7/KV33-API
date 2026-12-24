@@ -5,6 +5,8 @@ import {
 import {
   approvalStatusFor,
   canChangeRecordStatus,
+  canEditBatch,
+  isCarriedOver,
   canDeleteFacility,
   canManageFacility,
   isValidAppendixList,
@@ -140,6 +142,8 @@ export class FacilityService {
     if (!canManageFacility(user, batchHistories))
       throw new FacilityError('forbidden');
     const [history] = batchHistories;
+    if (!canEditBatch(user, history.batch.status))
+      throw new FacilityError('batch-closed');
     if (
       !canChangeRecordStatus(
         history.facilityRecordStatus,
@@ -147,6 +151,11 @@ export class FacilityService {
       )
     )
       throw new FacilityError('record-status-flow');
+    if (
+      history.facilityRecordStatus !== body.facilityRecordStatus &&
+      isCarriedOver(history.batch, facility.managementHistoryList)
+    )
+      throw new FacilityError('record-carried-over');
     const industry = await this.industry(body.industryId, false);
     const names = body.facilityAppendixList;
     if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
@@ -232,7 +241,10 @@ export class FacilityService {
   async deleteFacilityList(user: CurrentUser, ids: string[]) {
     const facilities: FacilityForDeletion[] = [];
     for (const id of new Set(ids)) {
-      const facility = await this.store.findForDeletion(id);
+      const facility = user.roles.includes(Role.ADMIN)
+        ? await this.store.findForDeletion(id)
+        : await this.store.findForDeletionInOpenBatch(id);
+      if (!facility) throw new FacilityError('facility-not-found');
       if (!canManageFacility(user, facility.managementHistoryList))
         throw new FacilityError('forbidden');
       facilities.push(facility);

@@ -115,17 +115,26 @@ export class TypeOrmFacilityStore implements FacilityStore {
         facilityScale: true,
       },
     });
-    const isInOpenBatch = facility?.managementHistoryList.some(
-      ({ batch }) => batch?.id === batchId && batch.status === BatchStatus.OPEN,
+    const isInBatch = facility?.managementHistoryList.some(
+      ({ batch }) => batch?.id === batchId,
     );
-    return isInOpenBatch ? facility : null;
+    return isInBatch ? facility : null;
   }
 
   async save(facility: Facility) {
     await this.facilityRepository.save(facility);
   }
 
-  async findForDeletion(facilityId: string): Promise<FacilityForDeletion> {
+  findForDeletion(facilityId: string): Promise<FacilityForDeletion | null> {
+    return this.facilityRepository.findOne({
+      where: { id: facilityId, isDeleted: false },
+      relations: { managementHistoryList: { account: true } },
+    });
+  }
+
+  async findForDeletionInOpenBatch(
+    facilityId: string,
+  ): Promise<FacilityForDeletion> {
     const facility =
       await this.facilityRepository.findOneOrFailByIdWithOpenedBatch(
         facilityId,

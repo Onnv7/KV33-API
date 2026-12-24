@@ -4,7 +4,6 @@ import {
   OwnerType,
   FireSafetyApprovalStatus,
   FacilityAppendix,
-  BatchStatus,
   FacilityStatus,
 } from '../../../common/constant/enum.constant';
 import type { Facility } from '../application/facility-port';
@@ -129,9 +128,7 @@ export class GetFacilityResponse {
         managementHistory.account.profile.firstName +
         ' ' +
         managementHistory.account.profile.lastName,
-      canDelete:
-        !!entity.canDelete &&
-        managementHistory.batch.status === BatchStatus.OPEN,
+      canDelete: !!entity.canDelete,
     };
   }
 }

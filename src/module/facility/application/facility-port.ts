@@ -52,7 +52,7 @@ type Account = {
   id: string;
   profile?: { firstName: string; lastName: string };
 };
-type Batch = { id: string; status: BatchStatus };
+type Batch = { id: string; status: BatchStatus; createdAt: Date };
 type Industry = {
   id: string;
   name: string;
@@ -117,7 +117,8 @@ export interface FacilityStore {
   get(id: string, batchId: string): Promise<Facility | null>;
   findForUpdate(id: string, batchId: string): Promise<Facility | null>;
   save(facility: Facility): Promise<void>;
-  findForDeletion(id: string): Promise<FacilityForDeletion>;
+  findForDeletion(id: string): Promise<FacilityForDeletion | null>;
+  findForDeletionInOpenBatch(id: string): Promise<FacilityForDeletion>;
   findUsage(ids: string[]): Promise<FacilityUsage[]>;
   softDelete(facilities: FacilityForDeletion[]): Promise<void>;
   list(query: FacilityQuery, accountId?: string): Promise<[Facility[], number]>;
@@ -129,6 +130,8 @@ export type FacilityFailure =
   | 'batch-not-found'
   | 'invalid-data'
   | 'record-status-flow'
+  | 'record-carried-over'
+  | 'batch-closed'
   | 'appendix-not-found'
   | 'facility-not-found'
   | 'forbidden'

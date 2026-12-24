@@ -1,4 +1,5 @@
 import {
+  BatchStatus,
   FacilityAppendix,
   FacilityRecordStatus,
   type FireSafetyApprovalStatus,
@@ -31,6 +32,21 @@ export function canChangeRecordStatus(
   return (
     from === to ||
     (from === FacilityRecordStatus.ACTIVE && to === FacilityRecordStatus.ENDED)
+  );
+}
+
+// Closed batches are view-only for everyone except administrators.
+export function canEditBatch(user: { roles: string[] }, status: BatchStatus) {
+  return status === BatchStatus.OPEN || user.roles.includes(Role.ADMIN);
+}
+
+// Once a record is carried into a later batch, its status is decided there.
+export function isCarriedOver(
+  batch: { createdAt: Date },
+  histories: { batch?: { createdAt: Date } | null }[],
+) {
+  return histories.some(
+    (history) => history.batch && history.batch.createdAt > batch.createdAt,
   );
 }
 
