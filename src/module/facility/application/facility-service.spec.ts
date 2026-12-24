@@ -1,5 +1,9 @@
+import { Role } from '../../../common/constant/enum.constant';
 import { TypeOrmFacilityStore } from '../infrastructure/typeorm-facility-store';
 import { FacilityService } from './facility-service';
+
+const officer = { id: 'u1', roles: [Role.INSPECTION_OFFICER] };
+const admin = { id: 'admin', roles: [Role.ADMIN] };
 
 describe('FacilityService.updateFacility', () => {
   it('updates the stored command center and scale instead of replacing them', async () => {
@@ -7,7 +11,9 @@ describe('FacilityService.updateFacility', () => {
       id: 'f1',
       commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: false },
       facilityScale: { id: 's1', numberOfFloors: 1, totalArea: 10, volume: 30 },
-      managementHistoryList: [{ batch: { id: 'batch-1' } }],
+      managementHistoryList: [
+        { batch: { id: 'batch-1' }, account: { id: officer.id } },
+      ],
     };
     // Like TypeORM, return only the relations that were asked for.
     const findOne = jest.fn(
@@ -30,7 +36,7 @@ describe('FacilityService.updateFacility', () => {
         {} as never,
       ),
     );
-    await service.updateFacility('f1', 'batch-1', {
+    await service.updateFacility(officer, 'f1', 'batch-1', {
       commandCenter: { code: '7925006271043', isDbDeclared: true },
       facilityAppendixList: [],
       numberOfFloors: 2,
@@ -53,25 +59,49 @@ describe('FacilityService.updateFacility', () => {
 });
 
 describe('FacilityService.deleteFacilityList', () => {
-  it('saves each deletion before checking the next facility and stops on failure', async () => {
-    const findForDeletion = jest
-      .fn()
-      .mockResolvedValueOnce({ id: 'a', managementHistoryList: [] })
-      .mockResolvedValueOnce({ id: 'b', managementHistoryList: [{}, {}] });
+  const facility = (id: string, accountId: string, histories = 1) => ({
+    id,
+    managementHistoryList: Array.from({ length: histories }, () => ({
+      account: { id: accountId },
+    })),
+  });
+  const setup = (...found: object[]) => {
+    const findForDeletion = jest.fn();
+    found.forEach((item) => findForDeletion.mockResolvedValueOnce(item));
     const softDelete = jest.fn();
     const service = new FacilityService({
       findForDeletion,
       softDelete,
     } as never);
-    await expect(
-      service.deleteFacilityList(['a', 'b', 'c']),
-    ).rejects.toMatchObject({ reason: 'cannot-delete' });
-    expect(findForDeletion.mock.calls).toEqual([['a'], ['b']]);
-    expect(softDelete.mock.calls).toEqual([
-      [{ id: 'a', managementHistoryList: [] }],
-    ]);
-    expect(softDelete.mock.invocationCallOrder[0]).toBeLessThan(
-      findForDeletion.mock.invocationCallOrder[1],
+    return { service, softDelete };
+  };
+
+  it('deletes nothing when one facility cannot be deleted', async () => {
+    const { service, softDelete } = setup(
+      facility('a', officer.id),
+      facility('b', officer.id, 2),
     );
+    await expect(
+      service.deleteFacilityList(officer, ['a', 'b']),
+    ).rejects.toMatchObject({ reason: 'cannot-delete' });
+    expect(softDelete).not.toHaveBeenCalled();
+  });
+
+  it('deletes nothing when an officer includes a facility managed by someone else', async () => {
+    const { service, softDelete } = setup(
+      facility('a', officer.id),
+      facility('b', 'other'),
+    );
+    await expect(
+      service.deleteFacilityList(officer, ['a', 'b']),
+    ).rejects.toMatchObject({ reason: 'forbidden' });
+    expect(softDelete).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin delete facilities managed by others in one call', async () => {
+    const list = [facility('a', officer.id), facility('b', 'other')];
+    const { service, softDelete } = setup(...list);
+    await service.deleteFacilityList(admin, ['a', 'b', 'a']);
+    expect(softDelete.mock.calls).toEqual([[list]]);
   });
 });

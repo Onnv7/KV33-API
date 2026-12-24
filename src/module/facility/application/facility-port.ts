@@ -92,7 +92,7 @@ export type Facility = NewFacility & {
 
 export type FacilityForDeletion = {
   id: string;
-  managementHistoryList: { id: string }[];
+  managementHistoryList: { id: string; account?: { id: string } | null }[];
   penaltyList: { id: string }[];
   inspectionList: { id: string }[];
 };
@@ -110,7 +110,7 @@ export interface FacilityStore {
   findForUpdate(id: string, batchId: string): Promise<Facility | null>;
   save(facility: Facility): Promise<void>;
   findForDeletion(id: string): Promise<FacilityForDeletion>;
-  softDelete(facility: FacilityForDeletion): Promise<void>;
+  softDelete(facilities: FacilityForDeletion[]): Promise<void>;
   list(query: FacilityQuery, accountId?: string): Promise<[Facility[], number]>;
   readExcel(buffer: Buffer): Promise<NewFacility[]>;
 }

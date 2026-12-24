@@ -406,6 +406,36 @@ describe('Facility HTTP contract', () => {
     },
   );
 
+  describe.each([
+    {
+      action: 'update',
+      send: () =>
+        api().put(itemPath).query({ batchId: batch.id }).send(facilityBody),
+    },
+    { action: 'delete', send: () => api().delete(itemPath) },
+    {
+      action: 'delete a list',
+      send: () =>
+        api()
+          .delete(`${path}/delete-facility-list`)
+          .send({ facilityIdList: ['facility-1'] }),
+    },
+  ])('permission to $action', ({ send }) => {
+    it('forbids an officer who does not manage the facility', async () => {
+      actingUser = { id: 'other', roles: [Role.INSPECTION_OFFICER] };
+      const response = await send();
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual(failure(forbidden));
+      expect(facilities.save).not.toHaveBeenCalled();
+    });
+
+    it('allows an admin who does not manage the facility', async () => {
+      actingUser = { id: 'other', roles: [Role.ADMIN] };
+      expect((await send()).status).toBe(200);
+      expect(facilities.save).toHaveBeenCalledTimes(1);
+    });
+  });
+
   const page = { facilityList: [detail], totalItems: 5, totalPages: 3 };
 
   it('lists all facilities with pagination and forwards filters', async () => {
@@ -482,9 +512,9 @@ describe('Facility HTTP contract', () => {
 
   describe.each([
     { route: itemPath, id: 'facility-1' },
-    { route: `${path}/delete-facility-list`, id: 'delete-facility-list' },
-  ])('DELETE $route uses the single-facility handler', ({ route, id }) => {
-    it('soft deletes by path ID', async () => {
+    { route: `${path}/delete-facility-list`, id: 'body-id' },
+  ])('DELETE $route', ({ route, id }) => {
+    it('soft deletes the requested facility', async () => {
       const response = await api()
         .delete(route)
         .send({ facilityIdList: ['body-id'] });
@@ -497,14 +527,14 @@ describe('Facility HTTP contract', () => {
         id,
         false,
         {
-          managementHistoryList: true,
+          managementHistoryList: { account: true },
           penaltyList: true,
           inspectionList: true,
         },
       );
-      expect(facilities.save).toHaveBeenCalledWith(
+      expect(facilities.save).toHaveBeenCalledWith([
         expect.objectContaining({ isDeleted: true }),
-      );
+      ]);
     });
 
     it.each([
@@ -524,7 +554,9 @@ describe('Facility HTTP contract', () => {
         facilities.findOneOrFailByIdWithOpenedBatch.mockRejectedValue(
           new AppError(code),
         );
-        const response = await api().delete(route);
+        const response = await api()
+          .delete(route)
+          .send({ facilityIdList: ['body-id'] });
         expect(response.status).toBe(404);
         expect(response.body).toEqual(failure(body));
         expect(facilities.save).not.toHaveBeenCalled();
@@ -534,7 +566,9 @@ describe('Facility HTTP contract', () => {
     it('returns an internal error when TypeORM cannot find the facility', async () => {
       const error = new EntityNotFoundError(FacilityEntity, { id });
       facilities.findOneOrFailByIdWithOpenedBatch.mockRejectedValue(error);
-      const response = await api().delete(route);
+      const response = await api()
+        .delete(route)
+        .send({ facilityIdList: ['body-id'] });
       expect(response.status).toBe(500);
       expect(response.body).toEqual(
         failure(
@@ -546,7 +580,10 @@ describe('Facility HTTP contract', () => {
     });
 
     it.each([
-      { relation: 'managementHistoryList', records: [{}, {}] },
+      {
+        relation: 'managementHistoryList',
+        records: [{ account }, { account }],
+      },
       { relation: 'penaltyList', records: [{}] },
       { relation: 'inspectionList', records: [{}] },
     ])(
@@ -556,7 +593,9 @@ describe('Facility HTTP contract', () => {
           ...facilityEntity(),
           [relation]: records,
         });
-        const response = await api().delete(route);
+        const response = await api()
+          .delete(route)
+          .send({ facilityIdList: ['body-id'] });
         expect(response.status).toBe(400);
         expect(response.body).toEqual(
           failure(

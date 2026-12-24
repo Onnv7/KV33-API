@@ -117,17 +117,19 @@ export class FacilityController extends AppController {
 
   @ApiConfigApp({
     ...SwaggerSummary.FACILITY.UPDATE_FACILITY,
-    roles: [Role.INSPECTION_OFFICER],
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
   })
   @ApiQueryURL([SwaggerQuery.BATCH_ID])
   @ApiParam(SwaggerConstant.FACILITY_ID)
   @Put(':facilityId')
   async updateFacility(
+    @Req() request: { user: UserContextType },
     @Param('facilityId') facilityId: string,
     @Query() batchIdQuery: BatchIdQuery,
     @Body() updateFacilityDto: UpdateFacilityDto,
   ): Promise<ResponseAPI<UpdateFacilityResponse>> {
     await this.facilityService.updateFacility(
+      request.user,
       facilityId,
       batchIdQuery.batchId,
       updateFacilityDto,
@@ -241,15 +243,35 @@ export class FacilityController extends AppController {
     };
   }
 
+  // Must stay above ':facilityId', which would otherwise match this path.
+  @ApiConfigApp({
+    ...SwaggerSummary.FACILITY.DELETE_FACILITY_LIST,
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
+  })
+  @Delete('/delete-facility-list')
+  async deleteFacilityList(
+    @Req() request: { user: UserContextType },
+    @Body() body: DeleteFacilityListDto,
+  ): Promise<ResponseAPI<void>> {
+    await this.facilityService.deleteFacilityList(
+      request.user,
+      body.facilityIdList,
+    );
+    return {
+      message: ResponseMessage.DELETE,
+    };
+  }
+
   @ApiConfigApp({
     ...SwaggerSummary.FACILITY.DELETE_FACILITY,
-    roles: [Role.INSPECTION_OFFICER],
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
   })
   @Delete(':facilityId')
   async deleteFacility(
+    @Req() request: { user: UserContextType },
     @Param('facilityId') facilityId: string,
   ): Promise<ResponseAPI<void>> {
-    await this.facilityService.deleteFacility(facilityId);
+    await this.facilityService.deleteFacility(request.user, facilityId);
     return {
       message: ResponseMessage.DELETE,
     };
@@ -264,20 +286,6 @@ export class FacilityController extends AppController {
     await this.facilityBatchService.importFacilityFromPreviousBatch();
     return {
       message: ResponseMessage.CREATE,
-    };
-  }
-
-  @ApiConfigApp({
-    ...SwaggerSummary.FACILITY.DELETE_FACILITY_LIST,
-    roles: [Role.INSPECTION_OFFICER],
-  })
-  @Delete('/delete-facility-list')
-  async deleteFacilityList(
-    @Body() body: DeleteFacilityListDto,
-  ): Promise<ResponseAPI<void>> {
-    await this.facilityService.deleteFacilityList(body.facilityIdList);
-    return {
-      message: ResponseMessage.DELETE,
     };
   }
 

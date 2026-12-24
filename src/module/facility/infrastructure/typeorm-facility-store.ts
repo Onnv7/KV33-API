@@ -115,6 +115,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
       relations: {
         managementHistoryList: {
           batch: true,
+          account: true,
         },
         facilityAppendixList: true,
         commandCenter: true,
@@ -134,7 +135,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
         facilityId,
         false,
         {
-          managementHistoryList: true,
+          managementHistoryList: { account: true },
           penaltyList: true,
           inspectionList: true,
         },
@@ -143,8 +144,11 @@ export class TypeOrmFacilityStore implements FacilityStore {
     return facility;
   }
 
-  async softDelete(facility: FacilityForDeletion) {
-    await this.facilityRepository.save({ ...facility, isDeleted: true });
+  // One save call keeps the whole deletion in a single transaction.
+  async softDelete(facilities: FacilityForDeletion[]) {
+    await this.facilityRepository.save(
+      facilities.map((facility) => ({ ...facility, isDeleted: true })),
+    );
   }
 
   async list(

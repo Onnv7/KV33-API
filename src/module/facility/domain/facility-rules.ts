@@ -1,6 +1,7 @@
 import {
   FacilityAppendix,
   type FireSafetyApprovalStatus,
+  Role,
 } from '../../../common/constant/enum.constant';
 
 export function isValidAppendixList(list: FacilityAppendix[]) {
@@ -18,6 +19,16 @@ export function approvalStatusOnCreate(
   status: FireSafetyApprovalStatus,
 ) {
   return list.includes(FacilityAppendix.APPENDIX_3) ? status : null;
+}
+
+export function canManageFacility(
+  user: { id: string; roles: string[] },
+  histories: { account?: { id: string } | null }[],
+) {
+  return (
+    user.roles.includes(Role.ADMIN) ||
+    histories.some(({ account }) => account?.id === user.id)
+  );
 }
 
 export function canDeleteFacility(

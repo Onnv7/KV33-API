@@ -2,10 +2,12 @@ import { Role } from '../../../common/constant/enum.constant';
 import {
   approvalStatusOnCreate,
   canDeleteFacility,
+  canManageFacility,
   isValidAppendixList,
 } from '../domain/facility-rules';
 import {
   FacilityError,
+  type FacilityForDeletion,
   type FacilityInput,
   type FacilityQuery,
   type FacilityStore,
@@ -115,9 +117,16 @@ export class FacilityService {
     return this.store.get(id, batchId);
   }
 
-  async updateFacility(id: string, batchId: string, body: FacilityInput) {
+  async updateFacility(
+    user: CurrentUser,
+    id: string,
+    batchId: string,
+    body: FacilityInput,
+  ) {
     const facility = await this.store.findForUpdate(id, batchId);
     if (!facility) throw new FacilityError('facility-not-found');
+    if (!canManageFacility(user, facility.managementHistoryList))
+      throw new FacilityError('forbidden');
     const industry = await this.industry(body.industryId, false);
     const appendixList = await this.store.findMatchingAppendices(
       body.facilityAppendixList,
@@ -175,20 +184,26 @@ export class FacilityService {
     await this.store.saveList(rows);
   }
 
-  async deleteFacility(id: string) {
-    const facility = await this.store.findForDeletion(id);
-    if (
-      !canDeleteFacility(
-        facility.managementHistoryList.length,
-        facility.penaltyList?.length ?? 0,
-        facility.inspectionList?.length ?? 0,
-      )
-    )
-      throw new FacilityError('cannot-delete');
-    await this.store.softDelete(facility);
+  async deleteFacility(user: CurrentUser, id: string) {
+    await this.deleteFacilityList(user, [id]);
   }
 
-  async deleteFacilityList(ids: string[]) {
-    for (const id of ids) await this.deleteFacility(id);
+  async deleteFacilityList(user: CurrentUser, ids: string[]) {
+    const facilities: FacilityForDeletion[] = [];
+    for (const id of new Set(ids)) {
+      const facility = await this.store.findForDeletion(id);
+      if (!canManageFacility(user, facility.managementHistoryList))
+        throw new FacilityError('forbidden');
+      if (
+        !canDeleteFacility(
+          facility.managementHistoryList.length,
+          facility.penaltyList?.length ?? 0,
+          facility.inspectionList?.length ?? 0,
+        )
+      )
+        throw new FacilityError('cannot-delete');
+      facilities.push(facility);
+    }
+    await this.store.softDelete(facilities);
   }
 }
