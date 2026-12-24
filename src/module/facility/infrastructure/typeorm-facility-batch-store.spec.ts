@@ -58,6 +58,7 @@ describe('TypeOrmFacilityBatchStore previous-batch import', () => {
         [
           {
             facility: { id: 'f1' },
+            account: { id: 'account-1' },
             createdAt,
             updatedAt,
             facilityRecordStatus: FacilityRecordStatus.ACTIVE,

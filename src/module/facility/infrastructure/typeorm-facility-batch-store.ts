@@ -28,6 +28,7 @@ export class TypeOrmFacilityBatchStore implements FacilityBatchStore {
       order: { createdAt: 'DESC' },
       relations: {
         managementHistoryList: {
+          account: true,
           facility: {
             facilityAppendixList: true,
             industry: true,
@@ -39,23 +40,30 @@ export class TypeOrmFacilityBatchStore implements FacilityBatchStore {
     });
     if (!previousBatch) return;
 
-    const histories = previousBatch.managementHistoryList;
+    const histories = previousBatch.managementHistoryList.filter(
+      ({ facility }) => !facility.isDeleted,
+    );
     const historiesById = new Map(
       histories.map((history) => [history.id, history]),
     );
 
     return {
-      histories: histories.map(({ id, facilityRecordStatus }) => ({
+      targetFacilityIds: (targetBatch.managementHistoryList ?? []).map(
+        ({ facility }) => facility.id,
+      ),
+      histories: histories.map(({ id, facility, facilityRecordStatus }) => ({
         id,
+        facilityId: facility.id,
         facilityRecordStatus,
       })),
       saveHistories: async (importedHistories) => {
         const rows = importedHistories.map(
           ({ previousHistoryId, facilityRecordStatus }) => {
-            const { facility, createdAt, updatedAt } =
+            const { facility, account, createdAt, updatedAt } =
               historiesById.get(previousHistoryId)!;
             return {
               facility,
+              account,
               createdAt,
               updatedAt,
               batch: targetBatch,

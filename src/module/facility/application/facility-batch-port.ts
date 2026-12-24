@@ -6,6 +6,7 @@ import type {
 
 export interface PreviousBatchImport {
   histories: readonly PreviousBatchHistory[];
+  targetFacilityIds: readonly string[];
   saveHistories(histories: readonly ImportedHistory[]): Promise<void>;
 }
 

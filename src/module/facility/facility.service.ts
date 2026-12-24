@@ -96,6 +96,7 @@ export class FacilityService {
 
     const facility = this.facilityRepository.create({
       name: body.name,
+      facilityStatus: body.facilityStatus,
       ownerType: body.ownerType,
       pc07RecordCode: body.pc07RecordCode,
       commandCenter: {
@@ -215,6 +216,7 @@ export class FacilityService {
       });
     facility.industry = industry;
     facility.name = body.name;
+    facility.facilityStatus = body.facilityStatus;
     facility.managementHistoryList.find(
       (history) => history.batch.id === batchIdQuery.batchId,
     ).facilityRecordStatus = body.facilityRecordStatus;
@@ -285,6 +287,7 @@ export class FacilityService {
 
       const facility = this.facilityRepository.create({
         name: facilityData.name,
+        facilityStatus: facilityData.facilityStatus,
         ownerType: facilityData.ownerType,
         pc07RecordCode: facilityData.pc07RecordCode,
         commandCenter: { ...facilityData.commandCenter },

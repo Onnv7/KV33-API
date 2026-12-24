@@ -267,6 +267,16 @@ describe('Facility HTTP contract', () => {
       expect(facilities.save).toHaveBeenCalledTimes(1);
     });
 
+    it('stores the operating status', async () => {
+      const facilityStatus = FacilityStatus.TEMPORARILY_SUSPENDED;
+      await api()
+        .post(route)
+        .send(payload({ ...facilityBody, facilityStatus }));
+      expect(facilities.create).toHaveBeenCalledWith(
+        expect.objectContaining({ facilityStatus }),
+      );
+    });
+
     it.each([
       {
         reason: 'industry',
@@ -344,6 +354,23 @@ describe('Facility HTTP contract', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual(success('Update successfully'));
     expect(facilities.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates the operating and record statuses', async () => {
+    const facilityStatus = FacilityStatus.INACTIVE;
+    const facilityRecordStatus = FacilityRecordStatus.ENDED;
+    await api()
+      .put(itemPath)
+      .query({ batchId: batch.id })
+      .send({ ...facilityBody, facilityStatus, facilityRecordStatus });
+    expect(facilities.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        facilityStatus,
+        managementHistoryList: [
+          expect.objectContaining({ facilityRecordStatus }),
+        ],
+      }),
+    );
   });
 
   it.each([
@@ -572,7 +599,29 @@ describe('Facility HTTP contract', () => {
       histories.save.mockResolvedValue([]);
     });
 
-    it('copies the active and new facilities in one array without the account', async () => {
+    it('skips facilities already in the latest batch and deleted ones', async () => {
+      batches.find.mockResolvedValue([
+        { ...batch, managementHistoryList: [{ facility: { id: 'f1' } }] },
+        {
+          ...previous,
+          managementHistoryList: [
+            ...previous.managementHistoryList,
+            {
+              id: 'h4',
+              facility: { id: 'f4', isDeleted: true },
+              facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+            },
+          ],
+        },
+      ]);
+      const response = await api().post(importPath);
+      expect(response.status).toBe(200);
+      expect(histories.save.mock.calls).toEqual([
+        [[expect.objectContaining({ facility: { id: 'f2' } })]],
+      ]);
+    });
+
+    it('copies the active and new facilities in one array', async () => {
       const response = await api().post(importPath);
       expect(response.status).toBe(200);
       expect(response.body).toEqual(success('Create successfully'));

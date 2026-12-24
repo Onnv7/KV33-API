@@ -17,7 +17,10 @@ export class FacilityBatchService {
     if (!previousBatch) throw new NoPreviousBatchError();
 
     await previousBatch.saveHistories(
-      planPreviousBatchImport(previousBatch.histories),
+      planPreviousBatchImport(
+        previousBatch.histories,
+        previousBatch.targetFacilityIds,
+      ),
     );
   }
 }
