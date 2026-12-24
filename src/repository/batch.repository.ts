@@ -23,7 +23,7 @@ export class BatchRepository extends Repository<BatchEntity> {
     const batch = await this.findOpenBatch();
 
     if (!batch) {
-      throw new AppError(ErrorResponseData.BATCH_OPEN_EXISTED);
+      throw new AppError(ErrorResponseData.BATCH_NOT_FOUND);
     }
 
     return batch;

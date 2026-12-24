@@ -433,21 +433,19 @@ export class FacilityService {
     }
     const openedBatch = batchEntityList[0];
     const latestClosedFacilityBatch = batchEntityList[1];
-    const newFacilityList = [];
-    latestClosedFacilityBatch.managementHistoryList.forEach(async (history) => {
-      const { id, ...newFacility } = { ...history, batch: openedBatch };
-      if (history.facilityRecordStatus === FacilityRecordStatus.ACTIVE) {
-        const savedFacility =
-          await this.managementHistoryRepository.save(newFacility);
-        newFacilityList.push(savedFacility);
-      } else if (history.facilityRecordStatus === FacilityRecordStatus.NEW) {
-        const savedFacility = await this.managementHistoryRepository.save({
-          ...newFacility,
-          facilityRecordStatus: FacilityRecordStatus.ACTIVE,
-        });
-        newFacilityList.push(savedFacility);
-      }
-    });
+    const newHistoryList = latestClosedFacilityBatch.managementHistoryList
+      .filter(
+        ({ facilityRecordStatus }) =>
+          facilityRecordStatus === FacilityRecordStatus.ACTIVE ||
+          facilityRecordStatus === FacilityRecordStatus.NEW,
+      )
+      .map(({ id, ...history }) => ({
+        ...history,
+        batch: openedBatch,
+        facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+      }));
+    // Saving the array at once keeps the import in a single transaction.
+    await this.managementHistoryRepository.save(newHistoryList);
   }
 
   async deleteFacilityList(body: DeleteFacilityListDto): Promise<void> {
@@ -554,8 +552,10 @@ export class FacilityService {
       },
 
       fireSafetyApprovalStatistics: {
-        notSubjectToApproval:
-          fireSafetyApprovalMap[FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED],
+        // Facilities outside approval scope are stored without a status.
+        notSubjectToApproval: toNumber(
+          approvalStatusCounts.find(({ status }) => status === null)?.count,
+        ),
         approvedAndAccepted:
           fireSafetyApprovalMap[FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED],
         approvedNotAccepted:
