@@ -1,3 +1,4 @@
+import type { Role } from '../../../shared/domain/enums';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   FacilityRecordStatus,
@@ -100,7 +101,7 @@ export class GetFacilityResponse {
   static fromFacility(
     entity: Facility,
     batchId: string,
-    roles: string[],
+    role: Role | null,
   ): GetFacilityResponse {
     const managementHistory = entity.managementHistoryList?.find(
       (facilityBatch) => facilityBatch.batch?.id === batchId,
@@ -132,7 +133,7 @@ export class GetFacilityResponse {
         id: entity.industry?.field.id,
         name: entity.industry?.field.name,
       },
-      ...adminUpdate(roles, lastUpdateOf(entity)),
+      ...adminUpdate(role, lastUpdateOf(entity)),
       managementOfficer: fullName(managementHistory?.account) ?? '',
       managementOfficerId: managementHistory?.account?.id ?? null,
       canDelete: !!entity.canDelete,
@@ -153,10 +154,10 @@ export class GetFacilityListResponse {
   static fromFacilityList(
     entities: Facility[],
     batchId: string,
-    roles: string[],
+    role: Role | null,
   ) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacility(entity, batchId, roles),
+      GetFacilityResponse.fromFacility(entity, batchId, role),
     );
   }
 }
@@ -174,10 +175,10 @@ export class GetAllFacilityListResponse {
   static fromFacilityList(
     entities: Facility[],
     batchId: string,
-    roles: string[],
+    role: Role | null,
   ) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacility(entity, batchId, roles),
+      GetFacilityResponse.fromFacility(entity, batchId, role),
     );
   }
 }

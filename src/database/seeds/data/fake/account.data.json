@@ -2,7 +2,7 @@
   {
     "username": "lqd123123",
     "password": "112233",
-    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "role": "INSPECTION_OFFICER_ROLE",
     "firstName": "Đạt",
     "lastName": "Lương Quốc",
     "birthDate": "1990-04-15",
@@ -12,7 +12,7 @@
   {
     "username": "ltc123123",
     "password": "112233",
-    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "role": "FIREFIGHTING_OFFICER_ROLE",
     "firstName": "Cương",
     "lastName": "Lê Thế",
     "birthDate": "1988-08-22",
@@ -22,7 +22,7 @@
   {
     "username": "nvt123123",
     "password": "112233",
-    "roles": ["LEADER_ROLE"],
+    "role": "LEADER_ROLE",
     "firstName": "Trịnh",
     "lastName": "Nguyễn Văn",
     "birthDate": "1995-11-03",
@@ -32,7 +32,7 @@
   {
     "username": "pdt123123",
     "password": "112233",
-    "roles": ["DEPUTY_ROLE"],
+    "role": "DEPUTY_ROLE",
     "firstName": "Tùng",
     "lastName": "Phạm Duy",
     "birthDate": "1997-01-19",
@@ -42,7 +42,7 @@
   {
     "username": "vqm1993",
     "password": "112233",
-    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "role": "INSPECTION_OFFICER_ROLE",
     "firstName": "Minh",
     "lastName": "Vũ Quang",
     "birthDate": "1993-06-30",
@@ -52,7 +52,7 @@
   {
     "username": "hth2000",
     "password": "112233",
-    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "role": "FIREFIGHTING_OFFICER_ROLE",
     "firstName": "Hương",
     "lastName": "Hoàng Thị",
     "birthDate": "2000-09-12",
@@ -62,7 +62,7 @@
   {
     "username": "dhk1991",
     "password": "112233",
-    "roles": ["DEPUTY_ROLE"],
+    "role": "DEPUTY_ROLE",
     "firstName": "Khanh",
     "lastName": "Đỗ Hoàng",
     "birthDate": "1991-03-25",
@@ -72,7 +72,7 @@
   {
     "username": "nvb1998",
     "password": "112233",
-    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "role": "FIREFIGHTING_OFFICER_ROLE",
     "firstName": "Bình",
     "lastName": "Nguyễn Văn",
     "birthDate": "1998-07-08",
@@ -82,7 +82,7 @@
   {
     "username": "ntm2001",
     "password": "112233",
-    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "role": "INSPECTION_OFFICER_ROLE",
     "firstName": "Mai",
     "lastName": "Nguyễn Thị",
     "birthDate": "2001-02-14",
@@ -92,7 +92,7 @@
   {
     "username": "dtm1985",
     "password": "112233",
-    "roles": ["LEADER_ROLE"],
+    "role": "LEADER_ROLE",
     "firstName": "Mạnh",
     "lastName": "Đặng Tiến",
     "birthDate": "1985-10-10",
@@ -102,7 +102,7 @@
   {
     "username": "pda1999",
     "password": "112233",
-    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "role": "FIREFIGHTING_OFFICER_ROLE",
     "firstName": "Anh",
     "lastName": "Phan Đức",
     "birthDate": "1999-05-18",
@@ -112,7 +112,7 @@
   {
     "username": "bth1996",
     "password": "112233",
-    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "role": "INSPECTION_OFFICER_ROLE",
     "firstName": "Hà",
     "lastName": "Bùi Thị",
     "birthDate": "1996-12-01",
@@ -122,7 +122,7 @@
   {
     "username": "vtt2003",
     "password": "112233",
-    "roles": ["FIREFIGHTING_OFFICER_ROLE"],
+    "role": "FIREFIGHTING_OFFICER_ROLE",
     "firstName": "Tú",
     "lastName": "Võ Thanh",
     "birthDate": "2003-08-05",
@@ -132,7 +132,7 @@
   {
     "username": "ltt1994",
     "password": "112233",
-    "roles": ["INSPECTION_OFFICER_ROLE"],
+    "role": "INSPECTION_OFFICER_ROLE",
     "firstName": "Thảo",
     "lastName": "Lương Thu",
     "birthDate": "1994-04-20",
@@ -142,7 +142,7 @@
   {
     "username": "nva1987",
     "password": "112233",
-    "roles": ["ADMIN_ROLE", "LEADER_ROLE"],
+    "role": "LEADER_ROLE",
     "firstName": "Anh",
     "lastName": "Nguyễn Việt",
     "birthDate": "1987-09-09",

@@ -1,4 +1,4 @@
-import { Column, Entity, ManyToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Role } from '../../shared/domain/enums';
 import { AccountEntity } from './account.entity';
 
@@ -10,6 +10,6 @@ export class RoleEntity {
   @Column({ type: 'enum', enum: Role })
   name: Role;
 
-  @ManyToMany(() => AccountEntity, (account) => account.roles)
+  @OneToMany(() => AccountEntity, (account) => account.role)
   accountList: AccountEntity[];
 }

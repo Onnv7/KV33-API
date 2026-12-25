@@ -91,7 +91,7 @@ export class FacilityListController extends AppController {
         facilityList: GetAllFacilityListResponse.fromFacilityList(
           data.facilityList,
           batchIdQuery.batchId,
-          request.user.roles,
+          request.user.role,
         ),
       },
     };
@@ -141,7 +141,7 @@ export class FacilityListController extends AppController {
         facilityList: GetFacilityListResponse.fromFacilityList(
           data.facilityList,
           batchIdQuery.batchId,
-          request.user.roles,
+          request.user.role,
         ),
       },
     };

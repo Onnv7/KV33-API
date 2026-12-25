@@ -20,7 +20,7 @@ describe('AuthService.refreshToken', () => {
       verifyRefreshToken: jest.fn((token: string) => ({
         username: token,
         id: 'u1',
-        roles: [Role.ADMIN],
+        role: Role.ADMIN,
       })),
       generateAccessToken: jest.fn(() => 'access'),
       generateRefreshToken: jest.fn(() => 'refresh'),
@@ -39,13 +39,13 @@ describe('AuthService.refreshToken', () => {
     const { service, tokens } = setup({
       id: 'u1',
       username: 'officer',
-      roles: [{ name: Role.INSPECTION_OFFICER }],
+      role: { name: Role.INSPECTION_OFFICER },
     });
     await service.refreshToken('token');
     expect(tokens.generateAccessToken).toHaveBeenCalledWith({
       id: 'u1',
       username: 'officer',
-      roles: [Role.INSPECTION_OFFICER],
+      role: Role.INSPECTION_OFFICER,
     });
   });
 

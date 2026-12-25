@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Role } from '../../../shared/domain/enums';
 
 class AccountResponse {
   @ApiProperty()
@@ -7,8 +8,8 @@ class AccountResponse {
   @ApiProperty()
   username: string;
 
-  @ApiProperty({ type: [String] })
-  roles: string[];
+  @ApiProperty({ enum: Role, nullable: true })
+  role: Role | null;
 
   @ApiProperty()
   firstName: string;
@@ -35,8 +36,8 @@ export class GetAccountByIdResponseData {
   @ApiProperty()
   username: string;
 
-  @ApiProperty()
-  roles: string[];
+  @ApiProperty({ enum: Role, nullable: true })
+  role: Role | null;
 
   @ApiProperty()
   firstName: string;

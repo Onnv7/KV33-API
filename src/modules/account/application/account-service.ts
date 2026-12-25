@@ -5,11 +5,11 @@ import {
 } from './account-port';
 import type { AccountStatus } from '../../../shared/domain/enums';
 
-function summary({ id, username, roles, profile, createdAt }: AccountRecord) {
+function summary({ id, username, role, profile, createdAt }: AccountRecord) {
   return {
     id,
     username,
-    roles: roles?.map((role) => role.name),
+    role: role?.name ?? null,
     firstName: profile.firstName,
     lastName: profile.lastName,
     createdAt,

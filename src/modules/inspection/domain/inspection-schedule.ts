@@ -15,7 +15,7 @@ type InspectionFacility = {
   pc07RecordCode: string | null;
 };
 
-export type Actor = { id: string; roles: string[] };
+export type Actor = { id: string; role: Role | null };
 type ScheduleState = {
   accountId: string;
   reported: boolean;
@@ -36,12 +36,12 @@ export function editFailure(
   actor: Actor,
   change: ScheduleChange,
 ): ScheduleFailure | null {
-  const admin = actor.roles.includes(Role.ADMIN);
+  const admin = actor.role === Role.ADMIN;
   const moving =
     change.accountId !== undefined && change.accountId !== s.accountId;
   if (
     !admin &&
-    (!actor.roles.includes(Role.INSPECTION_OFFICER) ||
+    (actor.role !== Role.INSPECTION_OFFICER ||
       actor.id !== s.accountId ||
       moving)
   )

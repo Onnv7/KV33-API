@@ -7,8 +7,8 @@ import {
 import { TypeOrmFacilityStore } from './typeorm-facility-store';
 import { FacilityService } from '../application/facility-service';
 
-const officer = { id: 'u1', roles: [Role.INSPECTION_OFFICER] };
-const admin = { id: 'admin', roles: [Role.ADMIN] };
+const officer = { id: 'u1', role: Role.INSPECTION_OFFICER };
+const admin = { id: 'admin', role: Role.ADMIN };
 
 describe('FacilityService.updateFacility', () => {
   it('updates the stored command center and scale instead of replacing them', async () => {

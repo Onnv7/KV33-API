@@ -24,7 +24,7 @@ export class RoleGuard implements CanActivate {
     );
 
     if (allowAllRoles) {
-      if (request.user?.roles) {
+      if (request.user?.role) {
         return true;
       }
       return false;
@@ -33,11 +33,11 @@ export class RoleGuard implements CanActivate {
       return true;
     }
 
-    if (!request.user?.roles) {
+    if (!request.user?.role) {
       throw new AppError(ErrorResponseData.UNAUTHORIZED);
     }
 
-    if (!requiredRoles.some((role) => request.user.roles.includes(role))) {
+    if (!requiredRoles.includes(request.user.role)) {
       throw new AppError(ErrorResponseData.FORBIDDEN);
     }
     return true;

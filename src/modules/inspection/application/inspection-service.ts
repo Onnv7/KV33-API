@@ -47,7 +47,7 @@ export class InspectionService {
       canDelete: !deleteFailure(schedule, actor),
       facility: schedule.facility,
       result: schedule.result,
-      ...adminUpdate(actor.roles, schedule.lastUpdate),
+      ...adminUpdate(actor.role, schedule.lastUpdate),
       type: schedule.type,
       registrationNote: schedule.registrationNote,
       inspectionDay: schedule.inspectionDay,
@@ -65,8 +65,8 @@ export class InspectionService {
     const { from, to } = query;
     if (!parseInspectionDay(from) || !parseInspectionDay(to) || from > to)
       throw new InspectionError('invalid-date');
-    const all = [Role.ADMIN, Role.LEADER, Role.DEPUTY].some((role) =>
-      actor.roles.includes(role),
+    const all = [Role.ADMIN, Role.LEADER, Role.DEPUTY].some(
+      (role) => actor.role === role,
     );
     const rows = await this.store.statistics({
       from,
@@ -95,7 +95,7 @@ export class InspectionService {
       }[];
     },
   ) {
-    const admin = actor.roles.includes(Role.ADMIN);
+    const admin = actor.role === Role.ADMIN;
     if (!admin && command.accountId != null && command.accountId !== actor.id)
       throw new InspectionError('schedule-forbidden');
     const accountId = admin ? command.accountId : actor.id;

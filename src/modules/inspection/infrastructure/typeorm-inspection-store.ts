@@ -50,7 +50,7 @@ export class TypeOrmInspectionStore implements InspectionStore {
     const accounts = await this.inspections.manager.find(AccountEntity, {
       where: {
         status: AccountStatus.ACTIVE,
-        roles: officerRole,
+        role: officerRole,
       },
       relations: { profile: true },
       select: { id: true, profile: { firstName: true, lastName: true } },

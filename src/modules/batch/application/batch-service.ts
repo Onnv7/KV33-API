@@ -23,7 +23,7 @@ export class BatchService {
 
   async getAllBatches(
     { page, pageSize }: { page: number; pageSize: number },
-    roles: string[],
+    role: Role | null,
   ) {
     const { batches, totalItems } = await this.store.list(
       (page - 1) * pageSize,
@@ -33,9 +33,7 @@ export class BatchService {
       totalPages: Math.ceil(totalItems / pageSize),
       totalItems,
       batchList: batches.map(({ updatedAt, lastUpdate, ...batch }) =>
-        roles.includes(Role.ADMIN)
-          ? { ...batch, updatedAt, lastUpdate }
-          : batch,
+        role === Role.ADMIN ? { ...batch, updatedAt, lastUpdate } : batch,
       ),
     };
   }

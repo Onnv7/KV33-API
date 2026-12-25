@@ -96,7 +96,7 @@ export class FacilityController extends AppController {
       data: GetFacilityResponse.fromFacility(
         await this.facilityService.getFacilityById(facilityId, batchId),
         batchId,
-        request.user.roles,
+        request.user.role,
       ),
     };
   }

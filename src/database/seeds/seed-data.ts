@@ -5,7 +5,7 @@ import type { FacilityScaleEntity } from '../entities/facility-scale.entity';
 export interface SeedAccount {
   username: string;
   password: string;
-  roles: Role[];
+  role: Role;
   firstName: string;
   lastName: string;
 }

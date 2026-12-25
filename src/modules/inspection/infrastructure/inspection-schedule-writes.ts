@@ -45,7 +45,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
     if (
       account.status !== AccountStatus.ACTIVE ||
       !(await manager.exists(AccountEntity, {
-        where: { id: account.id, roles: officerRole },
+        where: { id: account.id, role: officerRole },
       }))
     )
       throw new InspectionError('invalid');
@@ -121,10 +121,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
     if (!initial) throw new InspectionError('inspection-not-found');
     const owner = initial.account.id;
     const target = change?.accountId ?? owner;
-    if (
-      !actor.roles.includes(Role.ADMIN) &&
-      (owner !== actor.id || target !== owner)
-    )
+    if (actor.role !== Role.ADMIN && (owner !== actor.id || target !== owner))
       throw new InspectionError('schedule-forbidden');
     await inspections.manager.transaction(async (manager) => {
       const accounts = new Map<string, AccountEntity>();
@@ -175,7 +172,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
           manager,
           [facilityId],
           target,
-          actor.roles.includes(Role.ADMIN),
+          actor.role === Role.ADMIN,
         );
       }
       const latest = inspection.inspectionRescheduleList.sort(

@@ -39,7 +39,7 @@ export async function importSchedules(
       .filter((a) => a.status === AccountStatus.ACTIVE)
       .map((a) => a.id);
     const officers = await manager.find(AccountEntity, {
-      where: { id: In(activeIds), roles: officerRole },
+      where: { id: In(activeIds), role: officerRole },
       select: { id: true },
     });
     const existing = await manager

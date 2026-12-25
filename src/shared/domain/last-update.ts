@@ -17,6 +17,6 @@ export function lastUpdateOf(row: {
   return { by: fullName(row.editedBy), at: row.updatedAt.toISOString() };
 }
 
-export function adminUpdate(roles: string[], lastUpdate: LastUpdate) {
-  return roles.includes(Role.ADMIN) ? { lastUpdate } : {};
+export function adminUpdate(role: Role | null, lastUpdate: LastUpdate) {
+  return role === Role.ADMIN ? { lastUpdate } : {};
 }

@@ -191,7 +191,7 @@ class TestFacilityDependencies {}
 
 describe('Facility HTTP contract', () => {
   let app: INestApplication<import('node:http').Server>;
-  let actingUser: { id: string; roles: Role[] } | undefined;
+  let actingUser: { id: string; role: Role } | undefined;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -226,7 +226,7 @@ describe('Facility HTTP contract', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    actingUser = { id: account.id, roles: [Role.INSPECTION_OFFICER] };
+    actingUser = { id: account.id, role: Role.INSPECTION_OFFICER };
     facilities.create.mockImplementation((fields: object) => ({
       id: 'facility-1',
       ...fields,
@@ -343,7 +343,7 @@ describe('Facility HTTP contract', () => {
   });
 
   it('keeps the timestamp for admins when the editor profile is missing', async () => {
-    actingUser = { id: 'admin', roles: [Role.ADMIN] };
+    actingUser = { id: 'admin', role: Role.ADMIN };
     facilities.findOne.mockResolvedValue({
       ...facilityEntity(),
       editedBy: { id: 'old' },
@@ -478,7 +478,7 @@ describe('Facility HTTP contract', () => {
     },
   ])('permission to $action', ({ send }) => {
     it('forbids an officer who does not manage the facility', async () => {
-      actingUser = { id: 'other', roles: [Role.INSPECTION_OFFICER] };
+      actingUser = { id: 'other', role: Role.INSPECTION_OFFICER };
       const response = await send();
       expect(response.status).toBe(403);
       expect(response.body).toEqual(failure(forbidden));
@@ -486,7 +486,7 @@ describe('Facility HTTP contract', () => {
     });
 
     it('allows an admin who does not manage the facility', async () => {
-      actingUser = { id: 'other', roles: [Role.ADMIN] };
+      actingUser = { id: 'other', role: Role.ADMIN };
       expect((await send()).status).toBe(200);
       expect(facilities.save).toHaveBeenCalledTimes(1);
     });
@@ -539,7 +539,7 @@ describe('Facility HTTP contract', () => {
     { access: 'own', id: account.id, role: Role.INSPECTION_OFFICER },
     { access: 'another account as admin', id: 'admin', role: Role.ADMIN },
   ])('lists facilities for $access', async ({ id, role }) => {
-    actingUser = { id, roles: [role] };
+    actingUser = { id, role: role };
     facilities.findAllByAccount.mockResolvedValue([[facilityEntity()], 5]);
     const response = await api().get(accountPath).query(query);
     expect(response.status).toBe(200);
@@ -560,7 +560,7 @@ describe('Facility HTTP contract', () => {
   });
 
   it('forbids a non-admin from listing another account', async () => {
-    actingUser = { id: 'account-2', roles: [Role.LEADER] };
+    actingUser = { id: 'account-2', role: Role.LEADER };
     const response = await api().get(accountPath).query(query);
     expect(response.status).toBe(403);
     expect(response.body).toEqual(failure(forbidden));
@@ -725,7 +725,7 @@ describe('Facility HTTP contract', () => {
     };
 
     beforeEach(() => {
-      actingUser = { id: 'admin', roles: [Role.ADMIN] };
+      actingUser = { id: 'admin', role: Role.ADMIN };
       batches.find.mockResolvedValue([batch, previous]);
       histories.save.mockResolvedValue([]);
     });
@@ -947,7 +947,7 @@ describe('Facility HTTP contract', () => {
         failure({ errorCode: 3, errorMessage: 'Unauthorized' }),
       );
 
-      actingUser = { id: 'leader', roles: [Role.LEADER] };
+      actingUser = { id: 'leader', role: Role.LEADER };
       const denied = await api()[method](route);
       expect(denied.status).toBe(403);
       expect(denied.body).toEqual(failure(forbidden));

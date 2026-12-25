@@ -46,3 +46,8 @@ Avoid booting the root module in isolated tests because it configures the databa
 and startup seeders. On systems that block child processes, append `--workerThreads`
 to the Jest command.
 
+## Code style
+
+- Do not write comments; use clear English names instead.
+- Vietnamese appears only in text shown to users.
+- Each account has exactly one role.

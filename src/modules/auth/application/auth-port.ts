@@ -30,7 +30,7 @@ export interface ChangePassword {
 }
 
 export interface CreateAccount extends LoginAccount {
-  roles: { name: Role }[];
+  role: Role;
   firstName: string;
   lastName: string;
   birthDate: Date;
@@ -41,13 +41,13 @@ export interface CreateAccount extends LoginAccount {
 export interface User extends LoginAccount {
   id: string;
   status: AccountStatus;
-  roles: { name: Role }[];
+  role: { name: Role } | null;
 }
 
 export type NewAccount = Pick<
   CreateAccount,
-  'username' | 'password' | 'roles'
-> & { profile: Omit<CreateAccount, 'username' | 'password' | 'roles'> };
+  'username' | 'password' | 'role'
+> & { profile: Omit<CreateAccount, 'username' | 'password' | 'role'> };
 
 export interface AuthStore {
   exists(username: string): Promise<boolean>;

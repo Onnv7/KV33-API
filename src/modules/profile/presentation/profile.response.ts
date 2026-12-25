@@ -12,7 +12,7 @@ export class GetProfileResponseData {
   lastName: string;
 
   @ApiProperty()
-  roles: Role[];
+  role: Role | null;
 
   @ApiProperty()
   email: string;

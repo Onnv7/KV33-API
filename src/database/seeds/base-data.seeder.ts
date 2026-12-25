@@ -1,4 +1,5 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { assignSingleRoles } from './assign-single-role';
 import { readSeed, type SeedAccount, type SeedField } from './seed-data';
 import type { Role, FacilityAppendix } from '../../shared/domain/enums';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
@@ -20,6 +21,7 @@ export class DataSeederProvider implements OnModuleInit {
   ) {}
   async onModuleInit() {
     await this.seedRoles();
+    await assignSingleRoles(this.accountRepository.manager.connection);
     await this.seedAccounts();
     await this.seedIndustries();
     await this.seedAppendixFacilityList();
@@ -101,15 +103,9 @@ export class DataSeederProvider implements OnModuleInit {
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(account.password, saltRounds);
       console.log('Create account:', account.username);
-      const roleEntityList = [];
-      for (const roleName of account.roles) {
-        const roleEntity = await this.roleRepository.findOneBy({
-          name: roleName,
-        });
-        if (roleEntity) {
-          roleEntityList.push(roleEntity);
-        }
-      }
+      const role = await this.roleRepository.findOneByOrFail({
+        name: account.role,
+      });
       const profileEntity = {
         firstName: account.firstName,
         lastName: account.lastName,
@@ -118,7 +114,7 @@ export class DataSeederProvider implements OnModuleInit {
       await this.accountRepository.save({
         ...account,
         password: hashedPassword,
-        roles: roleEntityList,
+        role,
         profile: profileEntity,
       });
     }

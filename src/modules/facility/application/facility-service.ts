@@ -19,7 +19,7 @@ import {
   type NewFacility,
 } from './facility-port';
 
-type CurrentUser = { id: string; roles: string[] };
+type CurrentUser = { id: string; role: Role | null };
 
 export class FacilityService {
   constructor(private readonly store: FacilityStore) {}
@@ -221,7 +221,7 @@ export class FacilityService {
   }
 
   getFacilityList(user: CurrentUser, accountId: string, query: FacilityQuery) {
-    if (!user.roles.includes(Role.ADMIN) && user.id !== accountId)
+    if (user.role !== Role.ADMIN && user.id !== accountId)
       throw new FacilityError('forbidden');
     return this.list(query, accountId);
   }
@@ -238,9 +238,10 @@ export class FacilityService {
   async deleteFacilityList(user: CurrentUser, ids: string[]) {
     const facilities: FacilityForDeletion[] = [];
     for (const id of new Set(ids)) {
-      const facility = user.roles.includes(Role.ADMIN)
-        ? await this.store.findForDeletion(id)
-        : await this.store.findForDeletionInOpenBatch(id);
+      const facility =
+        user.role === Role.ADMIN
+          ? await this.store.findForDeletion(id)
+          : await this.store.findForDeletionInOpenBatch(id);
       if (!facility) throw new FacilityError('facility-not-found');
       if (!canManageFacility(user, facility.managementHistoryList))
         throw new FacilityError('forbidden');

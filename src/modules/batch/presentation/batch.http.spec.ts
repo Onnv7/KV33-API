@@ -72,7 +72,7 @@ class TestRepositoryModule {}
 
 describe('Batch HTTP contract', () => {
   let app: INestApplication<import('node:http').Server>;
-  let roles: Role[];
+  let role: Role;
   const repository = {
     find: jest.fn(),
     findAndCount: jest.fn(),
@@ -95,7 +95,7 @@ describe('Batch HTTP contract', () => {
         canActivate(context: ExecutionContext) {
           context.switchToHttp().getRequest<{ user: unknown }>().user = {
             id: 'admin',
-            roles,
+            role,
           };
           return true;
         },
@@ -118,7 +118,7 @@ describe('Batch HTTP contract', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    roles = [Role.ADMIN];
+    role = Role.ADMIN;
   });
   afterAll(async () => {
     await app?.close();
@@ -272,7 +272,7 @@ describe('Batch HTTP contract', () => {
   });
 
   it('lets other roles list batches but not change them', async () => {
-    roles = [Role.INSPECTION_OFFICER];
+    role = Role.INSPECTION_OFFICER;
     repository.findAndCount.mockResolvedValue([[batchEntity()], 1]);
     repository.countFacilities.mockResolvedValue(new Map());
 

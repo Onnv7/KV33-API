@@ -68,7 +68,7 @@ export class BatchController extends AppController {
       message: ResponseMessage.GET,
       data: await this.batchService.getAllBatches(
         pageSizeQuery,
-        request.user.roles,
+        request.user.role,
       ),
     };
   }

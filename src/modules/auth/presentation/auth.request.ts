@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MinLength } from 'class-validator';
-import { RoleEntity } from '../../../database/entities/role.entity';
+import { IsEnum, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { Role } from '../../../shared/domain/enums';
 
 export class CreateAccountDto {
   @ApiProperty({ example: 'nva6112002' })
@@ -14,10 +14,9 @@ export class CreateAccountDto {
   @MinLength(6)
   password: string;
 
-  @ApiProperty({ example: ['ADMIN_ROLE'] })
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  roles: RoleEntity[];
+  @ApiProperty({ enum: Role, example: Role.INSPECTION_OFFICER })
+  @IsEnum(Role)
+  role: Role;
 
   @ApiProperty({ example: 'An' })
   @IsString()

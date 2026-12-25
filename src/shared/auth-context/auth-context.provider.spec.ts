@@ -9,7 +9,7 @@ describe('AuthContextProvider', () => {
         provider.runRequest(() => {
           const work = async () => {
             await setTimeout(1);
-            provider.setAuthContext({ user: { id, username: id, roles: [] } });
+            provider.setAuthContext({ user: { id, username: id, role: null } });
             await setTimeout(delay);
             return provider.getAuthContext().user?.id;
           };

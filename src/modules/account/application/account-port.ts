@@ -1,4 +1,4 @@
-import type { AccountStatus } from '../../../shared/domain/enums';
+import type { AccountStatus, Role } from '../../../shared/domain/enums';
 
 export type AccountFailure = 'missing';
 
@@ -11,7 +11,7 @@ export class AccountError extends Error {
 export interface AccountRecord {
   id: string;
   username: string;
-  roles: { name: string }[];
+  role: { name: Role } | null;
   createdAt: Date;
   status: AccountStatus;
   profile: {

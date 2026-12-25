@@ -1,10 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
+import type { Role } from '../domain/enums';
 
 export type UserContextType = {
   id: string;
   username: string;
-  roles: string[];
+  role: Role | null;
 };
 
 type AuthContextType = {

@@ -19,7 +19,7 @@ export interface ProfileUpdate {
 export interface ProfileRecord extends Omit<ProfileUpdate, 'birthDate'> {
   id: string;
   birthDate: Date;
-  account: { id: string; roles: { name: Role }[] };
+  account: { id: string; role: { name: Role } | null };
 }
 
 export interface ProfileStore {

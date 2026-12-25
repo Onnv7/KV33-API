@@ -69,7 +69,7 @@ export class FakeDataProvider implements OnModuleInit {
     const industryList = await this.industryRepository.find();
     const accountList = await this.accountRepository.find({
       relations: {
-        roles: true,
+        role: true,
       },
     });
     for (const facility of data) {
@@ -80,7 +80,7 @@ export class FakeDataProvider implements OnModuleInit {
           user: {
             id: randomAccount.id,
             username: randomAccount.username,
-            roles: randomAccount.roles?.map((role) => role.name),
+            role: randomAccount.role?.name ?? null,
           },
         });
 
@@ -173,15 +173,9 @@ export class FakeDataProvider implements OnModuleInit {
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(account.password, saltRounds);
       console.log('Create account:', account.username);
-      const roleEntityList = [];
-      for (const roleName of account.roles) {
-        const roleEntity = await this.roleRepository.findOneBy({
-          name: roleName,
-        });
-        if (roleEntity) {
-          roleEntityList.push(roleEntity);
-        }
-      }
+      const role = await this.roleRepository.findOneByOrFail({
+        name: account.role,
+      });
       const profileEntity = {
         firstName: account.firstName,
         lastName: account.lastName,
@@ -190,7 +184,7 @@ export class FakeDataProvider implements OnModuleInit {
       await this.accountRepository.save({
         ...account,
         password: hashedPassword,
-        roles: roleEntityList,
+        role,
         profile: profileEntity,
       });
     }

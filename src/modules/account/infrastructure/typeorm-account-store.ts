@@ -10,13 +10,13 @@ export class TypeOrmAccountStore implements AccountStore {
     return this.accounts.findAndCount({
       skip,
       take,
-      relations: { roles: true, profile: true },
+      relations: { role: true, profile: true },
     });
   }
   byId(id: string) {
     return this.accounts.findOne({
       where: { id },
-      relations: { roles: true, profile: true },
+      relations: { role: true, profile: true },
     });
   }
 

@@ -36,7 +36,7 @@ export function planImport(
   const seen = new Set(existing.map(key));
   const errors: ImportError[] = [];
   const schedules: (ScheduleKey & Pick<ImportEntry, 'type' | 'note'>)[] = [];
-  const admin = actor.roles.includes(Role.ADMIN);
+  const admin = actor.role === Role.ADMIN;
   entries.forEach(({ facilityId, date, type, note }, index) => {
     const day = parseInspectionDay(date);
     const owners = managers.get(facilityId);

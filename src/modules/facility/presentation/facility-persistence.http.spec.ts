@@ -139,7 +139,7 @@ class TestFacilityDependencies {}
 
 describe('Facility HTTP persistence', () => {
   let app: INestApplication<import('node:http').Server>;
-  let actingUser: { id: string; roles: Role[] } | undefined;
+  let actingUser: { id: string; role: Role } | undefined;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -174,7 +174,7 @@ describe('Facility HTTP persistence', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    actingUser = { id: account.id, roles: [Role.INSPECTION_OFFICER] };
+    actingUser = { id: account.id, role: Role.INSPECTION_OFFICER };
     facilities.create.mockImplementation((fields: object) => ({
       id: 'facility-1',
       ...fields,

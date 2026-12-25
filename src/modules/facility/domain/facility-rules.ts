@@ -36,8 +36,8 @@ export function canChangeRecordStatus(
 }
 
 // Closed batches are view-only for everyone except administrators.
-export function canEditBatch(user: { roles: string[] }, status: BatchStatus) {
-  return status === BatchStatus.OPEN || user.roles.includes(Role.ADMIN);
+export function canEditBatch(user: { role: Role | null }, status: BatchStatus) {
+  return status === BatchStatus.OPEN || user.role === Role.ADMIN;
 }
 
 // Once a record is carried into a later batch, its status is decided there.
@@ -51,11 +51,11 @@ export function isCarriedOver(
 }
 
 export function canManageFacility(
-  user: { id: string; roles: string[] },
+  user: { id: string; role: Role | null },
   histories: { account?: { id: string } | null }[],
 ) {
   return (
-    user.roles.includes(Role.ADMIN) ||
+    user.role === Role.ADMIN ||
     histories.some(({ account }) => account?.id === user.id)
   );
 }

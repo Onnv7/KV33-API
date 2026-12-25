@@ -29,7 +29,7 @@ export class AuthService {
     await this.store.create({
       username: body.username,
       password: hashedPassword,
-      roles: body.roles,
+      role: body.role,
       profile: {
         firstName: body.firstName,
         lastName: body.lastName,
@@ -60,7 +60,7 @@ export class AuthService {
     const accessTokenPayload: PayloadToken = {
       id: accountEntity.id,
       username: accountEntity.username,
-      roles: accountEntity.roles.map((role) => role.name),
+      role: accountEntity.role?.name ?? null,
     };
 
     const dataResponse = {
@@ -112,13 +112,12 @@ export class AuthService {
     } catch {
       throw new AuthError('UNAUTHORIZED');
     }
-    // Read the account again so a lock or role change applies immediately.
     const account = await this.store.activeWithRoles(accountId);
     if (!account) throw new AuthError('UNAUTHORIZED');
     const accessTokenPayload: PayloadToken = {
       id: account.id,
       username: account.username,
-      roles: account.roles.map((role) => role.name),
+      role: account.role?.name ?? null,
     };
     const dataResponse = {
       accessToken:

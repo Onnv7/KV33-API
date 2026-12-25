@@ -25,7 +25,7 @@ export class ProfileService {
       id,
       firstName,
       lastName,
-      roles: account.roles.map((role) => role.name),
+      role: account.role?.name ?? null,
       email,
       phoneNumber,
       birthDate,

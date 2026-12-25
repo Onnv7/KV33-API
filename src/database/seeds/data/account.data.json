@@ -2,13 +2,7 @@
   {
     "username": "nva6112002",
     "password": "112233",
-    "roles": [
-      "ADMIN_ROLE",
-      "LEADER_ROLE",
-      "DEPUTY_ROLE",
-      "INSPECTION_OFFICER_ROLE",
-      "FIREFIGHTING_OFFICER_ROLE"
-    ],
+    "role": "ADMIN_ROLE",
     "firstName": "An",
     "lastName": "Nguyễn Văn",
     "birthDate": "2002-12-06",

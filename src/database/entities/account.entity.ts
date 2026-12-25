@@ -3,8 +3,7 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
-  JoinTable,
-  ManyToMany,
+  ManyToOne,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
@@ -26,13 +25,9 @@ export class AccountEntity {
   @Column({ unique: true })
   username: string;
 
-  @ManyToMany(() => RoleEntity, (role) => role.accountList)
-  @JoinTable({
-    name: 'account_role',
-    joinColumn: { name: 'account_id', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
-  })
-  roles: RoleEntity[];
+  @ManyToOne(() => RoleEntity, (role) => role.accountList, { nullable: true })
+  @JoinColumn({ name: 'role_id' })
+  role: RoleEntity | null;
 
   @Column({ name: 'password' })
   password: string;

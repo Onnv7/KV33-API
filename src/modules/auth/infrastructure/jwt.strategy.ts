@@ -15,10 +15,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   validate(payload: PayloadToken) {
+    if (payload.role === undefined) return null;
     const user = {
       id: payload.id,
       username: payload.username,
-      roles: payload.roles,
+      role: payload.role,
     };
     this.authContextProvider.setAuthContext({ user });
     return user;

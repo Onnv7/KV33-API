@@ -9,7 +9,7 @@ it('pages accounts without exposing passwords', async () => {
         id: 'a',
         password: 'secret',
         profile: { firstName: 'A' },
-        roles: [{ name: 'admin' }],
+        role: { name: 'admin' },
       },
     ],
     21,
@@ -18,7 +18,7 @@ it('pages accounts without exposing passwords', async () => {
   expect(store.page).toHaveBeenCalledWith(20, 10);
   expect(result).toEqual({
     totalPages: 3,
-    accountList: [{ id: 'a', firstName: 'A', roles: ['admin'] }],
+    accountList: [{ id: 'a', firstName: 'A', role: 'admin' }],
   });
 });
 it('reports missing accounts on read and status change', async () => {

@@ -42,7 +42,7 @@ class TestRepositoryModule {}
 
 describe('Inspection HTTP contract', () => {
   let app: INestApplication<Server>;
-  let roles: Role[];
+  let currentRole: Role;
   const path = '/api/inspection';
   const item = path + '/i';
   const http = () => request(app.getHttpServer());
@@ -120,7 +120,7 @@ describe('Inspection HTTP contract', () => {
         canActivate(ctx: ExecutionContext) {
           ctx.switchToHttp().getRequest<{ user: Actor }>().user = {
             id: 'u',
-            roles,
+            role: currentRole,
           };
           return true;
         },
@@ -147,7 +147,7 @@ describe('Inspection HTTP contract', () => {
   });
   beforeEach(() => {
     jest.resetAllMocks();
-    roles = [officer];
+    currentRole = officer;
     owner = 'u';
     result = { ...row };
     locks.length = 0;
@@ -225,7 +225,7 @@ describe('Inspection HTTP contract', () => {
   it.each([Role.ADMIN, Role.LEADER, officer])(
     'lists results and gates editor for %s',
     async (role) => {
-      roles = [role];
+      currentRole = role;
       const report = {
         inspectedOn: yesterday,
         facilityStatus: 'ACTIVE',
@@ -329,7 +329,7 @@ describe('Inspection HTTP contract', () => {
     it.each([Role.ADMIN, officer])(
       'creates as %s with explicit editor',
       async (role) => {
-        roles = [role];
+        currentRole = role;
         const user = role === Role.ADMIN ? 'b' : 'u';
         setup({ f: user });
         const res = await send([input]).expect(200);
@@ -381,7 +381,7 @@ describe('Inspection HTTP contract', () => {
       expect(repo.save).not.toHaveBeenCalled();
     });
     it('reports unavailable managers and existing schedules for admins', async () => {
-      roles = [Role.ADMIN];
+      currentRole = Role.ADMIN;
       setup({ f: 'b', g: null, h: 'inactive', j: 'other' });
       builder.getRawMany.mockResolvedValue([
         { accountId: 'b', facilityId: 'f', day: input.date },
@@ -414,7 +414,7 @@ describe('Inspection HTTP contract', () => {
       expect(manager.find).not.toHaveBeenCalled();
     });
     it('forbids leaders', async () => {
-      roles = [Role.LEADER];
+      currentRole = Role.LEADER;
       await send([input]).expect(403);
     });
   });
@@ -428,18 +428,18 @@ describe('Inspection HTTP contract', () => {
     expect(repo.save).not.toHaveBeenCalled();
   });
   it('registers for an officer as admin', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     await post({ ...body, accountId: 'v' }).expect(201);
     expect(repo.save.mock.calls).toMatchObject([
       [{ account: { id: 'v' }, editedBy: { id: 'u' } }],
     ]);
   });
   it('requires an officer for admin', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     await post().expect(400);
   });
   it('rejects non-officers', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     manager.exists.mockResolvedValue(false);
     await post({ ...body, accountId: 'v' }).expect(400);
   });
@@ -447,7 +447,7 @@ describe('Inspection HTTP contract', () => {
     await post({ ...body, accountId: 'v' }).expect(403);
   });
   it('blocks leader writes', async () => {
-    roles = [Role.LEADER];
+    currentRole = Role.LEADER;
     await post().expect(403);
     await patch(entry).expect(403);
     await remove().expect(403);
@@ -479,7 +479,7 @@ describe('Inspection HTTP contract', () => {
     await patch({ date: yesterday }).expect(error(602));
   });
   it('locks both owners in order and checks destination duplicates', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     builder.getExists.mockResolvedValue(true);
     await patch({ accountId: 'a' }).expect(error(602));
     expect(locks).toEqual(['a', 'u']);
@@ -498,7 +498,7 @@ describe('Inspection HTTP contract', () => {
     ]);
   });
   it('checks ownership after locking', async () => {
-    roles = [officer];
+    currentRole = officer;
     result = { ...row, account: { id: 'v' } };
     await remove().expect(error(720));
     expect(manager.delete).not.toHaveBeenCalled();
@@ -506,7 +506,7 @@ describe('Inspection HTTP contract', () => {
   it('protects results read after locking', async () => {
     result.reportedAt = new Date();
     await patch({ note: 'x' }).expect(error(721));
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     await patch({ date: yesterday }).expect(200);
     await remove().expect(error(721));
   });
@@ -569,7 +569,7 @@ describe('Inspection HTTP contract', () => {
     });
   });
   it('allows an admin to transfer from an inactive owner to an active officer', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     manager.findOne.mockResolvedValueOnce({
       id: 'u',
       status: AccountStatus.INACTIVE,
@@ -585,7 +585,7 @@ describe('Inspection HTTP contract', () => {
     });
   });
   it('rejects inactive assignees', async () => {
-    roles = [Role.ADMIN];
+    currentRole = Role.ADMIN;
     manager.findOne.mockResolvedValueOnce({
       id: 'v',
       status: AccountStatus.INACTIVE,
@@ -639,7 +639,7 @@ describe('Inspection HTTP contract', () => {
   it.each([Role.ADMIN, Role.LEADER, Role.DEPUTY])(
     'allows directory and officer filters for %s',
     async (role) => {
-      roles = [role];
+      currentRole = role;
       manager.find.mockResolvedValue([
         { id: 'v', profile: { firstName: 'V', lastName: 'Test' } },
       ]);

@@ -34,8 +34,8 @@ describe('resolveInspectedOn', () => {
   });
 });
 
-const officer = { id: 'u1', roles: [Role.INSPECTION_OFFICER] };
-const admin = { id: 'a', roles: [Role.ADMIN] };
+const officer = { id: 'u1', role: Role.INSPECTION_OFFICER };
+const admin = { id: 'a', role: Role.ADMIN };
 const own = { accountId: 'u1', reported: false, hasPenalty: false };
 const done = { ...own, reported: true };
 it('limits changes to owners and administrators', () => {
@@ -46,7 +46,7 @@ it('limits changes to owners and administrators', () => {
   expect(editFailure(own, admin, { accountId: 'u2' })).toBeNull();
   for (const actor of [
     { ...officer, id: 'u2' },
-    { ...officer, roles: [Role.LEADER] },
+    { ...officer, role: Role.LEADER },
   ]) {
     expect(editFailure(own, actor, { note: 'x' })).toBe('forbidden');
     expect(deleteFailure(own, actor)).toBe('forbidden');

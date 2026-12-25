@@ -12,7 +12,7 @@ export class TypeOrmProfileStore implements ProfileStore {
   byAccount(id: string) {
     return this.profiles.findOne({
       where: { account: { id } },
-      relations: { account: { roles: true } },
+      relations: { account: { role: true } },
     });
   }
   byId(id: string) {
