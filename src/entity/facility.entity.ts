@@ -62,7 +62,7 @@ export class FacilityEntity {
   @OneToOne(
     () => FacilityScaleEntity,
     (facilityScale) => facilityScale.facility,
-    { cascade: ['remove'] },
+    { cascade: ['insert', 'update', 'remove'] },
   )
   @JoinColumn({ name: 'facility_scale_id' })
   facilityScale: FacilityScaleEntity;
