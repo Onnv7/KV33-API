@@ -1,10 +1,5 @@
 import { Role } from '../../../shared/domain/enums';
-import {
-  deleteFailure,
-  isValidVisitDay,
-  postponeFailure,
-  saveFailure,
-} from './report-rules';
+import { deleteFailure, postponeFailure, saveFailure } from './report-rules';
 
 const today = '2026-12-25';
 const officer = { id: 'u1', role: Role.INSPECTION_OFFICER };
@@ -64,17 +59,5 @@ describe('deleteFailure', () => {
     ['a confirmed admin', admin, penalized, closed, true, null],
   ])('checks %s', (_, actor, state, clock, withPenalty, expected) => {
     expect(deleteFailure(actor, state, clock, withPenalty)).toBe(expected);
-  });
-});
-
-describe('isValidVisitDay', () => {
-  it.each([
-    ['2026-12-22', true],
-    ['2026-12-25', true],
-    ['2026-12-21', false],
-    ['2026-12-26', false],
-    ['2026-02-31', false],
-  ])('accepts %s: %s', (day, valid) => {
-    expect(isValidVisitDay(day, '2026-12-22', today)).toBe(valid);
   });
 });

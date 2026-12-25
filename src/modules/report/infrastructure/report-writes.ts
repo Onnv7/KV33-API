@@ -13,7 +13,6 @@ import { replaceAgencies } from './agency-queries';
 import { ReportError, type ReportFields } from '../application/report-port';
 import {
   deleteFailure,
-  isValidVisitDay,
   postponeFailure,
   saveFailure,
   type ReportClock,
@@ -108,16 +107,15 @@ export function saveReport(
   return changeInspection(
     database,
     inspectionId,
-    (state) =>
-      saveFailure(actor, state, clock) ??
-      (isValidVisitDay(fields.inspectedOn, state.scheduledDay, clock.today)
-        ? null
-        : 'invalid-date'),
-    async (manager, inspection) => {
+    (state) => saveFailure(actor, state, clock),
+    async (manager, inspection, { scheduledDay }) => {
+      const inspectedOn =
+        inspection.inspectedOn ??
+        (inspection.postponedAt ? clock.today : (scheduledDay ?? clock.today));
       const facility = await lockFacility(manager, inspection.facility.id);
       const now = new Date();
       await manager.update(InspectionEntity, inspectionId, {
-        inspectedOn: fields.inspectedOn,
+        inspectedOn,
         facilityStatus: fields.facilityStatus,
         insuranceRequired: fields.insuranceRequired,
         hasInsurance: fields.hasInsurance,
@@ -132,7 +130,7 @@ export function saveReport(
         inspectionId,
         fields.coordinatingAgencyIds,
       );
-      if (!(await hasNewerVisit(manager, inspection, fields.inspectedOn)))
+      if (!(await hasNewerVisit(manager, inspection, inspectedOn)))
         await setFacilityStatus(manager, facility, fields.facilityStatus);
     },
   );

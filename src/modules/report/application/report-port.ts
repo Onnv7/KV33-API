@@ -16,7 +16,6 @@ import type { WindowSettings } from '../domain/report-window';
 export type Agency = { id: string; name: string };
 
 export type ReportFields = {
-  inspectedOn: string;
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean;
   hasInsurance: boolean;
@@ -61,7 +60,6 @@ export type StoredSchedule = {
 };
 
 export type StoredReport = StoredSchedule & {
-  inspectedOn: string | null;
   reportedOn: string;
   facilityStatus: FacilityStatus | null;
   insuranceRequired: boolean | null;

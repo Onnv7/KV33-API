@@ -22,7 +22,6 @@ import type {
 const officerName =
   "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), officer.username)";
 const scheduledDay = 'DATE(schedule.latest)';
-const visitDay = `COALESCE(i.inspectedOn, ${scheduledDay})`;
 const pending = `i.reportedAt IS NULL AND ${scheduledDay} <= :today`;
 const reportedDay =
   "DATE(COALESCE(CONVERT_TZ(i.reportedAt, :localZone, '+07:00'), TIMESTAMPADD(MINUTE, :toVietnam, i.reportedAt)))";
@@ -90,7 +89,6 @@ function nullableBoolean(value: number | null) {
 function reportOf(row: RawReport): StoredReport {
   return {
     ...scheduleOf(row),
-    inspectedOn: row.inspectedOn,
     reportedOn: inspectionToday(row.reportedAt),
     facilityStatus: row.facilityStatus,
     insuranceRequired: nullableBoolean(row.insuranceRequired),
@@ -177,7 +175,11 @@ function inRange(
 }
 
 function reported(query: Query, range: Partial<SummaryQuery>) {
-  return inRange(query.andWhere('i.reportedAt IS NOT NULL'), visitDay, range);
+  return inRange(
+    withReportedDay(query).andWhere('i.reportedAt IS NOT NULL'),
+    reportedDay,
+    range,
+  );
 }
 
 function withReportedDay(query: Query) {
@@ -237,7 +239,6 @@ export async function queryReports(
   const query = selectSchedule(reported(base(manager, filters), filters))
     .leftJoin('i.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
-    .addSelect("DATE_FORMAT(i.inspectedOn, '%Y-%m-%d')", 'inspectedOn')
     .addSelect('i.reportedAt', 'reportedAt')
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('i.insuranceRequired', 'insuranceRequired')
@@ -248,9 +249,9 @@ export async function queryReports(
     .addSelect('i.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')
-    .orderBy(visitDay, 'DESC')
+    .orderBy('i.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
-  if (filters.onlyLate) withReportedDay(query).andWhere(late);
+  if (filters.onlyLate) query.andWhere(late);
   const page = await selectPage(query, filters, reportOf);
   const agencies = await findReportAgencies(
     manager,
@@ -269,8 +270,8 @@ async function reportGroups(
   manager: EntityManager,
   filters: SummaryQuery,
 ): Promise<ReportGroup[]> {
-  const rows = await withReportedDay(
-    withFacilityGroup(reported(base(manager, filters), filters)),
+  const rows = await withFacilityGroup(
+    reported(base(manager, filters), filters),
   )
     .addSelect('i.type', 'type')
     .addSelect('appendixGroup.facilityGroup', 'group')

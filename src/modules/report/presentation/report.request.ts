@@ -72,10 +72,6 @@ export class ReportSummaryRequest extends OfficerFilterRequest {
 }
 
 export class SaveReportRequest {
-  @ApiProperty({ example: '2026-12-25' })
-  @IsString()
-  inspectedOn: string;
-
   @ApiProperty({ enum: FacilityStatus })
   @IsEnum(FacilityStatus)
   facilityStatus: FacilityStatus;

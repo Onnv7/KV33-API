@@ -27,7 +27,6 @@ import {
   type StoredSchedule,
 } from '../application/report-port';
 import { ReportService } from '../application/report-service';
-import { isValidVisitDay } from '../domain/report-rules';
 import type { WindowSettings } from '../domain/report-window';
 import { ReportController } from './report.controller';
 
@@ -55,7 +54,6 @@ const schedule: StoredSchedule = {
 };
 const report: StoredReport = {
   ...schedule,
-  inspectedOn: null,
   reportedOn: '2026-12-25',
   facilityStatus: null,
   insuranceRequired: null,
@@ -67,7 +65,6 @@ const report: StoredReport = {
   lastUpdate: { by: 'Editor', at: '2026-12-24T17:00:00.000Z' },
 };
 const reportBody = {
-  inspectedOn: '2026-12-24',
   facilityStatus: FacilityStatus.ACTIVE,
   insuranceRequired: false,
   hasInsurance: true,
@@ -286,29 +283,6 @@ describe('Report HTTP contract', () => {
             error: { subErrorCode },
           });
         });
-    },
-  );
-
-  it.each(['2026-12-26', '2026-12-23'])(
-    'rejects an out-of-range visit day %s',
-    async (inspectedOn) => {
-      store.save.mockImplementation((_actor, _id, fields, clock) => {
-        if (
-          !isValidVisitDay(
-            fields.inspectedOn,
-            schedule.scheduledOn,
-            clock.today,
-          )
-        ) {
-          return Promise.reject(new ReportError('invalid-date'));
-        }
-        return Promise.resolve();
-      });
-      await api()
-        .put(itemPath)
-        .send({ ...reportBody, inspectedOn })
-        .expect(400);
-      expect(store.save).toHaveBeenCalledTimes(1);
     },
   );
 

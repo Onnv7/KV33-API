@@ -45,8 +45,6 @@ class ReportLastUpdateResponse {
 }
 
 class SubmittedReportResponse extends PendingReportResponse {
-  @ApiProperty({ type: String, format: 'date', nullable: true }) inspectedOn:
-    string | null;
   @ApiProperty({ format: 'date' }) reportedOn: string;
   @ApiProperty() late: boolean;
   @ApiProperty({ enum: FacilityStatus, nullable: true })

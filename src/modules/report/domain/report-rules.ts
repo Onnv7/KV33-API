@@ -1,8 +1,5 @@
 import { Role } from '../../../shared/domain/enums';
-import {
-  parseInspectionDay,
-  type Actor,
-} from '../../inspection/domain/inspection-schedule';
+import type { Actor } from '../../inspection/domain/inspection-schedule';
 
 export type ReportFailure =
   | 'not-found'
@@ -13,7 +10,6 @@ export type ReportFailure =
   | 'has-penalty'
   | 'agency-not-found'
   | 'duplicate-agency'
-  | 'invalid-date'
   | 'invalid';
 
 export type ReportState = {
@@ -73,16 +69,4 @@ export function deleteFailure(
   if (state.reportedDay === null) return 'not-found';
   const canRemovePenalty = actor.role === Role.ADMIN && withPenalty;
   return state.hasPenalty && !canRemovePenalty ? 'has-penalty' : null;
-}
-
-export function isValidVisitDay(
-  day: string,
-  scheduledDay: string | null,
-  today: string,
-) {
-  return (
-    parseInspectionDay(day) !== null &&
-    day <= today &&
-    (scheduledDay === null || day >= scheduledDay)
-  );
 }

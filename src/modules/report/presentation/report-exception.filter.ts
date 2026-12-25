@@ -14,7 +14,6 @@ const errorResponses: Record<ReportFailure, ErrorData> = {
   'has-penalty': ErrorResponseData.REPORT_HAS_PENALTY,
   'agency-not-found': ErrorResponseData.DATA_SEND_INVALID,
   'duplicate-agency': ErrorResponseData.AGENCY_DUPLICATED,
-  'invalid-date': ErrorResponseData.DATA_SEND_INVALID,
   invalid: ErrorResponseData.DATA_SEND_INVALID,
 };
 
