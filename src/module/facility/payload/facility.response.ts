@@ -6,6 +6,12 @@ import {
   FacilityAppendix,
   FacilityStatus,
 } from '../../../common/constant/enum.constant';
+import {
+  adminUpdate,
+  lastUpdateOf,
+  fullName,
+  type LastUpdate,
+} from '../../../common/model/last-update';
 import type { Facility } from '../application/facility-port';
 
 export class CommandCenterDto {
@@ -80,8 +86,7 @@ export class GetFacilityResponse {
     name: string;
   };
 
-  @ApiProperty()
-  editedBy: string;
+  @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
 
   @ApiProperty()
   managementOfficer: string;
@@ -92,7 +97,11 @@ export class GetFacilityResponse {
   @ApiProperty()
   canDelete: boolean;
 
-  static fromFacility(entity: Facility, batchId: string): GetFacilityResponse {
+  static fromFacility(
+    entity: Facility,
+    batchId: string,
+    roles: string[],
+  ): GetFacilityResponse {
     const managementHistory = entity.managementHistoryList?.find(
       (facilityBatch) => facilityBatch.batch?.id === batchId,
     );
@@ -123,15 +132,9 @@ export class GetFacilityResponse {
         id: entity.industry?.field.id,
         name: entity.industry?.field.name,
       },
-      editedBy:
-        entity.editedBy.profile.firstName +
-        ' ' +
-        entity.editedBy.profile.lastName,
-      managementOfficer:
-        managementHistory.account.profile.firstName +
-        ' ' +
-        managementHistory.account.profile.lastName,
-      managementOfficerId: managementHistory.account?.id ?? null,
+      ...adminUpdate(roles, lastUpdateOf(entity)),
+      managementOfficer: fullName(managementHistory?.account) ?? '',
+      managementOfficerId: managementHistory?.account?.id ?? null,
       canDelete: !!entity.canDelete,
     };
   }
@@ -311,9 +314,13 @@ export class GetFacilityListResponse {
   @ApiProperty({ type: [GetFacilityResponse] })
   facilityList: GetFacilityResponse[];
 
-  static fromFacilityList(entities: Facility[], batchId: string) {
+  static fromFacilityList(
+    entities: Facility[],
+    batchId: string,
+    roles: string[],
+  ) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacility(entity, batchId),
+      GetFacilityResponse.fromFacility(entity, batchId, roles),
     );
   }
 }
@@ -328,9 +335,13 @@ export class GetAllFacilityListResponse {
   @ApiProperty({ type: [GetFacilityResponse] })
   facilityList: GetFacilityResponse[];
 
-  static fromFacilityList(entities: Facility[], batchId: string) {
+  static fromFacilityList(
+    entities: Facility[],
+    batchId: string,
+    roles: string[],
+  ) {
     return entities.map((entity) =>
-      GetFacilityResponse.fromFacility(entity, batchId),
+      GetFacilityResponse.fromFacility(entity, batchId, roles),
     );
   }
 }

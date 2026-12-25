@@ -1,5 +1,6 @@
 import {
   Body,
+  Req,
   Controller,
   Post,
   Get,
@@ -30,6 +31,7 @@ import { Role } from '../../common/constant/enum.constant';
 import { ResponseAPI } from '../../common/model/response-api.model';
 import { ResponseMessage } from '../../common/constant/response.constant';
 
+import type { UserContextType } from '../../provider/auth-context.provider';
 @ApiTags('BATCH')
 @Controller('batch')
 @UseFilters(BatchExceptionFilter)
@@ -44,9 +46,10 @@ export class BatchController extends AppController {
   })
   @Post()
   async createBatch(
+    @Req() request: { user: UserContextType },
     @Body() body: CreateBatchDto,
   ): Promise<ResponseAPI<CreateBatchResponse>> {
-    const data = await this.batchService.createBatch(body);
+    const data = await this.batchService.createBatch(body, request.user.id);
     return {
       message: ResponseMessage.CREATE,
       data: data,
@@ -60,11 +63,15 @@ export class BatchController extends AppController {
   @ApiQueryURL(SwaggerQuery.PAGING)
   @Get()
   async getAllBatches(
+    @Req() request: { user: UserContextType },
     @Query() pageSizeQuery: PageSizeQuery,
   ): Promise<ResponseAPI<GetAllBatchesResponse>> {
     return {
       message: ResponseMessage.GET,
-      data: await this.batchService.getAllBatches(pageSizeQuery),
+      data: await this.batchService.getAllBatches(
+        pageSizeQuery,
+        request.user.roles,
+      ),
     };
   }
 
@@ -86,10 +93,15 @@ export class BatchController extends AppController {
   })
   @Put(':batchId')
   async updateBatch(
+    @Req() request: { user: UserContextType },
     @Param('batchId') batchId: string,
     @Body() body: UpdateBatchDto,
   ): Promise<ResponseAPI<UpdateBatchResponse>> {
-    const data = await this.batchService.updateBatch(batchId, body);
+    const data = await this.batchService.updateBatch(
+      batchId,
+      body,
+      request.user.id,
+    );
     return {
       message: ResponseMessage.UPDATE,
       data: data,

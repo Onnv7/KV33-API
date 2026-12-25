@@ -42,7 +42,7 @@ function batchEntity(status = BatchStatus.OPEN) {
   });
 }
 
-const timestamp = expect.stringMatching(
+const timestamp: unknown = expect.stringMatching(
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
 );
 
@@ -71,7 +71,7 @@ const batchNotFound = {
 class TestRepositoryModule {}
 
 describe('Batch HTTP contract', () => {
-  let app: INestApplication;
+  let app: INestApplication<import('node:http').Server>;
   let roles: Role[];
   const repository = {
     find: jest.fn(),
@@ -93,7 +93,10 @@ describe('Batch HTTP contract', () => {
       .overrideProvider(JwtGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = { roles };
+          context.switchToHttp().getRequest<{ user: unknown }>().user = {
+            id: 'admin',
+            roles,
+          };
           return true;
         },
       })
@@ -137,6 +140,7 @@ describe('Batch HTTP contract', () => {
     expect(repository.save).toHaveBeenCalledTimes(1);
     expect(repository.save).toHaveBeenCalledWith({
       name: 'New batch',
+      editedBy: { id: 'admin' },
       status: 'OPEN',
       managementHistoryList: [],
     });
@@ -181,6 +185,7 @@ describe('Batch HTTP contract', () => {
       [
         {
           name: 'New batch',
+          editedBy: { id: 'admin' },
           status: 'OPEN',
           managementHistoryList: [
             {
@@ -247,13 +252,20 @@ describe('Batch HTTP contract', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual(
       success('Get successfully', {
-        batchList: [{ ...batchBody, facilityCount: 4 }],
+        batchList: [
+          {
+            ...batchBody,
+            lastUpdate: { by: null, at: batchBody.updatedAt },
+            facilityCount: 4,
+          },
+        ],
         totalPages: 3,
         totalItems: 7,
       }),
     );
     expect(repository.findAndCount).toHaveBeenCalledWith({
       order: { createdAt: 'DESC', id: 'ASC' },
+      relations: { editedBy: { profile: true } },
       skip: 6,
       take: 3,
     });
@@ -261,7 +273,7 @@ describe('Batch HTTP contract', () => {
 
   it('lets other roles list batches but not change them', async () => {
     roles = [Role.INSPECTION_OFFICER];
-    repository.findAndCount.mockResolvedValue([[], 0]);
+    repository.findAndCount.mockResolvedValue([[batchEntity()], 1]);
     repository.countFacilities.mockResolvedValue(new Map());
 
     const list = await batches().get(path).query({ page: 1, pageSize: 10 });
@@ -272,6 +284,11 @@ describe('Batch HTTP contract', () => {
     ];
 
     expect(list.status).toBe(200);
+    expect(list.body).toMatchObject({
+      data: { batchList: [{ id: batchBody.id }] },
+    });
+    expect(list.body).not.toHaveProperty('data.batchList.0.updatedAt');
+    expect(list.body).not.toHaveProperty('data.batchList.0.lastUpdate');
     expect(changes.map(({ status }) => status)).toEqual([403, 403, 403]);
     expect(repository.save).not.toHaveBeenCalled();
     expect(repository.delete).not.toHaveBeenCalled();
@@ -328,8 +345,8 @@ describe('Batch HTTP contract', () => {
       success('Update successfully', { ...batchBody, ...update, updatedAt }),
     );
     expect(repository.save).toHaveBeenCalledTimes(1);
-    expect(repository.save.mock.calls[0][0]).toBe(existing);
-    expect(existing).toMatchObject(update);
+    expect((repository.save.mock.calls as unknown[][])[0][0]).toBe(existing);
+    expect(existing).toMatchObject({ ...update, editedBy: { id: 'admin' } });
   });
 
   it('returns the batch-not-found error when updating a missing batch', async () => {

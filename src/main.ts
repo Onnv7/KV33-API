@@ -1,3 +1,4 @@
+import { importBodyParser } from './module/inspection/import-body-parser';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import { RoleGuard } from './common/guard/role.guard';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
+  app.use('/api/inspection/import', importBodyParser);
 
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -81,4 +83,4 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`Server is running on http://localhost:${port}/api-docs`);
 }
-bootstrap();
+void bootstrap();

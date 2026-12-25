@@ -4,7 +4,10 @@ import {
   InspectionType,
 } from '../../../common/constant/enum.constant';
 
+import type { LastUpdate } from '../../../common/model/last-update';
+import type { InspectionResult } from '../domain/inspection-schedule';
 class FacilityInspectionSchedule {
+  @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
   @ApiProperty()
   id: string;
 
@@ -30,6 +33,8 @@ export class InspectionRegistrationBatch {
 }
 
 export class InspectionScheduleItem {
+  @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
+  @ApiProperty({ nullable: true }) result: InspectionResult | null;
   @ApiProperty()
   accountId: string;
   @ApiProperty()

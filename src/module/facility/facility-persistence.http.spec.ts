@@ -7,7 +7,7 @@
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { EntityNotFoundError } from 'typeorm';
+
 import {
   BatchStatus,
   FacilityAppendix,
@@ -23,7 +23,7 @@ import {
 } from '../../common/filter/exception.filter';
 import { JwtGuard } from '../../common/guard/jwt.guard';
 import { RoleGuard } from '../../common/guard/role.guard';
-import { AppError } from '../../common/model/response-api.model';
+
 import { ResponseInterceptor } from '../../common/interceptor/response.interceptor';
 import { AuthContextProvider } from '../../provider/auth-context.provider';
 import { ExcelProvider } from '../../provider/excel.provider';
@@ -138,7 +138,7 @@ const fakeProviders = [
 class TestFacilityDependencies {}
 
 describe('Facility HTTP persistence', () => {
-  let app: INestApplication;
+  let app: INestApplication<import('node:http').Server>;
   let actingUser: { id: string; roles: Role[] } | undefined;
 
   beforeAll(async () => {
@@ -149,7 +149,8 @@ describe('Facility HTTP persistence', () => {
       .overrideProvider(JwtGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = actingUser;
+          context.switchToHttp().getRequest<{ user: unknown }>().user =
+            actingUser;
           app.get(AuthContextProvider).setAuthContext({
             user: actingUser && { ...actingUser, username: actingUser.id },
           });
@@ -174,11 +175,13 @@ describe('Facility HTTP persistence', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     actingUser = { id: account.id, roles: [Role.INSPECTION_OFFICER] };
-    facilities.create.mockImplementation((fields) => ({
+    facilities.create.mockImplementation((fields: object) => ({
       id: 'facility-1',
       ...fields,
     }));
-    facilities.save.mockImplementation(async (value) => value);
+    facilities.save.mockImplementation((value: unknown) =>
+      Promise.resolve(value),
+    );
     facilities.findOne.mockResolvedValue(facilityEntity());
     facilities.findOneOrFailByIdWithOpenedBatch.mockResolvedValue(
       facilityEntity(),
@@ -330,6 +333,7 @@ describe('Facility HTTP persistence', () => {
           fireSafetyApprovalStatus: null,
           facilityAppendixList: [otherAppendix],
           editedBy: account,
+          updatedAt: expect.any(Date) as unknown,
           inspectionList: [],
           penaltyList: [],
         },

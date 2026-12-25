@@ -59,6 +59,7 @@ describe('FacilityService.updateFacility', () => {
     );
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({
+        updatedAt: expect.any(Date) as unknown,
         commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: true },
         facilityScale: {
           id: 's1',

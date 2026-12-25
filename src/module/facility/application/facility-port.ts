@@ -87,7 +87,8 @@ export type NewFacility = Omit<
 
 export type Facility = NewFacility & {
   id: string;
-  editedBy?: Account;
+  editedBy?: Account | null;
+  updatedAt: Date;
   penaltyList?: { id: string }[];
   inspectionList?: { id: string }[];
   canDelete?: boolean;

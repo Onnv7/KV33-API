@@ -35,6 +35,7 @@ export class UpdateBatchResponse {
   updatedAt: Date;
 }
 
+import type { LastUpdate } from '../../../common/model/last-update';
 export class BatchResponse {
   @ApiProperty()
   id: string;
@@ -48,9 +49,8 @@ export class BatchResponse {
   @ApiProperty()
   createdAt: Date;
 
-  @ApiProperty()
-  updatedAt: Date;
-
+  @ApiProperty({ required: false }) updatedAt?: Date;
+  @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
   @ApiProperty()
   facilityCount: number;
 }

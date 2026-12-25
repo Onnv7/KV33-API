@@ -1,3 +1,6 @@
+import { ErrorResponseData } from '../../common/constant/response.constant';
+import { importBodyParser } from './import-body-parser';
+import { FacilityEntity } from '../../entity/facility.entity';
 import type { Server } from 'node:http';
 import type { Actor } from './domain/inspection-schedule';
 import {
@@ -54,6 +57,9 @@ describe('Inspection HTTP contract', () => {
     innerJoin: jest.fn(),
     where: jest.fn(),
     andWhere: jest.fn(),
+    select: jest.fn(),
+    addSelect: jest.fn(),
+    getRawMany: jest.fn(),
     getExists: jest.fn(),
   };
   const repo = {
@@ -64,6 +70,7 @@ describe('Inspection HTTP contract', () => {
   const manager = {
     findOne: jest.fn(),
     find: jest.fn(),
+    existsBy: jest.fn(),
     exists: jest.fn(),
     getRepository: () => repo,
     update: jest.fn(),
@@ -74,8 +81,10 @@ describe('Inspection HTTP contract', () => {
     getScheduleStatistics: jest.fn(),
     manager: {
       find: manager.find,
-      transaction: (work: (m: typeof manager) => Promise<void>) =>
-        work(manager),
+      transaction: (
+        first: string | ((m: typeof manager) => unknown),
+        work?: (m: typeof manager) => unknown,
+      ) => (typeof first === 'string' ? work : first)(manager),
     },
     findOne: jest.fn(),
   };
@@ -87,6 +96,7 @@ describe('Inspection HTTP contract', () => {
     id: 'i',
     account: { id: 'u' },
     facility: { id: 'f' },
+    updatedAt: new Date('2026-12-01T00:00:00Z'),
     inspectionRescheduleList: dates,
   };
   let result: typeof row & {
@@ -120,6 +130,7 @@ describe('Inspection HTTP contract', () => {
       logger: false,
     });
     app.setGlobalPrefix('api');
+    app.use(path + '/import', importBodyParser);
     app.useGlobalGuards(app.get(JwtGuard), app.get(RoleGuard));
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
@@ -152,6 +163,8 @@ describe('Inspection HTTP contract', () => {
             locks.push(options.where.id);
           return { id: options.where.id, status: AccountStatus.ACTIVE };
         }
+        if (entity === FacilityEntity)
+          return { id: 'f', facilityStatus: 'ACTIVE' };
         if (entity === InspectionEntity) return result;
       },
     );
@@ -164,6 +177,9 @@ describe('Inspection HTTP contract', () => {
       },
     ]);
     manager.exists.mockResolvedValue(true);
+    builder.select.mockReturnThis();
+    builder.addSelect.mockReturnThis();
+    builder.getRawMany.mockResolvedValue([]);
     builder.where.mockReturnThis();
     builder.andWhere.mockReturnThis();
     builder.innerJoin.mockReturnThis();
@@ -180,6 +196,228 @@ describe('Inspection HTTP contract', () => {
     ({ body: response }: request.Response) => {
       expect(response).toMatchObject({ error: { subErrorCode: code } });
     };
+
+  it('records the report editor while preserving the first report time', async () => {
+    const reportedAt = new Date('2020-01-03T00:00:00Z');
+    result = { ...row, reportedAt };
+    const report = {
+      facilityStatus: 'ACTIVE',
+      guidelineCount: 1,
+      hasInsurance: false,
+      note: 'Visit',
+    };
+    await http()
+      .patch(path + '/create-report')
+      .send({ ...report, inspectionId: 'i', accountId: 'u' })
+      .expect(200);
+    expect(manager.update).toHaveBeenCalledWith(
+      InspectionEntity,
+      { id: 'i' },
+      {
+        ...report,
+        reportedAt,
+        inspectedOn: '2020-01-02',
+        editedBy: { id: 'u' },
+        updatedAt: expect.any(Date) as unknown,
+      },
+    );
+  });
+  it.each([Role.ADMIN, Role.LEADER, officer])(
+    'lists results and gates editor for %s',
+    async (role) => {
+      roles = [role];
+      const report = {
+        inspectedOn: yesterday,
+        facilityStatus: 'ACTIVE',
+        hasInsurance: true,
+        guidelineCount: 2,
+        note: 'Report',
+      };
+      repository.getInspectionScheduleList.mockResolvedValue([
+        [
+          {
+            ...row,
+            ...report,
+            facility: { id: 'f', pc07RecordCode: 'PC07' },
+            reportedAt: new Date(),
+            editedBy: { profile: { firstName: 'An', lastName: 'Test' } },
+          },
+          row,
+        ],
+        2,
+      ]);
+      const response = await http()
+        .get(role === officer ? path + '/mine' : path)
+        .query({ page: 1, pageSize: 10 })
+        .expect(200);
+      expect(response.body).toMatchObject({
+        data: {
+          facilityList: [
+            { facility: { pc07RecordCode: 'PC07' }, result: report },
+            { result: null },
+          ],
+        },
+      });
+      if (role === Role.ADMIN) {
+        expect(response.body).toMatchObject({
+          data: {
+            facilityList: [
+              {
+                lastUpdate: { by: 'An Test', at: row.updatedAt.toISOString() },
+              },
+              { lastUpdate: { by: null, at: row.updatedAt.toISOString() } },
+            ],
+          },
+        });
+      } else
+        for (const index of [0, 1])
+          expect(response.body).not.toHaveProperty(
+            'data.facilityList.' + index + '.lastUpdate',
+          );
+    },
+  );
+
+  describe('schedule import', () => {
+    const input = { ...entry, type: body.type, note: ' Notes ' };
+    const send = (entries: object[], dryRun = false) =>
+      http()
+        .post(path + '/import')
+        .send({ dryRun, entries });
+    function setup(owners: Record<string, string | null> = { f: 'u' }) {
+      manager.find
+        .mockResolvedValueOnce(
+          Object.entries(owners).map(([id, user]) => ({
+            id,
+            managementHistoryList: [
+              { batch: { id: 'batch' }, account: user ? { id: user } : null },
+            ],
+          })),
+        )
+        .mockResolvedValueOnce(
+          ['u', 'b', 'inactive', 'other'].map((id) => ({
+            id,
+            status:
+              id === 'inactive' ? AccountStatus.INACTIVE : AccountStatus.ACTIVE,
+          })),
+        )
+        .mockResolvedValueOnce([{ id: 'u' }, { id: 'b' }]);
+    }
+    it('accepts 500 full-length Vietnamese notes', async () => {
+      const entries = Array.from({ length: 500 }, (_, index) => ({
+        ...input,
+        facilityId: String(index).padStart(36, '0'),
+        note: '\u1ec7'.repeat(1000),
+      }));
+      setup(Object.fromEntries(entries.map((e) => [e.facilityId, 'u'])));
+      const res = await send(entries, true).expect(200);
+      expect(res.body).toMatchObject({ data: { created: 0, errors: [] } });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('uses the registration error when the batch is closed', async () => {
+      manager.findOne.mockResolvedValueOnce(null);
+      await send([input]).expect(
+        error(ErrorResponseData.INSPECTION_BATCH_CLOSED.subErrorCode),
+      );
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('previews without saving', async () => {
+      setup();
+      const res = await send([input], true).expect(200);
+      expect(res.body).toMatchObject({ data: { created: 0, errors: [] } });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it.each([Role.ADMIN, officer])(
+      'creates as %s with explicit editor',
+      async (role) => {
+        roles = [role];
+        const user = role === Role.ADMIN ? 'b' : 'u';
+        setup({ f: user });
+        const res = await send([input]).expect(200);
+        expect(res.body).toMatchObject({ data: { created: 1, errors: [] } });
+        expect(manager.find).toHaveBeenCalledWith(
+          AccountEntity,
+          expect.objectContaining({
+            lock: { mode: 'pessimistic_write' },
+            order: { id: 'ASC' },
+          }),
+        );
+        expect(manager.find.mock.invocationCallOrder[1]).toBeLessThan(
+          builder.getRawMany.mock.invocationCallOrder[0],
+        );
+        expect(repo.save).toHaveBeenCalledWith([
+          {
+            account: { id: user },
+            editedBy: { id: 'u' },
+            facility: { id: 'f' },
+            registrationNote: 'Notes',
+            type: input.type,
+            inspectionRescheduleList: [
+              { date: new Date(input.date + 'T00:00:00') },
+            ],
+          },
+        ]);
+      },
+    );
+    it('rejects all rows if any are invalid, unmanaged, missing or repeated', async () => {
+      setup({ f: 'u', g: 'b' });
+      const res = await send([
+        input,
+        { ...input, type: InspectionType.UNSCHEDULED },
+        { ...input, date: '2026-02-31' },
+        { ...input, facilityId: 'g' },
+        { ...input, facilityId: 'gone' },
+      ]).expect(200);
+      expect(res.body).toMatchObject({
+        data: {
+          created: 0,
+          errors: [
+            { index: 1, reason: 'duplicate' },
+            { index: 2, reason: 'invalid-date' },
+            { index: 3, reason: 'unmanaged' },
+            { index: 4, reason: 'facility-unavailable' },
+          ],
+        },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('reports unavailable managers and existing schedules for admins', async () => {
+      roles = [Role.ADMIN];
+      setup({ f: 'b', g: null, h: 'inactive', j: 'other' });
+      builder.getRawMany.mockResolvedValue([
+        { accountId: 'b', facilityId: 'f', day: input.date },
+      ]);
+      const res = await send(
+        ['f', 'g', 'h', 'j'].map((facilityId) => ({ ...input, facilityId })),
+      ).expect(200);
+      expect(res.body).toMatchObject({
+        data: {
+          created: 0,
+          errors: [
+            { index: 0, reason: 'duplicate' },
+            ...[1, 2, 3].map((index) => ({
+              index,
+              reason: 'officer-unavailable',
+            })),
+          ],
+        },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('rejects malformed bodies before reading facilities', async () => {
+      for (const entries of [
+        [],
+        [{ ...input, date: 'bad' }],
+        [{ ...input, note: 'x'.repeat(1001) }],
+        Array.from({ length: 501 }, () => input),
+      ])
+        await send(entries).expect(400);
+      expect(manager.find).not.toHaveBeenCalled();
+    });
+    it('forbids leaders', async () => {
+      roles = [Role.LEADER];
+      await send([input]).expect(403);
+    });
+  });
   it('registers yesterday', async () => {
     await post().expect(201);
     expect(repo.save).toHaveBeenCalledTimes(1);
@@ -192,7 +430,9 @@ describe('Inspection HTTP contract', () => {
   it('registers for an officer as admin', async () => {
     roles = [Role.ADMIN];
     await post({ ...body, accountId: 'v' }).expect(201);
-    expect(repo.save.mock.calls).toMatchObject([[{ account: { id: 'v' } }]]);
+    expect(repo.save.mock.calls).toMatchObject([
+      [{ account: { id: 'v' }, editedBy: { id: 'u' } }],
+    ]);
   });
   it('requires an officer for admin', async () => {
     roles = [Role.ADMIN];
@@ -220,11 +460,17 @@ describe('Inspection HTTP contract', () => {
       'latest',
       { date: new Date(yesterday + 'T00:00:00') },
     );
+    expect(manager.update).toHaveBeenCalledWith(InspectionEntity, 'i', {
+      editedBy: { id: 'u' },
+      updatedAt: expect.any(Date) as unknown,
+    });
     expect(repo.save).not.toHaveBeenCalled();
   });
   it('clears a note without colliding with itself', async () => {
     await patch({ date: '2020-01-02', note: '' }).expect(200);
     expect(manager.update).toHaveBeenCalledWith(InspectionEntity, 'i', {
+      editedBy: { id: 'u' },
+      updatedAt: expect.any(Date) as unknown,
       registrationNote: '',
     });
   });
@@ -330,6 +576,8 @@ describe('Inspection HTTP contract', () => {
     });
     await patch({ accountId: 'v' }).expect(200);
     expect(manager.update).toHaveBeenCalledWith(InspectionEntity, 'i', {
+      editedBy: { id: 'u' },
+      updatedAt: expect.any(Date) as unknown,
       account: { id: 'v' },
     });
     expect(builder.andWhere).toHaveBeenCalledWith('inspection.id <> :exclude', {

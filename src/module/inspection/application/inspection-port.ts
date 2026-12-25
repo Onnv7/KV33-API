@@ -10,6 +10,9 @@ import type {
   StoredInspectionSchedule,
 } from '../domain/inspection-schedule';
 
+import type { ImportEntry, ImportError } from '../domain/inspection-import';
+export type ImportCommand = { dryRun: boolean; entries: ImportEntry[] };
+export type ImportResult = { created: number; errors: ImportError[] };
 export type InspectionListQuery = {
   page: number;
   pageSize: number;
@@ -29,6 +32,7 @@ export type RegistrationEntry = {
 };
 
 export type RegistrationCommand = {
+  actorId: string;
   admin: boolean;
   accountId: string;
   type: InspectionType;
@@ -76,8 +80,13 @@ export interface InspectionStore {
     change: ScheduleChange,
   ): Promise<void>;
   deleteSchedule(actor: Actor, id: string): Promise<void>;
+  importSchedules(actor: Actor, command: ImportCommand): Promise<ImportResult>;
   register(command: RegistrationCommand): Promise<void>;
-  saveReport(report: InspectionReport, today: string): Promise<void>;
+  saveReport(
+    actorId: string,
+    report: InspectionReport,
+    today: string,
+  ): Promise<void>;
 }
 
 export class InspectionError extends Error {

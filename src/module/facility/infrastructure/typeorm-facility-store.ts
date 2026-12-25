@@ -122,6 +122,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
   }
 
   async save(facility: Facility) {
+    // Force a parent update (and its editor subscriber) even for child-only edits.
+    facility.updatedAt = new Date();
     await this.facilityRepository.save(facility);
   }
 

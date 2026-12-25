@@ -103,6 +103,7 @@ export class FacilityController extends AppController {
   @ApiQueryURL([SwaggerQuery.BATCH_ID])
   @Get(':facilityId')
   async getFacilityById(
+    @Req() request: { user: UserContextType },
     @Param('facilityId') facilityId: string,
     @Query('batchId') batchId: string,
   ): Promise<ResponseAPI<GetFacilityResponse>> {
@@ -111,6 +112,7 @@ export class FacilityController extends AppController {
       data: GetFacilityResponse.fromFacility(
         await this.facilityService.getFacilityById(facilityId, batchId),
         batchId,
+        request.user.roles,
       ),
     };
   }
@@ -154,6 +156,7 @@ export class FacilityController extends AppController {
   ])
   @Get('')
   async getAllFacilityList(
+    @Req() request: { user: UserContextType },
     @Query() pageSizeQuery: PageSizeQuery,
     @Query() batchIdQuery: BatchIdQuery,
     @Query() keyQuery: KeyQuery,
@@ -173,6 +176,7 @@ export class FacilityController extends AppController {
         facilityList: GetAllFacilityListResponse.fromFacilityList(
           data.facilityList,
           batchIdQuery.batchId,
+          request.user.roles,
         ),
       },
     };
@@ -221,6 +225,7 @@ export class FacilityController extends AppController {
         facilityList: GetFacilityListResponse.fromFacilityList(
           data.facilityList,
           batchIdQuery.batchId,
+          request.user.roles,
         ),
       },
     };

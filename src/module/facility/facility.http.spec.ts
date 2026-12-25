@@ -96,7 +96,7 @@ const detail = {
   ...created,
   facilityStatus: 'ACTIVE',
   facilityRecordStatus: 'NEW',
-  editedBy: 'Test Officer',
+
   managementOfficer: 'Test Officer',
   managementOfficerId: account.id,
   canDelete: true,
@@ -112,12 +112,13 @@ function facilityEntity() {
       { batch, account, facilityRecordStatus: FacilityRecordStatus.NEW },
     ],
     editedBy: account,
+    updatedAt: new Date('2026-12-01T00:00:00Z'),
     inspectionList: [],
     penaltyList: [],
   };
 }
 
-const timestamp = expect.stringMatching(
+const timestamp: unknown = expect.stringMatching(
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
 );
 
@@ -189,7 +190,7 @@ const fakeProviders = [
 class TestFacilityDependencies {}
 
 describe('Facility HTTP contract', () => {
-  let app: INestApplication;
+  let app: INestApplication<import('node:http').Server>;
   let actingUser: { id: string; roles: Role[] } | undefined;
 
   beforeAll(async () => {
@@ -200,7 +201,8 @@ describe('Facility HTTP contract', () => {
       .overrideProvider(JwtGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = actingUser;
+          context.switchToHttp().getRequest<{ user: unknown }>().user =
+            actingUser;
           app.get(AuthContextProvider).setAuthContext({
             user: actingUser && { ...actingUser, username: actingUser.id },
           });
@@ -225,14 +227,18 @@ describe('Facility HTTP contract', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     actingUser = { id: account.id, roles: [Role.INSPECTION_OFFICER] };
-    facilities.create.mockImplementation((fields) => ({
+    facilities.create.mockImplementation((fields: object) => ({
       id: 'facility-1',
       ...fields,
     }));
-    facilities.save.mockImplementation(async (value) => value);
+    facilities.save.mockImplementation((value: unknown) =>
+      Promise.resolve(value),
+    );
     facilities.findOne.mockResolvedValue(facilityEntity());
-    facilities.findUsage.mockImplementation(async (ids: string[]) =>
-      ids.map((id) => ({ id, histories: 1, penalties: 0, inspections: 0 })),
+    facilities.findUsage.mockImplementation((ids: string[]) =>
+      Promise.resolve(
+        ids.map((id) => ({ id, histories: 1, penalties: 0, inspections: 0 })),
+      ),
     );
     facilities.findOneOrFailByIdWithOpenedBatch.mockResolvedValue(
       facilityEntity(),
@@ -268,7 +274,9 @@ describe('Facility HTTP contract', () => {
     it('creates facilities', async () => {
       const response = await api().post(route).send(payload(facilityBody));
       expect(response.status).toBe(200);
-      expect(response.body).toEqual(success('Create successfully', data));
+      expect(response.body).toEqual(
+        success('Create successfully', data as object | undefined),
+      );
       expect(facilities.save).toHaveBeenCalledTimes(1);
     });
 
@@ -334,6 +342,23 @@ describe('Facility HTTP contract', () => {
     });
   });
 
+  it('keeps the timestamp for admins when the editor profile is missing', async () => {
+    actingUser = { id: 'admin', roles: [Role.ADMIN] };
+    facilities.findOne.mockResolvedValue({
+      ...facilityEntity(),
+      editedBy: { id: 'old' },
+    });
+    const response = await api()
+      .get(itemPath)
+      .query({ batchId: batch.id })
+      .expect(200);
+    expect(response.body).toEqual(
+      success('Get successfully', {
+        ...detail,
+        lastUpdate: { by: null, at: '2026-12-01T00:00:00.000Z' },
+      }),
+    );
+  });
   it('gets facility details for the requested batch', async () => {
     const response = await api().get(itemPath).query({ batchId: batch.id });
     expect(response.status).toBe(200);
@@ -473,7 +498,10 @@ describe('Facility HTTP contract', () => {
       { id: 'facility-1', histories: 1, penalties: 0, inspections: 1 },
     ]);
     const response = await api().get(path).query(query);
-    expect(response.body.data.facilityList[0].canDelete).toBe(false);
+    expect(response.body).toHaveProperty(
+      'data.facilityList.0.canDelete',
+      false,
+    );
   });
 
   it('rejects an update with conflicting appendices', async () => {
@@ -503,7 +531,7 @@ describe('Facility HTTP contract', () => {
     expect(response.body).toEqual(success('Get successfully', page));
     expect(facilities.findAllWithFilters).toHaveBeenCalledWith({
       ...query,
-      filters: expect.objectContaining({ status: ['ACTIVE'] }),
+      filters: expect.objectContaining({ status: ['ACTIVE'] }) as unknown,
     });
   });
 
@@ -515,11 +543,19 @@ describe('Facility HTTP contract', () => {
     facilities.findAllByAccount.mockResolvedValue([[facilityEntity()], 5]);
     const response = await api().get(accountPath).query(query);
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(success('Get successfully', page));
+    const lastUpdate = { by: 'Test Officer', at: '2026-12-01T00:00:00.000Z' };
+    expect(response.body).toEqual(
+      success(
+        'Get successfully',
+        role === Role.ADMIN
+          ? { ...page, facilityList: [{ ...detail, lastUpdate }] }
+          : page,
+      ),
+    );
     expect(facilities.findAllByAccount).toHaveBeenCalledWith({
       ...query,
       accountId: account.id,
-      filters: expect.any(Object),
+      filters: expect.any(Object) as unknown,
     });
   });
 

@@ -71,6 +71,10 @@ export class InspectionEntity {
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
+  @ManyToOne(() => AccountEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'edited_by' })
+  editedBy?: AccountEntity | null;
+
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 

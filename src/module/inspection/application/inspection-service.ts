@@ -14,12 +14,14 @@ import {
 } from '../domain/inspection-schedule';
 import {
   InspectionError,
+  type ImportCommand,
   type InspectionListQuery,
   type StatisticsQuery,
   type InspectionReport,
   type InspectionStore,
 } from './inspection-port';
 
+import { adminUpdate } from '../../../common/model/last-update';
 export class InspectionService {
   constructor(
     private readonly store: InspectionStore,
@@ -47,6 +49,8 @@ export class InspectionService {
       canEdit: !editFailure(schedule, actor, {}),
       canDelete: !deleteFailure(schedule, actor),
       facility: schedule.facility,
+      result: schedule.result,
+      ...adminUpdate(actor.roles, schedule.lastUpdate),
       type: schedule.type,
       registrationNote: schedule.registrationNote,
       inspectionDay: schedule.inspectionDay,
@@ -79,6 +83,9 @@ export class InspectionService {
     return this.store.officers();
   }
 
+  importSchedules(actor: Actor, command: ImportCommand) {
+    return this.store.importSchedules(actor, command);
+  }
   async register(
     actor: Actor,
     command: {
@@ -104,6 +111,7 @@ export class InspectionService {
       },
     );
     await this.store.register({
+      actorId: actor.id,
       admin,
       accountId,
       type: command.type,
@@ -126,6 +134,6 @@ export class InspectionService {
   async createReport(currentAccountId: string, report: InspectionReport) {
     if (report.accountId !== currentAccountId)
       throw new InspectionError('forbidden');
-    await this.store.saveReport(report, this.today());
+    await this.store.saveReport(currentAccountId, report, this.today());
   }
 }

@@ -1,15 +1,18 @@
 import {
   Role,
+  type FacilityStatus,
   InspectionStatus,
   InspectionType,
 } from '../../../common/constant/enum.constant';
 
+import type { LastUpdate } from '../../../common/model/last-update';
 export type InspectionFacility = {
   id: string;
   name: string;
   streetName: string;
   neighborhood: string;
   ward: string;
+  pc07RecordCode: string | null;
 };
 
 export type Actor = { id: string; roles: string[] };
@@ -77,7 +80,17 @@ export function isLateReport({
   );
 }
 
+export type InspectionResult = {
+  inspectedOn: string | null;
+  facilityStatus: FacilityStatus;
+  hasInsurance: boolean;
+  guidelineCount: number;
+  note: string | null;
+};
+
 export type StoredInspectionSchedule = ScheduleState & {
+  lastUpdate: LastUpdate;
+  result: InspectionResult | null;
   officerName: string;
   reportedDay: string | null;
   postponed: boolean;

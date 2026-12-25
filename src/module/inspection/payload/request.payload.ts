@@ -8,6 +8,7 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsNumber,
   IsOptional,
   IsString,
@@ -68,6 +69,37 @@ export class InspectionAccountListRequest extends InspectionListRequest {
   accountId?: string;
 }
 
+const MAX_NOTE_LENGTH = 1000;
+class ImportEntryDto {
+  @ApiProperty(SwaggerBody.FACILITY_ID)
+  @IsString()
+  @IsNotEmpty()
+  facilityId: string;
+  @ApiProperty({ example: '2026-12-24' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date: string;
+  @ApiProperty(SwaggerBody.INSPECTION_TYPE)
+  @IsEnum(InspectionType)
+  type: InspectionType;
+  @ApiPropertyOptional({ maxLength: MAX_NOTE_LENGTH })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @MaxLength(MAX_NOTE_LENGTH)
+  note?: string;
+}
+
+export class ImportSchedulesRequest {
+  @ApiProperty() @IsBoolean() dryRun: boolean;
+  @ApiProperty({ type: [ImportEntryDto], minItems: 1, maxItems: 500 })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(500)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => ImportEntryDto)
+  entries: ImportEntryDto[];
+}
+
 class InspectionScheduleDto {
   @ApiProperty(SwaggerBody.FACILITY_ID)
   @IsNotEmpty()
@@ -80,10 +112,10 @@ class InspectionScheduleDto {
   @IsDateString({ strictSeparator: true })
   date: string;
 
-  @ApiPropertyOptional({ maxLength: 1000 })
+  @ApiPropertyOptional({ maxLength: MAX_NOTE_LENGTH })
   @IsOptional()
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(MAX_NOTE_LENGTH)
   note?: string;
 }
 
@@ -177,7 +209,7 @@ export class UpdateInspectionScheduleRequest {
   @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(MAX_NOTE_LENGTH)
   note?: string;
 }
 

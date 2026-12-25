@@ -18,6 +18,7 @@ import {
 } from '../../common/constant/swagger.constant';
 import { ApiConfigApp } from '../../common/decorator/response-swagger.decorator';
 import {
+  ImportSchedulesRequest,
   CreateInspectionReportRequest,
   CreateInspectionScheduleRequest,
   UpdateInspectionScheduleRequest,
@@ -151,6 +152,22 @@ export class InspectionController extends AppController {
       newestFirst: true,
     });
     return { message: ResponseMessage.GET, data };
+  }
+
+  @ApiConfigApp({
+    summary: 'Import inspection schedules',
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
+    status: HttpStatus.OK,
+  })
+  @Post('import')
+  async importSchedules(
+    @Req() request: { user: UserContextType },
+    @Body() body: ImportSchedulesRequest,
+  ) {
+    return {
+      message: ResponseMessage.CREATE,
+      data: await this.inspectionService.importSchedules(request.user, body),
+    };
   }
 
   @ApiConfigApp({
