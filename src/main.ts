@@ -1,16 +1,16 @@
-import { importBodyParser } from './module/inspection/import-body-parser';
+import { importBodyParser } from './modules/inspection/presentation/import-body-parser';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
-import { JwtGuard } from './common/guard/jwt.guard';
+import { JwtGuard } from './shared/http/guards/jwt.guard';
 import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
-} from './common/filter/exception.filter';
-import { ResponseInterceptor } from './common/interceptor/response.interceptor';
-import { RoleGuard } from './common/guard/role.guard';
+} from './shared/http/filters/exception.filter';
+import { ResponseInterceptor } from './shared/http/interceptors/response.interceptor';
+import { RoleGuard } from './shared/http/guards/role.guard';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
