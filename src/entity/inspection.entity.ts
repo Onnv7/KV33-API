@@ -65,6 +65,9 @@ export class InspectionEntity {
   @Column({ name: 'reportedAt', type: 'datetime', nullable: true })
   reportedAt?: Date;
 
+  @Column({ name: 'postponed_at', type: 'datetime', nullable: true })
+  postponedAt?: Date;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

@@ -15,11 +15,10 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import {
-  SwaggerBody,
-} from '../../../common/constant/swagger.constant';
+import { SwaggerBody } from '../../../common/constant/swagger.constant';
 import {
   FacilityStatus,
   InspectionStatus,
@@ -55,7 +54,9 @@ export class InspectionListRequest {
   to?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? [value] : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? [value] : value,
+  )
   @IsArray()
   @IsEnum(InspectionStatus, { each: true })
   statusList?: InspectionStatus[];
@@ -74,7 +75,9 @@ class InspectionScheduleDto {
   facilityId: string;
 
   @ApiProperty({ type: String, example: '2026-12-24' })
-  @IsDateString({ strict: true, strictSeparator: true })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/)
+  @IsDateString({ strictSeparator: true })
   date: string;
 
   @ApiPropertyOptional({ maxLength: 1000 })
@@ -146,4 +149,41 @@ export class CreateInspectionReportRequest {
   @IsOptional()
   @IsString()
   note?: string;
+}
+
+export class UpdateInspectionScheduleRequest {
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  accountId?: string;
+
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  facilityId?: string;
+
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  date?: string;
+
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsEnum(InspectionType)
+  type?: InspectionType;
+
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}
+
+export class InspectionStatisticsRequest {
+  @ApiProperty() @IsString() from: string;
+  @ApiProperty() @IsString() to: string;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() accountId?: string;
 }

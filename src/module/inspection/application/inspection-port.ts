@@ -3,7 +3,12 @@ import type {
   InspectionStatus,
   InspectionType,
 } from '../../../common/constant/enum.constant';
-import type { StoredInspectionSchedule } from '../domain/inspection-schedule';
+import type {
+  Actor,
+  StatisticsRow,
+  ScheduleChange,
+  StoredInspectionSchedule,
+} from '../domain/inspection-schedule';
 
 export type InspectionListQuery = {
   page: number;
@@ -16,6 +21,7 @@ export type InspectionListQuery = {
   newestFirst?: boolean;
 };
 
+export type StatisticsQuery = { from: string; to: string; accountId?: string };
 export type RegistrationEntry = {
   facilityId: string;
   day: string;
@@ -23,6 +29,7 @@ export type RegistrationEntry = {
 };
 
 export type RegistrationCommand = {
+  admin: boolean;
   accountId: string;
   type: InspectionType;
   entries: RegistrationEntry[];
@@ -40,6 +47,10 @@ export type InspectionReport = {
 
 export type InspectionFailure =
   | 'forbidden'
+  | 'invalid'
+  | 'schedule-forbidden'
+  | 'reported'
+  | 'unmanaged'
   | 'invalid-date'
   | 'duplicate'
   | 'account-not-found'
@@ -49,6 +60,8 @@ export type InspectionFailure =
   | 'inspection-not-found';
 
 export interface InspectionStore {
+  statistics(query: StatisticsQuery): Promise<StatisticsRow[]>;
+  officers(): Promise<{ id: string; fullName: string }[]>;
   findRegistrationBatch(): Promise<{ id: string; name: string } | null>;
   list(
     query: InspectionListQuery,
@@ -57,6 +70,12 @@ export interface InspectionStore {
     schedules: StoredInspectionSchedule[];
     totalItems: number;
   }>;
+  updateSchedule(
+    actor: Actor,
+    id: string,
+    change: ScheduleChange,
+  ): Promise<void>;
+  deleteSchedule(actor: Actor, id: string): Promise<void>;
   register(command: RegistrationCommand): Promise<void>;
   saveReport(report: InspectionReport, today: string): Promise<void>;
 }

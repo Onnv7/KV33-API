@@ -42,6 +42,24 @@ export const HttpCodeMessage = {
 };
 
 export const ErrorResponseData = {
+  INSPECTION_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: 720,
+    subErrorMessage: 'You cannot modify this inspection schedule.',
+  },
+  INSPECTION_REPORTED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 721,
+    subErrorMessage: 'The inspection already has a report or penalty.',
+  },
+  INSPECTION_UNMANAGED: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: 722,
+    subErrorMessage: 'You do not manage this facility.',
+  },
   INSPECTION_NOT_FOUND: {
     errorCode: ErrorCode.NOT_FOUND,
     errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],

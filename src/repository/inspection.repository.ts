@@ -4,7 +4,10 @@ import { Brackets, Repository, DataSource } from 'typeorm';
 import { InspectionEntity } from '../entity/inspection.entity';
 import { InspectionStatus } from '../common/constant/enum.constant';
 import { InspectionRescheduleEntity } from '../entity/inspection-reschedule.entity';
-import type { InspectionListQuery } from '../module/inspection/application/inspection-port';
+import type {
+  StatisticsQuery,
+  InspectionListQuery,
+} from '../module/inspection/application/inspection-port';
 
 @Injectable()
 export class InspectionRepository extends Repository<InspectionEntity> {
@@ -12,24 +15,10 @@ export class InspectionRepository extends Repository<InspectionEntity> {
     super(InspectionEntity, dataSource.createEntityManager());
   }
 
-  getInspectionScheduleList(
-    {
-      page,
-      pageSize,
-      accountId,
-      key,
-      from,
-      to,
-      statuses: statusList,
-      newestFirst,
-    }: InspectionListQuery,
-    today: string,
-  ) {
+  private scheduleQuery({ accountId, from, to }: Partial<StatisticsQuery>) {
     const qb = this.createQueryBuilder('inspection')
-      .leftJoinAndSelect('inspection.facility', 'facility')
       .leftJoinAndSelect('inspection.account', 'account')
       .leftJoinAndSelect('account.profile', 'profile')
-      .leftJoinAndSelect('inspection.penalty', 'penalty')
       .leftJoinAndSelect('inspection.inspectionRescheduleList', 'reschedule');
 
     const latestDateSubquery = qb
@@ -47,6 +36,53 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       });
     }
 
+    if (from) {
+      qb.andWhere(`DATE(${latestDateSubquery}) >= DATE(:from)`, { from });
+    }
+
+    if (to) {
+      qb.andWhere(`DATE(${latestDateSubquery}) <= DATE(:to)`, { to });
+    }
+
+    return { qb, latestDateSubquery };
+  }
+  getScheduleStatistics(query: StatisticsQuery) {
+    return this.scheduleQuery(query)
+      .qb.select([
+        'inspection.id',
+        'inspection.reportedAt',
+        'inspection.postponedAt',
+        'account.id',
+        'profile.firstName',
+        'profile.lastName',
+        'reschedule.id',
+        'reschedule.date',
+      ])
+      .getMany();
+  }
+
+  getInspectionScheduleList(
+    {
+      page,
+      pageSize,
+      accountId,
+      key,
+      from,
+      to,
+      statuses: statusList,
+      newestFirst,
+    }: InspectionListQuery,
+    today: string,
+  ) {
+    const { qb, latestDateSubquery } = this.scheduleQuery({
+      accountId,
+      from,
+      to,
+    });
+    qb.leftJoinAndSelect('inspection.facility', 'facility').leftJoinAndSelect(
+      'inspection.penalty',
+      'penalty',
+    );
     if (key?.trim()) {
       qb.andWhere(
         new Brackets((search) => {
@@ -59,17 +95,8 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       );
     }
 
-    if (from) {
-      qb.andWhere(`DATE(${latestDateSubquery}) >= DATE(:from)`, { from });
-    }
-
-    if (to) {
-      qb.andWhere(`DATE(${latestDateSubquery}) <= DATE(:to)`, { to });
-    }
-
-    const count =
-      '(SELECT COUNT(*) FROM inspection_reschedule r WHERE r.inspection_id = inspection.id)';
-    const pending = `inspection.reportedAt IS NULL AND ${count} < 2`;
+    const pending =
+      'inspection.reportedAt IS NULL AND inspection.postponedAt IS NULL';
 
     if (statusList?.length) {
       const statusConditions: string[] = [];
@@ -102,7 +129,7 @@ export class InspectionRepository extends Repository<InspectionEntity> {
 
       if (statusList.includes(InspectionStatus.RESCHEDULED)) {
         statusConditions.push(
-          `(inspection.reportedAt IS NULL AND ${count} >= 2)`,
+          `(inspection.reportedAt IS NULL AND inspection.postponedAt IS NOT NULL)`,
         );
       }
 

@@ -10,10 +10,14 @@ export function inspectionToday(now = new Date()) {
 }
 
 // MySQL stores the inspection schedule as a local datetime.
-export function inspectionDay(date: Date) {
+export function scheduleDay(date: Date) {
   return [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
+}
+
+export function inspectionDay(date: Date) {
+  return vietnamCalendar.format(date);
 }

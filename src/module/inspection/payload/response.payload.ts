@@ -31,6 +31,18 @@ export class InspectionRegistrationBatch {
 
 export class InspectionScheduleItem {
   @ApiProperty()
+  accountId: string;
+  @ApiProperty()
+  officerName: string;
+  @ApiProperty()
+  postponed: boolean;
+  @ApiProperty()
+  late: boolean;
+  @ApiProperty()
+  canEdit: boolean;
+  @ApiProperty()
+  canDelete: boolean;
+  @ApiProperty()
   id: string;
 
   @ApiProperty({ type: () => FacilityInspectionSchedule, required: true })

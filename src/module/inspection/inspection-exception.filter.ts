@@ -11,6 +11,10 @@ import {
 } from './application/inspection-port';
 
 const errorResponses: Record<InspectionFailure, ErrorData> = {
+  invalid: ErrorResponseData.DATA_SEND_INVALID,
+  'schedule-forbidden': ErrorResponseData.INSPECTION_FORBIDDEN,
+  reported: ErrorResponseData.INSPECTION_REPORTED,
+  unmanaged: ErrorResponseData.INSPECTION_UNMANAGED,
   forbidden: ErrorResponseData.FORBIDDEN,
   'invalid-date': ErrorResponseData.INVALID_INSPECTION_DATE,
   duplicate: ErrorResponseData.INSPECTION_ALREADY_SCHEDULED,

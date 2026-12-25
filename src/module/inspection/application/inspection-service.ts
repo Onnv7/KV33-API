@@ -1,11 +1,21 @@
-import type { InspectionType } from '../../../common/constant/enum.constant';
 import {
+  Role,
+  type InspectionType,
+} from '../../../common/constant/enum.constant';
+import {
+  scheduleStatistics,
+  type Actor,
+  type ScheduleChange,
+  editFailure,
+  deleteFailure,
+  isLateReport,
   getInspectionStatus,
   parseInspectionDay,
 } from '../domain/inspection-schedule';
 import {
   InspectionError,
   type InspectionListQuery,
+  type StatisticsQuery,
   type InspectionReport,
   type InspectionStore,
 } from './inspection-port';
@@ -20,20 +30,22 @@ export class InspectionService {
     return this.store.findRegistrationBatch();
   }
 
-  listByAccount(
-    currentAccountId: string,
-    accountId: string,
-    query: InspectionListQuery,
-  ) {
-    if (currentAccountId !== accountId) throw new InspectionError('forbidden');
-    return this.list({ ...query, accountId });
+  listByAccount(actor: Actor, accountId: string, query: InspectionListQuery) {
+    if (actor.id !== accountId) throw new InspectionError('forbidden');
+    return this.list(actor, { ...query, accountId });
   }
 
-  async list(query: InspectionListQuery) {
+  async list(actor: Actor, query: InspectionListQuery) {
     const today = this.today();
     const { schedules, totalItems } = await this.store.list(query, today);
     const facilityList = schedules.map((schedule) => ({
       id: schedule.id,
+      accountId: schedule.accountId,
+      officerName: schedule.officerName,
+      postponed: schedule.postponed,
+      late: isLateReport({ ...schedule, scheduledDay: schedule.inspectionDay }),
+      canEdit: !editFailure(schedule, actor, {}),
+      canDelete: !deleteFailure(schedule, actor),
       facility: schedule.facility,
       type: schedule.type,
       registrationNote: schedule.registrationNote,
@@ -48,8 +60,27 @@ export class InspectionService {
     };
   }
 
+  async statistics(actor: Actor, query: StatisticsQuery) {
+    const { from, to } = query;
+    if (!parseInspectionDay(from) || !parseInspectionDay(to) || from > to)
+      throw new InspectionError('invalid-date');
+    const all = [Role.ADMIN, Role.LEADER, Role.DEPUTY].some((role) =>
+      actor.roles.includes(role),
+    );
+    const rows = await this.store.statistics({
+      from,
+      to,
+      accountId: all ? query.accountId : actor.id,
+    });
+    return scheduleStatistics(rows, this.today());
+  }
+
+  officers() {
+    return this.store.officers();
+  }
+
   async register(
-    currentAccountId: string,
+    actor: Actor,
     command: {
       accountId?: string;
       type: InspectionType;
@@ -60,22 +91,36 @@ export class InspectionService {
       }[];
     },
   ) {
-    if (command.accountId != null && command.accountId !== currentAccountId) {
-      throw new InspectionError('forbidden');
-    }
-    const today = this.today();
+    const admin = actor.roles.includes(Role.ADMIN);
+    if (!admin && command.accountId != null && command.accountId !== actor.id)
+      throw new InspectionError('schedule-forbidden');
+    const accountId = admin ? command.accountId : actor.id;
+    if (!accountId?.trim()) throw new InspectionError('invalid');
     const entries = command.inspectionRegisterList.map(
       ({ facilityId, date, note }) => {
-        const day = parseInspectionDay(date);
-        if (!day || day < today) throw new InspectionError('invalid-date');
+        const day = parseInspectionDay(date.slice(0, 10));
+        if (!day) throw new InspectionError('invalid-date');
         return { facilityId, day, note: note?.trim() || undefined };
       },
     );
     await this.store.register({
-      accountId: currentAccountId,
+      admin,
+      accountId,
       type: command.type,
       entries,
     });
+  }
+
+  async updateSchedule(actor: Actor, id: string, change: ScheduleChange) {
+    if (Object.values(change).every((value) => value === undefined))
+      throw new InspectionError('invalid');
+    if (change.day !== undefined && !parseInspectionDay(change.day))
+      throw new InspectionError('invalid-date');
+    await this.store.updateSchedule(actor, id, change);
+  }
+
+  deleteSchedule(actor: Actor, id: string) {
+    return this.store.deleteSchedule(actor, id);
   }
 
   async createReport(currentAccountId: string, report: InspectionReport) {

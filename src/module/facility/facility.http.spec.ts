@@ -98,6 +98,7 @@ const detail = {
   facilityRecordStatus: 'NEW',
   editedBy: 'Test Officer',
   managementOfficer: 'Test Officer',
+  managementOfficerId: account.id,
   canDelete: true,
 };
 

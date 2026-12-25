@@ -1,4 +1,5 @@
 import {
+  Role,
   InspectionStatus,
   InspectionType,
 } from '../../../common/constant/enum.constant';
@@ -11,24 +12,92 @@ export type InspectionFacility = {
   ward: string;
 };
 
-export type StoredInspectionSchedule = {
+export type Actor = { id: string; roles: string[] };
+export type ScheduleState = {
+  accountId: string;
+  reported: boolean;
+  hasPenalty: boolean;
+};
+
+export type ScheduleChange = {
+  accountId?: string;
+  facilityId?: string;
+  day?: string;
+  type?: InspectionType;
+  note?: string;
+};
+
+export type ScheduleFailure = 'forbidden' | 'reported';
+export function editFailure(
+  s: ScheduleState,
+  actor: Actor,
+  change: ScheduleChange,
+): ScheduleFailure | null {
+  const admin = actor.roles.includes(Role.ADMIN);
+  const moving =
+    change.accountId !== undefined && change.accountId !== s.accountId;
+  if (
+    !admin &&
+    (!actor.roles.includes(Role.INSPECTION_OFFICER) ||
+      actor.id !== s.accountId ||
+      moving)
+  )
+    return 'forbidden';
+  if (s.reported && (!admin || moving || change.facilityId !== undefined))
+    return 'reported';
+  return null;
+}
+
+export function deleteFailure(
+  s: ScheduleState,
+  actor: Actor,
+): ScheduleFailure | null {
+  return (
+    editFailure(s, actor, {}) ??
+    (s.reported || s.hasPenalty ? 'reported' : null)
+  );
+}
+
+export type ScheduleTiming = {
+  reportedDay: string | null;
+  scheduledDay: string | null;
+  postponed: boolean;
+};
+
+export function isLateReport({
+  reportedDay,
+  scheduledDay,
+  postponed,
+}: ScheduleTiming) {
+  return (
+    !postponed &&
+    reportedDay !== null &&
+    scheduledDay !== null &&
+    reportedDay > scheduledDay
+  );
+}
+
+export type StoredInspectionSchedule = ScheduleState & {
+  officerName: string;
+  reportedDay: string | null;
+  postponed: boolean;
   id: string;
   facility: InspectionFacility;
   type?: InspectionType;
   registrationNote: string | null;
   inspectionDate?: Date;
   inspectionDay: string | null;
-  rescheduleCount: number;
-  reported: boolean;
 };
 
 export function parseInspectionDay(value: string): string | null {
-  const day = value.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  const date = new Date(`${day}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day
-    ? null
-    : day;
+  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  return month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= new Date(Date.UTC(year, month, 0)).getUTCDate()
+    ? value
+    : null;
 }
 
 // Late reports are allowed; reporting a visit that has not happened is not.
@@ -42,14 +111,66 @@ export function resolveInspectedOn(
 }
 
 export function getInspectionStatus(
-  schedule: StoredInspectionSchedule,
+  schedule: Pick<
+    StoredInspectionSchedule,
+    'reported' | 'postponed' | 'inspectionDay'
+  >,
   today: string,
 ): InspectionStatus | undefined {
   if (schedule.reported) return InspectionStatus.REPORTED;
-  if (schedule.rescheduleCount >= 2) return InspectionStatus.RESCHEDULED;
+  if (schedule.postponed) return InspectionStatus.RESCHEDULED;
   if (!schedule.inspectionDay) return undefined;
   if (schedule.inspectionDay === today) return InspectionStatus.DUE_TODAY;
   return schedule.inspectionDay > today
     ? InspectionStatus.UPCOMING
     : InspectionStatus.OVERDUE;
+}
+
+export type ScheduleCounts = {
+  registered: number;
+  reported: number;
+  overdue: number;
+  rescheduled: number;
+  late: number;
+};
+
+export type StatisticsRow = Pick<
+  StoredInspectionSchedule,
+  | 'accountId'
+  | 'officerName'
+  | 'reported'
+  | 'reportedDay'
+  | 'inspectionDay'
+  | 'postponed'
+>;
+function emptyCounts(): ScheduleCounts {
+  return { registered: 0, reported: 0, overdue: 0, rescheduled: 0, late: 0 };
+}
+
+export function scheduleStatistics(rows: StatisticsRow[], today: string) {
+  const total = emptyCounts();
+  const groups = new Map<
+    string,
+    ScheduleCounts & { accountId: string; officerName: string }
+  >();
+  for (const row of rows) {
+    const { accountId, officerName } = row;
+    const officer = groups.get(accountId) ?? {
+      accountId,
+      officerName,
+      ...emptyCounts(),
+    };
+    groups.set(accountId, officer);
+    const overdue =
+      getInspectionStatus(row, today) === InspectionStatus.OVERDUE;
+    const late = isLateReport({ ...row, scheduledDay: row.inspectionDay });
+    for (const counts of [total, officer]) {
+      counts.registered++;
+      if (row.reported) counts.reported++;
+      if (row.postponed) counts.rescheduled++;
+      if (overdue) counts.overdue++;
+      if (late) counts.late++;
+    }
+  }
+  return { total, officers: [...groups.values()] };
 }

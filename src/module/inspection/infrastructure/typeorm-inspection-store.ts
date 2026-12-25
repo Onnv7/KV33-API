@@ -1,24 +1,33 @@
 import { Injectable } from '@nestjs/common';
 import { In, IsNull, MoreThan, Not, type EntityManager } from 'typeorm';
 import {
+  Role,
   AccountStatus,
   BatchStatus,
 } from '../../../common/constant/enum.constant';
 import { AccountEntity } from '../../../entity/account.entity';
 import { BatchEntity } from '../../../entity/batch.entity';
 import { FacilityEntity } from '../../../entity/facility.entity';
+import { InspectionRescheduleEntity } from '../../../entity/inspection-reschedule.entity';
 import { InspectionEntity } from '../../../entity/inspection.entity';
 import { BatchRepository } from '../../../repository/batch.repository';
 import { InspectionRepository } from '../../../repository/inspection.repository';
-import { resolveInspectedOn } from '../domain/inspection-schedule';
+import {
+  type Actor,
+  type ScheduleChange,
+  editFailure,
+  deleteFailure,
+  resolveInspectedOn,
+} from '../domain/inspection-schedule';
 import {
   InspectionError,
   type InspectionListQuery,
+  type StatisticsQuery,
   type InspectionReport,
   type InspectionStore,
   type RegistrationCommand,
 } from '../application/inspection-port';
-import { inspectionDay } from './inspection-clock';
+import { inspectionDay, scheduleDay } from './inspection-clock';
 
 @Injectable()
 export class TypeOrmInspectionStore implements InspectionStore {
@@ -32,67 +41,133 @@ export class TypeOrmInspectionStore implements InspectionStore {
     return batch ? { id: batch.id, name: batch.name } : null;
   }
 
+  async statistics(query: StatisticsQuery) {
+    const inspections = await this.inspections.getScheduleStatistics(query);
+    return inspections.map((inspection) =>
+      statisticsRow(inspection, latestDate(inspection)),
+    );
+  }
+
+  async officers() {
+    const accounts = await this.inspections.manager.find(AccountEntity, {
+      where: {
+        status: AccountStatus.ACTIVE,
+        roles: { name: Role.INSPECTION_OFFICER },
+      },
+      relations: { profile: true },
+      select: { id: true, profile: { firstName: true, lastName: true } },
+      order: { profile: { lastName: 'ASC', firstName: 'ASC' } },
+    });
+    return accounts.map((account) => ({
+      id: account.id,
+      fullName: officerName(account),
+    }));
+  }
+
   async list(query: InspectionListQuery, today: string) {
     const [inspections, totalItems] =
       await this.inspections.getInspectionScheduleList(query, today);
     const schedules = inspections.map((inspection) => {
       const { id, name, streetName, neighborhood, ward } = inspection.facility;
-      const dates = inspection.inspectionRescheduleList.map(
-        (entry) => entry.date,
-      );
-      const latest = dates.reduce<Date | undefined>(
-        (latest, date) => (!latest || date > latest ? date : latest),
-        undefined,
-      );
+      const latest = latestDate(inspection);
       return {
         id: inspection.id,
         facility: { id, name, streetName, neighborhood, ward },
         type: inspection.type,
         registrationNote: inspection.registrationNote ?? null,
         inspectionDate: latest,
-        inspectionDay: latest ? inspectionDay(latest) : null,
-        rescheduleCount: dates.length,
-        reported: Boolean(inspection.reportedAt),
+        ...statisticsRow(inspection, latest),
+        hasPenalty: Boolean(inspection.penalty),
       };
     });
     return { schedules, totalItems };
   }
 
-  async register({ accountId, type, entries }: RegistrationCommand) {
-    await this.inspections.manager.transaction(async (manager) => {
-      // Serialize registrations for the same account.
-      const account = await this.lockActiveAccount(manager, accountId);
-      const batch = await manager.findOne(BatchEntity, {
-        where: { status: BatchStatus.OPEN },
-        lock: { mode: 'pessimistic_read' },
-      });
-      if (!batch) throw new InspectionError('batch-closed');
-
-      const facilityIds = [
-        ...new Set(entries.map(({ facilityId }) => facilityId)),
-      ];
-      const facilities = await manager.find(FacilityEntity, {
-        where: {
-          id: In(facilityIds),
-          isDeleted: false,
-          managementHistoryList: { batch: { id: batch.id } },
+  private async checkFacilities(
+    manager: EntityManager,
+    facilityIds: string[],
+    accountId: string,
+    admin: boolean,
+  ) {
+    const batch = await manager.findOne(BatchEntity, {
+      where: { status: BatchStatus.OPEN },
+      lock: { mode: 'pessimistic_read' },
+    });
+    if (!batch) throw new InspectionError('batch-closed');
+    const facilities = await manager.find(FacilityEntity, {
+      where: {
+        id: In(facilityIds),
+        isDeleted: false,
+        managementHistoryList: { batch: { id: batch.id } },
+      },
+      relations: { managementHistoryList: { batch: true, account: true } },
+      select: {
+        id: true,
+        managementHistoryList: {
+          id: true,
+          batch: { id: true },
+          account: { id: true },
         },
-      });
-      const eligibleIds = new Set(facilities.map(({ id }) => id));
-      if (facilityIds.some((id) => !eligibleIds.has(id))) {
-        throw new InspectionError('facility-unavailable');
-      }
+      },
+    });
+    const eligible = new Map(facilities.map((f) => [f.id, f]));
+    for (const id of facilityIds) {
+      const facility = eligible.get(id);
+      if (!facility) throw new InspectionError('facility-unavailable');
+      if (
+        !admin &&
+        !facility.managementHistoryList.some(
+          (h) => h.batch.id === batch.id && h.account?.id === accountId,
+        )
+      )
+        throw new InspectionError('unmanaged');
+    }
+  }
 
+  private async checkOfficer(manager: EntityManager, account: AccountEntity) {
+    if (
+      account.status !== AccountStatus.ACTIVE ||
+      !(await manager.exists(AccountEntity, {
+        where: { id: account.id, roles: { name: Role.INSPECTION_OFFICER } },
+      }))
+    )
+      throw new InspectionError('invalid');
+  }
+
+  private async checkDuplicate(
+    manager: EntityManager,
+    accountId: string,
+    facilityId: string,
+    day: string,
+    exclude?: string,
+  ) {
+    const query = manager
+      .getRepository(InspectionEntity)
+      .createQueryBuilder('inspection')
+      .innerJoin('inspection.inspectionRescheduleList', 'schedule')
+      .where('inspection.account = :accountId', { accountId })
+      .andWhere('inspection.facility = :facilityId', { facilityId })
+      .andWhere(
+        'schedule.date = (SELECT MAX(d.date) FROM inspection_reschedule d WHERE d.inspection_id = inspection.id)',
+      )
+      .andWhere('DATE(schedule.date) = :day', { day });
+    if (exclude) query.andWhere('inspection.id <> :exclude', { exclude });
+    if (await query.getExists()) throw new InspectionError('duplicate');
+  }
+
+  async register({ admin, accountId, type, entries }: RegistrationCommand) {
+    await this.inspections.manager.transaction(async (manager) => {
+      const account = await this.lockAccount(manager, accountId);
+      await this.checkOfficer(manager, account);
+      await this.checkFacilities(
+        manager,
+        [...new Set(entries.map((e) => e.facilityId))],
+        accountId,
+        admin,
+      );
       const repository = manager.getRepository(InspectionEntity);
       for (const { facilityId, day, note } of entries) {
-        const duplicate = await repository
-          .createQueryBuilder('inspection')
-          .innerJoin('inspection.inspectionRescheduleList', 'schedule')
-          .where('inspection.account = :accountId', { accountId })
-          .andWhere('inspection.facility = :facilityId', { facilityId })
-          .andWhere('DATE(schedule.date) = :day', { day })
-          .getExists();
-        if (duplicate) throw new InspectionError('duplicate');
+        await this.checkDuplicate(manager, accountId, facilityId, day);
         await repository.save(
           repository.create({
             account,
@@ -103,6 +178,113 @@ export class TypeOrmInspectionStore implements InspectionStore {
           }),
         );
       }
+    });
+  }
+
+  updateSchedule(actor: Actor, id: string, change: ScheduleChange) {
+    return this.mutateSchedule(actor, id, change);
+  }
+
+  deleteSchedule(actor: Actor, id: string) {
+    return this.mutateSchedule(actor, id, null);
+  }
+
+  private async mutateSchedule(
+    actor: Actor,
+    id: string,
+    change: ScheduleChange | null,
+  ) {
+    // Discover the owner outside the transaction so MySQL's first consistent
+    // read inside it sees reports committed while waiting for the lock.
+    const initial = await this.inspections.findOne({
+      where: { id },
+      relations: { account: true },
+      select: { id: true, account: { id: true } },
+    });
+    if (!initial) throw new InspectionError('inspection-not-found');
+    const owner = initial.account.id;
+    const target = change?.accountId ?? owner;
+    if (
+      !actor.roles.includes(Role.ADMIN) &&
+      (owner !== actor.id || target !== owner)
+    )
+      throw new InspectionError('schedule-forbidden');
+    await this.inspections.manager.transaction(async (manager) => {
+      const accounts = new Map<string, AccountEntity>();
+      for (const key of [...new Set([owner, target])].sort()) {
+        accounts.set(key, await this.lockAccount(manager, key));
+      }
+      const inspection = await manager.findOne(InspectionEntity, {
+        where: { id },
+        relations: {
+          account: true,
+          facility: true,
+          penalty: true,
+          inspectionRescheduleList: true,
+        },
+      });
+      if (!inspection) throw new InspectionError('inspection-not-found');
+      if (inspection.account.id !== owner)
+        throw new InspectionError('schedule-forbidden');
+      const state = {
+        accountId: owner,
+        reported: Boolean(inspection.reportedAt),
+        hasPenalty: Boolean(inspection.penalty),
+      };
+      const facilityId = change?.facilityId ?? inspection.facility.id;
+      const moved = facilityId !== inspection.facility.id;
+      const failure = change
+        ? editFailure(state, actor, {
+            ...change,
+            facilityId: moved ? facilityId : undefined,
+          })
+        : deleteFailure(state, actor);
+      if (failure)
+        throw new InspectionError(
+          failure === 'forbidden' ? 'schedule-forbidden' : failure,
+        );
+      if (!change) {
+        await manager.delete(InspectionRescheduleEntity, {
+          inspection: { id },
+        });
+        await manager.delete(InspectionEntity, id);
+        return;
+      }
+      const account = accounts.get(target);
+      if (!account) throw new InspectionError('invalid');
+      if (moved || target !== owner) {
+        await this.checkOfficer(manager, account);
+        await this.checkFacilities(
+          manager,
+          [facilityId],
+          target,
+          actor.roles.includes(Role.ADMIN),
+        );
+      }
+      const latest = inspection.inspectionRescheduleList.sort(
+        (a, b) => b.date.getTime() - a.date.getTime(),
+      )[0];
+      if (!latest) throw new InspectionError('invalid-date');
+      const previous = scheduleDay(latest.date);
+      const day = change.day ?? previous;
+      if (day !== previous || moved || target !== owner) {
+        await this.checkDuplicate(manager, target, facilityId, day, id);
+      }
+      if (day !== previous) {
+        await manager.update(InspectionRescheduleEntity, latest.id, {
+          date: new Date(day + 'T00:00:00'),
+        });
+      }
+      const fields = {
+        ...(target !== owner && { account: { id: target } }),
+        ...(moved && { facility: { id: facilityId } }),
+        ...(change.type !== undefined && { type: change.type }),
+        ...(change.note !== undefined && {
+          registrationNote: change.note.trim(),
+        }),
+      };
+      if (Object.keys(fields).length)
+        await manager.update(InspectionEntity, id, fields);
     });
   }
 
@@ -127,7 +309,7 @@ export class TypeOrmInspectionStore implements InspectionStore {
       if (!inspection) throw new InspectionError('inspection-not-found');
 
       const scheduled = inspection.inspectionRescheduleList
-        .map(({ date }) => inspectionDay(date))
+        .map(({ date }) => scheduleDay(date))
         .sort()
         .at(-1);
       const inspectedOn = resolveInspectedOn(
@@ -167,15 +349,46 @@ export class TypeOrmInspectionStore implements InspectionStore {
     });
   }
 
-  private async lockActiveAccount(manager: EntityManager, accountId: string) {
+  private async lockAccount(manager: EntityManager, accountId: string) {
     const account = await manager.findOne(AccountEntity, {
       where: { id: accountId },
       lock: { mode: 'pessimistic_write' },
     });
     if (!account) throw new InspectionError('account-not-found');
+    return account;
+  }
+
+  private async lockActiveAccount(manager: EntityManager, accountId: string) {
+    const account = await this.lockAccount(manager, accountId);
     if (account.status !== AccountStatus.ACTIVE) {
       throw new InspectionError('account-inactive');
     }
     return account;
   }
+}
+
+function officerName({ profile }: AccountEntity) {
+  return profile ? [profile.firstName, profile.lastName].join(' ').trim() : '';
+}
+
+function latestDate(inspection: InspectionEntity) {
+  const dates = inspection.inspectionRescheduleList.map((entry) => entry.date);
+  const latest = dates.reduce<Date | undefined>(
+    (latest, date) => (!latest || date > latest ? date : latest),
+    undefined,
+  );
+  return latest;
+}
+
+function statisticsRow(inspection: InspectionEntity, latest: Date | undefined) {
+  return {
+    inspectionDay: latest ? scheduleDay(latest) : null,
+    accountId: inspection.account.id,
+    officerName: officerName(inspection.account),
+    postponed: Boolean(inspection.postponedAt),
+    reportedDay: inspection.reportedAt
+      ? inspectionDay(inspection.reportedAt)
+      : null,
+    reported: Boolean(inspection.reportedAt),
+  };
 }

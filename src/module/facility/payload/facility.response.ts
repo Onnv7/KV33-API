@@ -86,6 +86,9 @@ export class GetFacilityResponse {
   @ApiProperty()
   managementOfficer: string;
 
+  @ApiProperty({ type: String, nullable: true })
+  managementOfficerId: string | null;
+
   @ApiProperty()
   canDelete: boolean;
 
@@ -128,6 +131,7 @@ export class GetFacilityResponse {
         managementHistory.account.profile.firstName +
         ' ' +
         managementHistory.account.profile.lastName,
+      managementOfficerId: managementHistory.account?.id ?? null,
       canDelete: !!entity.canDelete,
     };
   }
