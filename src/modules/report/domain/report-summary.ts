@@ -1,15 +1,10 @@
-import {
-  CoordinatingAgency,
-  FacilityStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, InspectionType } from '../../../shared/domain/enums';
 
 type Officer = { officerId: string; officerName: string };
 export type ReportGroup = Officer & {
   type: InspectionType | null;
   group: 1 | 2 | null;
   facilityStatus: FacilityStatus | null;
-  coordinatingAgency: CoordinatingAgency | null;
   visits: number;
   late: number;
   guidelines: number;
@@ -17,6 +12,7 @@ export type ReportGroup = Officer & {
   insuranceBought: number;
   insuranceMissing: number;
 };
+export type AgencyVisits = { id: string; name: string; visits: number };
 export type ScheduleGroup = Officer & { postponed: number; pending: number };
 
 function zeroCounts<K extends string>(keys: K[]) {
@@ -38,6 +34,7 @@ function officerCounts(officerId: string, officerName: string) {
 export function summarizeReports(
   reports: ReportGroup[],
   schedules: ScheduleGroup[],
+  byAgency: AgencyVisits[],
 ) {
   const totals = {
     visits: 0,
@@ -53,7 +50,7 @@ export function summarizeReports(
     postponed: 0,
     pending: 0,
     byFacilityStatus: zeroCounts(Object.values(FacilityStatus)),
-    byAgency: zeroCounts(Object.values(CoordinatingAgency)),
+    byAgency,
   };
   const officers = new Map<string, ReturnType<typeof officerCounts>>();
   function findOfficer({ officerId, officerName }: Officer) {
@@ -66,15 +63,7 @@ export function summarizeReports(
 
   for (const row of reports) {
     const officer = findOfficer(row);
-    const {
-      visits,
-      late,
-      guidelines,
-      type,
-      group,
-      facilityStatus,
-      coordinatingAgency,
-    } = row;
+    const { visits, late, guidelines, type, group, facilityStatus } = row;
     officer.visits += visits;
     officer.late += late;
     officer.guidelines += guidelines;
@@ -90,8 +79,6 @@ export function summarizeReports(
     if (group === 2) totals.group2 += visits;
     if (facilityStatus !== null)
       totals.byFacilityStatus[facilityStatus] += visits;
-    if (coordinatingAgency !== null)
-      totals.byAgency[coordinatingAgency] += visits;
   }
 
   for (const row of schedules) {

@@ -2,6 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   Allow,
+  ArrayMaxSize,
+  IsArray,
+  IsUUID,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -11,10 +14,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import {
-  CoordinatingAgency,
-  FacilityStatus,
-} from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 
 class OfficerFilterRequest {
   @ApiPropertyOptional()
@@ -88,10 +88,11 @@ export class SaveReportRequest {
   @IsBoolean()
   hasInsurance: boolean;
 
-  @ApiPropertyOptional({ enum: CoordinatingAgency, nullable: true })
-  @IsOptional()
-  @IsEnum(CoordinatingAgency)
-  coordinatingAgency?: CoordinatingAgency | null;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsUUID(undefined, { each: true })
+  coordinatingAgencyIds: string[];
 
   @ApiProperty({ minimum: 0 })
   @IsInt()
@@ -104,6 +105,12 @@ export class SaveReportRequest {
   @IsString()
   @MaxLength(1000)
   note?: string | null;
+}
+
+export class SaveAgencyRequest {
+  @ApiProperty({ maxLength: 150 })
+  @IsString()
+  name: string;
 }
 
 export class SetWindowRequest {

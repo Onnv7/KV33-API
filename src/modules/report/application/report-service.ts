@@ -86,6 +86,13 @@ function reportState(
   };
 }
 
+function agencyName(actor: Actor, value: string) {
+  if (actor.role !== Role.ADMIN) throw new ReportError('forbidden');
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (name === '' || name.length > 150) throw new ReportError('invalid');
+  return name;
+}
+
 export class ReportService {
   constructor(
     private readonly store: ReportStore,
@@ -127,11 +134,11 @@ export class ReportService {
     if (query.from === undefined || query.to === undefined)
       throw new ReportError('invalid');
     validateRange(query.from, query.to);
-    const { reports, schedules } = await this.store.groups(
+    const { reports, schedules, agencies } = await this.store.groups(
       scope(actor, query),
       this.vietnamDay(this.now()),
     );
-    return summarizeReports(reports, schedules);
+    return summarizeReports(reports, schedules, agencies);
   }
 
   async save(actor: Actor, inspectionId: string, fields: ReportFields) {
@@ -152,6 +159,23 @@ export class ReportService {
   async remove(actor: Actor, inspectionId: string, withPenalty: boolean) {
     const clock = await this.clock();
     await this.store.remove(actor, inspectionId, withPenalty, clock);
+  }
+
+  agencies() {
+    return this.store.findAgencies();
+  }
+
+  async addAgency(actor: Actor, name: string) {
+    await this.store.addAgency(agencyName(actor, name));
+  }
+
+  async renameAgency(actor: Actor, id: string, name: string) {
+    await this.store.renameAgency(id, agencyName(actor, name));
+  }
+
+  async retireAgency(actor: Actor, id: string) {
+    if (actor.role !== Role.ADMIN) throw new ReportError('forbidden');
+    await this.store.retireAgency(id);
   }
 
   async window() {

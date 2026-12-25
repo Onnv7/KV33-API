@@ -21,6 +21,12 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  AGENCY_DUPLICATED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 735,
+    subErrorMessage: 'The coordinating agency already exists.',
+  },
   REPORT_FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,
     errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],

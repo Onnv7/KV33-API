@@ -12,7 +12,12 @@ import type {
   StoredSchedule,
   SummaryQuery,
 } from '../application/report-port';
-import type { ReportGroup, ScheduleGroup } from '../domain/report-summary';
+import { findActiveAgencies, findReportAgencies } from './agency-queries';
+import type {
+  AgencyVisits,
+  ReportGroup,
+  ScheduleGroup,
+} from '../domain/report-summary';
 
 const officerName =
   "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), officer.username)";
@@ -25,9 +30,10 @@ const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
 type Query = SelectQueryBuilder<InspectionEntity>;
 type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed'> &
-  Omit<StoredSchedule['facility'], 'id' | 'group'> & {
+  Omit<StoredSchedule['facility'], 'id' | 'group' | 'inAppendix7'> & {
     facilityId: string;
     facilityGroup: number | string | null;
+    inAppendix7: number | string | null;
     postponed: number;
   };
 type RawReport = RawSchedule &
@@ -39,6 +45,7 @@ type RawReport = RawSchedule &
     | 'insuranceRequired'
     | 'hasInsurance'
     | 'hasPenalty'
+    | 'coordinatingAgencies'
   > & {
     reportedAt: Date;
     insuranceRequired: number | null;
@@ -71,6 +78,7 @@ function scheduleOf(row: RawSchedule): StoredSchedule {
       pc07RecordCode: row.pc07RecordCode,
       ownerType: row.ownerType,
       group: facilityGroup(row.facilityGroup),
+      inAppendix7: Number(row.inAppendix7) === 1,
     },
   };
 }
@@ -87,7 +95,7 @@ function reportOf(row: RawReport): StoredReport {
     facilityStatus: row.facilityStatus,
     insuranceRequired: nullableBoolean(row.insuranceRequired),
     hasInsurance: nullableBoolean(row.hasInsurance),
-    coordinatingAgency: row.coordinatingAgency,
+    coordinatingAgencies: [],
     guidelineCount: row.guidelineCount,
     note: row.note,
     hasPenalty: Boolean(row.hasPenalty),
@@ -143,15 +151,14 @@ function withFacilityGroup(query: Query) {
         .innerJoin(AppendixEntity, 'appendix', 'appendix.id = fa.appendix_id')
         .select('fa.facility_id', 'facilityId')
         .addSelect(
-          'MIN(CASE WHEN appendix.name = :groupOne THEN 1 ELSE 2 END)',
+          'MIN(CASE appendix.name WHEN :groupOne THEN 1 WHEN :groupTwo THEN 2 END)',
           'facilityGroup',
         )
-        .where('appendix.name IN (:...inspectionGroups)', {
+        .addSelect('MAX(appendix.name = :appendixSeven)', 'inAppendix7')
+        .setParameters({
           groupOne: FacilityAppendix.APPENDIX_2_GROUP_1,
-          inspectionGroups: [
-            FacilityAppendix.APPENDIX_2_GROUP_1,
-            FacilityAppendix.APPENDIX_2_GROUP_2,
-          ],
+          groupTwo: FacilityAppendix.APPENDIX_2_GROUP_2,
+          appendixSeven: FacilityAppendix.APPENDIX_7,
         })
         .groupBy('fa.facility_id'),
     'appendixGroup',
@@ -195,7 +202,8 @@ function selectSchedule(query: Query) {
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
     .addSelect('facility.ownerType', 'ownerType')
-    .addSelect('appendixGroup.facilityGroup', 'facilityGroup');
+    .addSelect('appendixGroup.facilityGroup', 'facilityGroup')
+    .addSelect('appendixGroup.inAppendix7', 'inAppendix7');
 }
 
 async function selectPage<Raw, Row>(
@@ -222,7 +230,10 @@ export function queryPending(
   return selectPage(query, filters, scheduleOf);
 }
 
-export function queryReports(manager: EntityManager, filters: ReportListQuery) {
+export async function queryReports(
+  manager: EntityManager,
+  filters: ReportListQuery,
+) {
   const query = selectSchedule(reported(base(manager, filters), filters))
     .leftJoin('i.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
@@ -231,7 +242,6 @@ export function queryReports(manager: EntityManager, filters: ReportListQuery) {
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('i.insuranceRequired', 'insuranceRequired')
     .addSelect('i.hasInsurance', 'hasInsurance')
-    .addSelect('i.coordinatingAgency', 'coordinatingAgency')
     .addSelect('i.guidelineCount', 'guidelineCount')
     .addSelect('i.note', 'note')
     .addSelect('i.penalty_id IS NOT NULL', 'hasPenalty')
@@ -241,7 +251,18 @@ export function queryReports(manager: EntityManager, filters: ReportListQuery) {
     .orderBy(visitDay, 'DESC')
     .addOrderBy('i.id', 'DESC');
   if (filters.onlyLate) withReportedDay(query).andWhere(late);
-  return selectPage(query, filters, reportOf);
+  const page = await selectPage(query, filters, reportOf);
+  const agencies = await findReportAgencies(
+    manager,
+    page.items.map(({ id }) => id),
+  );
+  return {
+    ...page,
+    items: page.items.map((report) => ({
+      ...report,
+      coordinatingAgencies: agencies.get(report.id) ?? [],
+    })),
+  };
 }
 
 async function reportGroups(
@@ -254,7 +275,6 @@ async function reportGroups(
     .addSelect('i.type', 'type')
     .addSelect('appendixGroup.facilityGroup', 'group')
     .addSelect('i.facilityStatus', 'facilityStatus')
-    .addSelect('i.coordinatingAgency', 'coordinatingAgency')
     .addSelect('COUNT(*)', 'visits')
     .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
     .addSelect('COALESCE(SUM(i.guidelineCount), 0)', 'guidelines')
@@ -275,7 +295,6 @@ async function reportGroups(
     .addGroupBy('i.type')
     .addGroupBy('appendixGroup.facilityGroup')
     .addGroupBy('i.facilityStatus')
-    .addGroupBy('i.coordinatingAgency')
     .getRawMany<ReportGroup>();
   return rows.map((row) => ({
     ...row,
@@ -287,6 +306,31 @@ async function reportGroups(
     insuranceBought: Number(row.insuranceBought),
     insuranceMissing: Number(row.insuranceMissing),
   }));
+}
+
+async function agencyVisits(
+  manager: EntityManager,
+  filters: SummaryQuery,
+): Promise<AgencyVisits[]> {
+  const [active, used] = await Promise.all([
+    findActiveAgencies(manager),
+    reported(base(manager, filters), filters)
+      .innerJoin('i.coordinatingAgencies', 'agency')
+      .select('agency.id', 'id')
+      .addSelect('agency.name', 'name')
+      .addSelect('COUNT(*)', 'visits')
+      .groupBy('agency.id')
+      .addGroupBy('agency.name')
+      .getRawMany<AgencyVisits>(),
+  ]);
+  const visits = new Map<string, AgencyVisits>(
+    active.map(({ id, name }) => [id, { id, name, visits: 0 }]),
+  );
+  for (const row of used)
+    visits.set(row.id, { ...row, visits: Number(row.visits) });
+  return [...visits.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, 'vi'),
+  );
 }
 
 async function scheduleGroups(
@@ -313,9 +357,10 @@ export async function queryReportGroups(
   filters: SummaryQuery,
   today: string,
 ) {
-  const [reports, schedules] = await Promise.all([
+  const [reports, schedules, agencies] = await Promise.all([
     reportGroups(manager, filters),
     scheduleGroups(manager, filters, today),
+    agencyVisits(manager, filters),
   ]);
-  return { reports, schedules };
+  return { reports, schedules, agencies };
 }

@@ -1,10 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  CoordinatingAgency,
   FacilityStatus,
   InspectionType,
   OwnerType,
 } from '../../../shared/domain/enums';
+
+export class AgencyResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+}
+
+class AgencyVisitsResponse extends AgencyResponse {
+  @ApiProperty() visits: number;
+}
 
 class ReportFacilityResponse {
   @ApiProperty() id: string;
@@ -14,6 +22,7 @@ class ReportFacilityResponse {
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
   @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
   @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
+  @ApiProperty() inAppendix7: boolean;
 }
 
 class PendingReportResponse {
@@ -45,8 +54,8 @@ class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
     boolean | null;
   @ApiProperty({ type: Boolean, nullable: true }) hasInsurance: boolean | null;
-  @ApiProperty({ enum: CoordinatingAgency, nullable: true })
-  coordinatingAgency: CoordinatingAgency | null;
+  @ApiProperty({ type: [AgencyResponse] })
+  coordinatingAgencies: AgencyResponse[];
   @ApiProperty({ type: Number, nullable: true }) guidelineCount: number | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
   @ApiProperty() hasPenalty: boolean;
@@ -108,13 +117,8 @@ export class ReportSummaryResponse {
   })
   byFacilityStatus: Record<FacilityStatus, number>;
 
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: false,
-    properties: countProperties(Object.values(CoordinatingAgency)),
-    required: Object.values(CoordinatingAgency),
-  })
-  byAgency: Record<CoordinatingAgency, number>;
+  @ApiProperty({ type: [AgencyVisitsResponse] })
+  byAgency: AgencyVisitsResponse[];
 
   @ApiProperty() postponed: number;
   @ApiProperty() pending: number;

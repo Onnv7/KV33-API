@@ -1,8 +1,4 @@
-import {
-  CoordinatingAgency,
-  FacilityStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, InspectionType } from '../../../shared/domain/enums';
 import { summarizeReports, type ReportGroup } from './report-summary';
 
 const report: ReportGroup = {
@@ -11,7 +7,6 @@ const report: ReportGroup = {
   type: InspectionType.PERIODIC,
   group: 1,
   facilityStatus: FacilityStatus.ACTIVE,
-  coordinatingAgency: CoordinatingAgency.CONSTRUCTION,
   visits: 2,
   late: 1,
   guidelines: 3,
@@ -26,7 +21,7 @@ function countDefaults(keys: string[]) {
 
 describe('summarizeReports', () => {
   it('returns zero for every enum key and count when there are no rows', () => {
-    expect(summarizeReports([], [])).toEqual({
+    expect(summarizeReports([], [], [])).toEqual({
       visits: 0,
       periodic: 0,
       unscheduled: 0,
@@ -41,11 +36,12 @@ describe('summarizeReports', () => {
       pending: 0,
       officers: [],
       byFacilityStatus: countDefaults(Object.values(FacilityStatus)),
-      byAgency: countDefaults(Object.values(CoordinatingAgency)),
+      byAgency: [],
     });
   });
 
   it('merges all groups per officer and counts legacy rows without assigning missing categories', () => {
+    const byAgency = [{ id: 'agency-1', name: 'Agency One', visits: 3 }];
     const totals = summarizeReports(
       [
         report,
@@ -54,7 +50,6 @@ describe('summarizeReports', () => {
           type: InspectionType.UNSCHEDULED,
           group: 2,
           facilityStatus: FacilityStatus.INACTIVE,
-          coordinatingAgency: CoordinatingAgency.AGRICULTURE,
           visits: 1,
           late: 0,
           guidelines: 2,
@@ -68,7 +63,6 @@ describe('summarizeReports', () => {
           type: null,
           group: null,
           facilityStatus: null,
-          coordinatingAgency: null,
           visits: 1,
           late: 1,
           guidelines: 0,
@@ -81,6 +75,7 @@ describe('summarizeReports', () => {
         { officerId: '3', officerName: 'C', postponed: 2, pending: 1 },
         { officerId: '1', officerName: 'A', postponed: 1, pending: 3 },
       ],
+      byAgency,
     );
     expect(totals).toEqual({
       visits: 4,
@@ -100,11 +95,7 @@ describe('summarizeReports', () => {
         [FacilityStatus.ACTIVE]: 2,
         [FacilityStatus.INACTIVE]: 1,
       },
-      byAgency: {
-        ...countDefaults(Object.values(CoordinatingAgency)),
-        [CoordinatingAgency.CONSTRUCTION]: 2,
-        [CoordinatingAgency.AGRICULTURE]: 1,
-      },
+      byAgency,
       officers: [
         {
           officerId: '1',

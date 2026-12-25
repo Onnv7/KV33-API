@@ -47,6 +47,7 @@ const schedule: StoredSchedule = {
     pc07RecordCode: null,
     ownerType: OwnerType.ORGANIZATION,
     group: 1,
+    inAppendix7: true,
   },
   type: InspectionType.PERIODIC,
   scheduledOn: '2026-12-24',
@@ -59,7 +60,7 @@ const report: StoredReport = {
   facilityStatus: null,
   insuranceRequired: null,
   hasInsurance: null,
-  coordinatingAgency: null,
+  coordinatingAgencies: [],
   guidelineCount: null,
   note: null,
   hasPenalty: true,
@@ -71,6 +72,7 @@ const reportBody = {
   insuranceRequired: false,
   hasInsurance: true,
   guidelineCount: 2,
+  coordinatingAgencyIds: [],
 };
 
 describe('Report HTTP contract', () => {
@@ -90,6 +92,22 @@ describe('Report HTTP contract', () => {
     groups: jest.fn<
       ReturnType<ReportStore['groups']>,
       Parameters<ReportStore['groups']>
+    >(),
+    findAgencies: jest.fn<
+      ReturnType<ReportStore['findAgencies']>,
+      Parameters<ReportStore['findAgencies']>
+    >(),
+    addAgency: jest.fn<
+      ReturnType<ReportStore['addAgency']>,
+      Parameters<ReportStore['addAgency']>
+    >(),
+    renameAgency: jest.fn<
+      ReturnType<ReportStore['renameAgency']>,
+      Parameters<ReportStore['renameAgency']>
+    >(),
+    retireAgency: jest.fn<
+      ReturnType<ReportStore['retireAgency']>,
+      Parameters<ReportStore['retireAgency']>
     >(),
     findWindow: jest.fn<
       ReturnType<ReportStore['findWindow']>,
@@ -163,7 +181,11 @@ describe('Report HTTP contract', () => {
     });
     store.pending.mockResolvedValue({ items: [schedule], totalItems: 1 });
     store.list.mockResolvedValue({ items: [report], totalItems: 1 });
-    store.groups.mockResolvedValue({ reports: [], schedules: [] });
+    store.groups.mockResolvedValue({
+      reports: [],
+      schedules: [],
+      agencies: [],
+    });
   });
 
   afterAll(async () => {
@@ -183,6 +205,24 @@ describe('Report HTTP contract', () => {
     { method: 'get', url: `${path}/pending`, allowed: readers },
     { method: 'get', url: `${path}/summary`, allowed: readers, query: range },
     { method: 'get', url: `${path}/window`, allowed: readers },
+    { method: 'get', url: `${path}/agencies`, allowed: readers },
+    {
+      method: 'post',
+      url: `${path}/agencies`,
+      allowed: [Role.ADMIN],
+      body: { name: 'Agency' },
+    },
+    {
+      method: 'put',
+      url: `${path}/agencies/00000000-0000-4000-8000-000000000001`,
+      allowed: [Role.ADMIN],
+      body: { name: 'Agency' },
+    },
+    {
+      method: 'delete',
+      url: `${path}/agencies/00000000-0000-4000-8000-000000000001`,
+      allowed: [Role.ADMIN],
+    },
     {
       method: 'put',
       url: `${path}/window`,
@@ -333,6 +373,72 @@ describe('Report HTTP contract', () => {
     );
   });
 
+  it('trims and collapses agency name spaces before storing', async () => {
+    await api()
+      .post(`${path}/agencies`)
+      .send({ name: '  North   Shore   Agency  ' })
+      .expect(201);
+    expect(store.addAgency).toHaveBeenCalledWith('North Shore Agency');
+  });
+
+  it.each(['   ', 'x'.repeat(151)])(
+    'rejects invalid agency name %s',
+    async (name) => {
+      await api().post(`${path}/agencies`).send({ name }).expect(400);
+      expect(store.addAgency).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a non UUID agencyId without calling the store', async () => {
+    await api()
+      .put(`${path}/agencies/not-a-uuid`)
+      .send({ name: 'Agency' })
+      .expect(400);
+    await api().delete(`${path}/agencies/not-a-uuid`).expect(400);
+    expect(store.renameAgency).not.toHaveBeenCalled();
+    expect(store.retireAgency).not.toHaveBeenCalled();
+  });
+
+  it('maps duplicate agency errors to sub error 735', async () => {
+    store.addAgency.mockRejectedValueOnce(new ReportError('duplicate-agency'));
+    await api()
+      .post(`${path}/agencies`)
+      .send({ name: 'Agency' })
+      .expect(400)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          success: false,
+          error: { subErrorCode: 735 },
+        });
+      });
+  });
+
+  it.each([
+    { coordinatingAgencyIds: undefined },
+    { coordinatingAgencyIds: '00000000-0000-4000-8000-000000000001' },
+    { coordinatingAgencyIds: ['not-a-uuid'] },
+  ])('rejects invalid coordinatingAgencyIds %j', async (extra) => {
+    await api()
+      .put(itemPath)
+      .send({ ...reportBody, ...extra })
+      .expect(400);
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('passes valid coordinating agency ids to store.save', async () => {
+    const coordinatingAgencyIds = ['00000000-0000-4000-8000-000000000001'];
+    await api()
+      .put(itemPath)
+      .send({ ...reportBody, coordinatingAgencyIds })
+      .expect(200);
+    expect(store.save).toHaveBeenCalledWith(
+      { id: actorId, role },
+      schedule.id,
+      { ...reportBody, coordinatingAgencyIds, hasInsurance: false },
+      { today: '2026-12-25', isOpen: true },
+    );
+  });
+
   it('scopes all reads to the authenticated inspection officer', async () => {
     role = Role.INSPECTION_OFFICER;
     const officerId = 'officer-2';
@@ -409,7 +515,6 @@ describe('Report HTTP contract', () => {
           type: schedule.type,
           group: 1,
           facilityStatus: null,
-          coordinatingAgency: null,
           visits: 1,
           late: 1,
           guidelines: 0,
@@ -419,6 +524,7 @@ describe('Report HTTP contract', () => {
         },
       ],
       schedules: [{ ...counts, postponed: 1, pending: 1 }],
+      agencies: [],
     });
     await api()
       .get(`${path}/summary`)

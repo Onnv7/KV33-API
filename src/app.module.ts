@@ -56,6 +56,7 @@ import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyViolationEntity } from './database/entities/penalty-violation.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
 import { ReportModule } from './modules/report/report.module';
+import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
 import { InspectionModule } from './modules/inspection/inspection.module';
 import { InspectionRepository } from './modules/inspection/infrastructure/inspection.repository';
@@ -98,6 +99,7 @@ const entityList = [
   ManagementHistoryEntity,
   BatchEntity,
   ReportWindowEntity,
+  CoordinatingAgencyEntity,
   CommandCenterEntity,
   InspectionRescheduleEntity,
   InspectionEntity,

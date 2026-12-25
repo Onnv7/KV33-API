@@ -9,6 +9,7 @@ import {
   inspectionToday,
   scheduleDay,
 } from '../../inspection/infrastructure/inspection-clock';
+import { replaceAgencies } from './agency-queries';
 import { ReportError, type ReportFields } from '../application/report-port';
 import {
   deleteFailure,
@@ -120,13 +121,17 @@ export function saveReport(
         facilityStatus: fields.facilityStatus,
         insuranceRequired: fields.insuranceRequired,
         hasInsurance: fields.hasInsurance,
-        coordinatingAgency: fields.coordinatingAgency ?? null,
         guidelineCount: fields.guidelineCount,
         note: fields.note ?? null,
         reportedAt: inspection.reportedAt ?? now,
         editedBy: { id: actor.id },
         updatedAt: now,
       });
+      await replaceAgencies(
+        manager,
+        inspectionId,
+        fields.coordinatingAgencyIds,
+      );
       if (!(await hasNewerVisit(manager, inspection, fields.inspectedOn)))
         await setFacilityStatus(manager, facility, fields.facilityStatus);
     },
@@ -175,13 +180,13 @@ export function removeReport(
         facilityStatus: FacilityStatus.ACTIVE,
         insuranceRequired: null,
         hasInsurance: null,
-        coordinatingAgency: null,
         guidelineCount: null,
         note: null,
         penalty: null,
         editedBy: { id: actor.id },
         updatedAt: new Date(),
       });
+      await replaceAgencies(manager, inspectionId, []);
       if (penalty) await manager.delete(PenaltyEntity, penalty.id);
 
       const decidedStatus =

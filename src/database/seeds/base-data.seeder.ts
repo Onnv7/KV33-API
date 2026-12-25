@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { assignSingleRoles } from './assign-single-role';
 import { readSeed, type SeedAccount, type SeedField } from './seed-data';
 import type { Role, FacilityAppendix } from '../../shared/domain/enums';
+import { CoordinatingAgencyEntity } from '../entities/coordinating-agency.entity';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import * as bcrypt from 'bcrypt';
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
@@ -25,6 +26,19 @@ export class DataSeederProvider implements OnModuleInit {
     await this.seedAccounts();
     await this.seedIndustries();
     await this.seedAppendixFacilityList();
+    await this.seedCoordinatingAgencies();
+  }
+
+  async seedCoordinatingAgencies() {
+    const agencies = this.accountRepository.manager.getRepository(
+      CoordinatingAgencyEntity,
+    );
+    if (await agencies.exists()) return;
+    await agencies.save(
+      readSeed<{ name: string }>(
+        './src/database/seeds/data/coordinating-agency.data.json',
+      ),
+    );
   }
 
   async seedAppendixFacilityList() {

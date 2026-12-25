@@ -3,6 +3,8 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
+  JoinTable,
+  ManyToMany,
   ManyToOne,
   OneToMany,
   OneToOne,
@@ -10,11 +12,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
-import {
-  CoordinatingAgency,
-  FacilityStatus,
-  InspectionType,
-} from '../../shared/domain/enums';
+import { CoordinatingAgencyEntity } from './coordinating-agency.entity';
+import { FacilityStatus, InspectionType } from '../../shared/domain/enums';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
@@ -34,13 +33,13 @@ export class InspectionEntity {
   @Column({ name: 'insurance_required', type: 'boolean', nullable: true })
   insuranceRequired?: boolean | null;
 
-  @Column({
-    name: 'coordinating_agency',
-    type: 'enum',
-    enum: CoordinatingAgency,
-    nullable: true,
+  @ManyToMany(() => CoordinatingAgencyEntity)
+  @JoinTable({
+    name: 'inspection_coordinating_agency',
+    joinColumn: { name: 'inspection_id' },
+    inverseJoinColumn: { name: 'agency_id' },
   })
-  coordinatingAgency?: CoordinatingAgency | null;
+  coordinatingAgencies: CoordinatingAgencyEntity[];
 
   @Column({ name: 'type', enum: InspectionType, type: 'enum' })
   type?: InspectionType;
