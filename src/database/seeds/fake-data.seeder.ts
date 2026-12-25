@@ -1,5 +1,5 @@
 import { seedInspectionSchedule } from './fake-inspections.seeder';
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { AuthContextProvider } from '../../shared/auth-context/auth-context.provider';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
@@ -11,15 +11,17 @@ import * as bcrypt from 'bcrypt';
 import { ErrorResponseData } from '../../shared/http/constants/response.constant';
 import { AppError } from '../../shared/http/response.model';
 import {
+  AccountStatus,
   BatchStatus,
   FacilityRecordStatus,
   FacilityAppendix,
+  Role,
 } from '../../shared/domain/enums';
 import { BatchRepository } from '../../modules/batch/infrastructure/batch.repository';
 import { InspectionRepository } from '../../modules/inspection/infrastructure/inspection.repository';
 
 @Injectable()
-export class FakeDataProvider implements OnModuleInit {
+export class FakeDataProvider implements OnApplicationBootstrap {
   constructor(
     private readonly accountRepository: AccountRepository,
     private readonly roleRepository: RoleRepository,
@@ -30,7 +32,7 @@ export class FakeDataProvider implements OnModuleInit {
     private readonly authContextProvider: AuthContextProvider,
     private readonly inspectionRepository: InspectionRepository,
   ) {}
-  async onModuleInit() {
+  async onApplicationBootstrap() {
     await this.seedAccounts();
     await this.seedBatches();
     await this.seedFacilities();
@@ -38,10 +40,7 @@ export class FakeDataProvider implements OnModuleInit {
       process.env.SEED_FAKE_INSPECTIONS === 'true' &&
       (await this.inspectionRepository.count()) === 0
     ) {
-      await seedInspectionSchedule(
-        this.accountRepository,
-        this.inspectionRepository,
-      );
+      await seedInspectionSchedule(this.inspectionRepository);
     }
   }
 
@@ -67,15 +66,24 @@ export class FakeDataProvider implements OnModuleInit {
     const filePath = './src/database/seeds/data/fake/facility.data.json';
     const data = readSeed<SeedFacility>(filePath);
     const industryList = await this.industryRepository.find();
-    const accountList = await this.accountRepository.find({
+    const officerList = await this.accountRepository.find({
+      where: {
+        status: AccountStatus.ACTIVE,
+        role: { name: Role.INSPECTION_OFFICER },
+      },
       relations: {
         role: true,
       },
     });
     for (const facility of data) {
       try {
+        const facilityExisted = await this.facilityRepository.existsBy({
+          pc07RecordCode: facility.pc07RecordCode,
+        });
+        if (facilityExisted) continue;
+
         const randomAccount =
-          accountList[Math.floor(Math.random() * accountList.length)];
+          officerList[Math.floor(Math.random() * officerList.length)];
         this.authContextProvider.setAuthContext({
           user: {
             id: randomAccount.id,
@@ -148,7 +156,7 @@ export class FakeDataProvider implements OnModuleInit {
           managementHistoryList: [
             {
               batch: batchOpening,
-              facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+              facilityRecordStatus: FacilityRecordStatus.NEW,
               account: randomAccount,
             },
           ],
