@@ -2,7 +2,7 @@ import type { BatchStatus } from '../../../shared/domain/enums';
 import type { Batch, FacilityRecord } from '../domain/batch';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
-export type BatchSummary = Batch & {
+type BatchSummary = Batch & {
   lastUpdate: LastUpdate;
   facilityCount: number;
 };

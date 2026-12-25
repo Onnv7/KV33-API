@@ -1,3 +1,6 @@
+import { SwaggerSummary } from './auth.swagger';
+import { UseFilters } from '@nestjs/common';
+import { AuthExceptionFilter } from './auth.exception.filter';
 import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../application/auth-service';
@@ -16,15 +19,13 @@ import {
   RefreshTokenResponseData,
 } from './auth.response';
 import { Role } from '../../../shared/domain/enums';
-import {
-  SwaggerSummary,
-  SwaggerConstant,
-} from '../../../shared/http/constants/swagger.constant';
+import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant';
 import type { Response } from 'express';
 import { JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV } from '../../../config/env.constant';
 import { Cookie } from '../../../shared/http/decorators/cookie.decorator';
 
 @ApiTags('AUTH')
+@UseFilters(AuthExceptionFilter)
 @Controller('auth')
 export class AuthController extends AppController {
   constructor(

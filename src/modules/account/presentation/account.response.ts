@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AccountEntity } from '../../../database/entities/account.entity';
 
-export class AccountResponse {
+class AccountResponse {
   @ApiProperty()
   id: string;
 
@@ -19,15 +18,6 @@ export class AccountResponse {
 
   @ApiProperty()
   createdAt: Date;
-
-  fromAccountEntity(accountEntity: AccountEntity) {
-    this.id = accountEntity.id;
-    this.username = accountEntity.username;
-    this.roles = accountEntity.roles?.map((role) => role.name);
-    this.firstName = accountEntity.profile.firstName;
-    this.lastName = accountEntity.profile.lastName;
-    this.createdAt = accountEntity.createdAt;
-  }
 }
 
 export class GetAllAccountsResponseData {
@@ -36,14 +26,6 @@ export class GetAllAccountsResponseData {
 
   @ApiProperty({ type: [AccountResponse] })
   accountList: AccountResponse[];
-
-  static fromAccountEntityList(accountEntityList: AccountEntity[]) {
-    return accountEntityList.map((accountEntity) => {
-      const accountResponse = new AccountResponse();
-      accountResponse.fromAccountEntity(accountEntity);
-      return accountResponse;
-    });
-  }
 }
 
 export class GetAccountByIdResponseData {
@@ -76,21 +58,4 @@ export class GetAccountByIdResponseData {
 
   @ApiProperty()
   createdAt: Date;
-
-  static fromAccountEntity(
-    accountEntity: AccountEntity,
-  ): GetAccountByIdResponseData {
-    return {
-      id: accountEntity.id,
-      username: accountEntity.username,
-      roles: accountEntity.roles?.map((role) => role.name),
-      firstName: accountEntity.profile.firstName,
-      lastName: accountEntity.profile.lastName,
-      phoneNumber: accountEntity.profile.phoneNumber,
-      email: accountEntity.profile.email,
-      birthDate: accountEntity.profile.birthDate,
-      status: accountEntity.status,
-      createdAt: accountEntity.createdAt,
-    };
-  }
 }

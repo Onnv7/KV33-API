@@ -19,16 +19,8 @@ export class AppError extends Error {
 }
 
 export class ErrorData {
-  errorCode: number;
+  errorCode: import('../domain/errors').ErrorCode;
   errorMessage: string;
   subErrorCode?: number;
   subErrorMessage?: string;
-}
-
-export class DevError {
-  message: string;
-}
-export class ResponseError<T = any> {
-  error: ErrorData;
-  devError: DevError;
 }

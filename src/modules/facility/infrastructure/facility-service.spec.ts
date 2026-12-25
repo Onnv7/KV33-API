@@ -4,8 +4,8 @@ import {
   FacilityRecordStatus,
   Role,
 } from '../../../shared/domain/enums';
-import { TypeOrmFacilityStore } from '../infrastructure/typeorm-facility-store';
-import { FacilityService } from './facility-service';
+import { TypeOrmFacilityStore } from './typeorm-facility-store';
+import { FacilityService } from '../application/facility-service';
 
 const officer = { id: 'u1', roles: [Role.INSPECTION_OFFICER] };
 const admin = { id: 'admin', roles: [Role.ADMIN] };

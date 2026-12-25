@@ -47,7 +47,7 @@ import { FacilitySubscriber } from './database/subscribers/facility.subscriber';
 import { TypeOrmSubscriberRegister } from './database/subscribers/subscriber-registrar';
 import { FakeDataProvider } from './database/seeds/fake-data.seeder';
 import { IndustryModule } from './modules/industry/industry.module';
-import { ExcelProvider } from './modules/facility/infrastructure/facility-excel.reader';
+import { FacilityExcelReader } from './modules/facility/infrastructure/facility-excel.reader';
 import { ManagementHistoryRepository } from './modules/facility/infrastructure/management-history.repository';
 import { CommandCenterEntity } from './database/entities/command-center.entity';
 import { CommandCenterRepository } from './modules/facility/infrastructure/command-center.repository';
@@ -108,7 +108,7 @@ const providerList = [
   AuthContextProvider,
   DataSeederProvider,
   FakeDataProvider, // Fake data provider for seeding initial data
-  ExcelProvider,
+  FacilityExcelReader,
 ];
 const eventSubscriberList = [FacilitySubscriber];
 const strategyList = [JwtStrategy];
@@ -136,7 +136,6 @@ const strategyList = [JwtStrategy];
   providers: [
     JwtService,
     ...guardList,
-    // ...serviceList,
     ...repositories,
     ...providerList,
     ...strategyList,

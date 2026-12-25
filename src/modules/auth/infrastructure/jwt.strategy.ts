@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
-import { TokenAuthProvider } from './jwt-token.provider';
+import type { PayloadToken } from '../domain/token-payload';
 import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor(
-    private readonly tokenAuthProvider: TokenAuthProvider,
-    private readonly authContextProvider: AuthContextProvider,
-  ) {
+  constructor(private readonly authContextProvider: AuthContextProvider) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -17,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(payload: any) {
+  validate(payload: PayloadToken) {
     const user = {
       id: payload.id,
       username: payload.username,

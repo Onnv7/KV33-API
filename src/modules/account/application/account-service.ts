@@ -1,66 +1,52 @@
-import { Injectable } from '@nestjs/common';
 import {
-  GetAccountByIdResponseData,
-  GetAllAccountsResponseData,
-} from '../presentation/account.response';
-import { AccountRepository } from '../infrastructure/account.repository';
-import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
-import { AppError } from '../../../shared/http/response.model';
-import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
-import { UpdateAccountStatusDto } from '../presentation/account.request';
+  AccountError,
+  type AccountRecord,
+  type AccountStore,
+} from './account-port';
+import type { AccountStatus } from '../../../shared/domain/enums';
 
-@Injectable()
+function summary({ id, username, roles, profile, createdAt }: AccountRecord) {
+  return {
+    id,
+    username,
+    roles: roles?.map((role) => role.name),
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    createdAt,
+  };
+}
+
 export class AccountService {
-  constructor(private readonly accountRepository: AccountRepository) {}
+  constructor(private readonly store: AccountStore) {}
 
-  async getAllAccounts(
-    pageSizeQuery: PageSizeQuery,
-  ): Promise<GetAllAccountsResponseData> {
-    const { page, pageSize } = pageSizeQuery;
-
-    const [accountEntityList, totalCount] =
-      await this.accountRepository.findAndCount({
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        relations: {
-          roles: true,
-          profile: true,
-        },
-      });
+  async getAllAccounts({ page, pageSize }: { page: number; pageSize: number }) {
+    const [accounts, total] = await this.store.page(
+      (page - 1) * pageSize,
+      pageSize,
+    );
     return {
-      totalPages: Math.ceil(totalCount / pageSize),
-      accountList:
-        GetAllAccountsResponseData.fromAccountEntityList(accountEntityList),
+      totalPages: Math.ceil(total / pageSize),
+      accountList: accounts.map(summary),
     };
   }
 
-  async getAccountById(accountId: string): Promise<GetAccountByIdResponseData> {
-    const accountEntity = await this.accountRepository.findOne({
-      where: { id: accountId },
-      relations: {
-        roles: true,
-        profile: true,
-      },
-    });
-
-    if (!accountEntity) {
-      throw new AppError(ErrorResponseData.USER_NOT_FOUND);
-    }
-
-    return GetAccountByIdResponseData.fromAccountEntity(accountEntity);
+  async getAccountById(id: string) {
+    const account = await this.store.byId(id);
+    if (!account) throw new AccountError('missing');
+    const { phoneNumber, email, birthDate } = account.profile;
+    const { createdAt, ...fields } = summary(account);
+    return {
+      ...fields,
+      phoneNumber,
+      email,
+      birthDate,
+      status: account.status,
+      createdAt,
+    };
   }
 
-  async updateAccountStatus(
-    accountId: string,
-    body: UpdateAccountStatusDto,
-  ): Promise<void> {
-    const result = await this.accountRepository.update(
-      { id: accountId },
-      { status: body.status },
-    );
-
-    if (result.affected === 0) {
-      throw new AppError(ErrorResponseData.USER_NOT_FOUND);
-    }
+  async updateAccountStatus(id: string, { status }: { status: AccountStatus }) {
+    if (!(await this.store.setStatus(id, status)))
+      throw new AccountError('missing');
   }
 }

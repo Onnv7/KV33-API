@@ -10,10 +10,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
-import {
-  FacilityStatus,
-  InspectionType,
-} from '../../shared/domain/enums';
+import { FacilityStatus, InspectionType } from '../../shared/domain/enums';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
@@ -78,7 +75,6 @@ export class InspectionEntity {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  //======================
   @OneToMany(
     () => InspectionRescheduleEntity,
     (inspectionReschedule) => inspectionReschedule.inspection,

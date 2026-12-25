@@ -1,3 +1,4 @@
+import { UpdateFacilityDto } from './facility-update.request';
 import 'reflect-metadata';
 import { ValidationPipe, type Type } from '@nestjs/common';
 import {
@@ -10,7 +11,6 @@ import {
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
-  UpdateFacilityDto,
 } from './facility.request';
 
 const commandCenter = {

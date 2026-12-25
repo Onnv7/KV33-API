@@ -1,88 +1,41 @@
-import { Injectable } from '@nestjs/common';
-import { UpdateIndustryListRequest } from '../presentation/industry.request';
 import {
-  GetFieldStatisticResponse,
-  GetIndustryByFieldCodeResponse,
-  GetIndustryListResponse,
-} from '../presentation/industry.response';
-import { IndustryRepository } from '../infrastructure/industry.repository';
-import { FieldRepository } from '../infrastructure/field.repository';
-import { AppError } from '../../../shared/http/response.model';
-import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
-import { IndustryEntity } from '../../../database/entities/industry.entity';
-import { AccountIdQuery, BatchIdQuery } from '../../../shared/http/dto/query.dto';
+  IndustryError,
+  type IndustryStore,
+  type IndustryUpdate,
+  type Category,
+} from './industry-port';
 
-@Injectable()
+function category({ id, name, code }: Category) {
+  return { id, name, code };
+}
+
 export class IndustryService {
-  constructor(
-    private readonly industryRepository: IndustryRepository,
-    private readonly fieldRepository: FieldRepository,
-  ) {}
+  constructor(private readonly store: IndustryStore) {}
 
-  async getIndustries(): Promise<GetIndustryListResponse[]> {
-    const fieldList = await this.fieldRepository.find({
-      where: {
-        isDeleted: false,
-      },
-      relations: {
-        industryList: true,
-      },
-    });
-    return GetIndustryListResponse.fromFieldEntityList(fieldList);
+  async getIndustries() {
+    return (await this.store.fields()).map((field) => ({
+      field: category(field),
+      industries: field.industryList.map(category),
+    }));
   }
 
-  async getIndustryByFieldCode(
-    fieldCode: string,
-  ): Promise<GetIndustryByFieldCodeResponse> {
-    const field = await this.fieldRepository.findOne({
-      where: {
-        code: fieldCode,
-        isDeleted: false,
-      },
-      relations: {
-        industryList: true,
-      },
-    });
-    return GetIndustryByFieldCodeResponse.fromIndustryEntityList(
-      field?.industryList || [],
-    );
+  async getIndustryByFieldCode(code: string) {
+    const field = await this.store.field({ code });
+    return { industryList: (field?.industryList || []).map(category) };
+  }
+  getFieldStatistic(
+    batch: { batchId: string },
+    account?: { accountId: string },
+  ) {
+    return this.store.statistics(batch.batchId, account?.accountId);
   }
 
-  async getFieldStatistic(
-    batchIdQuery: BatchIdQuery,
-    accountIdQuery?: AccountIdQuery,
-  ): Promise<GetFieldStatisticResponse[]> {
-    const data = await this.industryRepository.getFieldStatistics(
-      batchIdQuery.batchId,
-      accountIdQuery?.accountId,
-    );
-    return data;
-  }
-
-  async updateIndustryList(fieldId: string, body: UpdateIndustryListRequest) {
-    const fieldEntity = await this.fieldRepository.findOne({
-      where: {
-        id: fieldId,
-        isDeleted: false,
-      },
-      relations: {
-        industryList: true,
-      },
+  async updateIndustryList(id: string, body: IndustryUpdate) {
+    const field = await this.store.field({ id });
+    if (!field) throw new IndustryError('missing');
+    await this.store.save(field, {
+      name: body.name,
+      industryList: body.industryList.map(({ name, code }) => ({ name, code })),
     });
-    if (!fieldEntity) {
-      throw new AppError(ErrorResponseData.FIELD_NOT_FOUND);
-    }
-
-    fieldEntity.name = body.name;
-    fieldEntity.industryList = body.industryList.map(
-      (industry) =>
-        ({
-          ...industry,
-          name: industry.name,
-          code: industry.code,
-        }) as IndustryEntity,
-    );
-
-    await this.fieldRepository.save(fieldEntity);
   }
 }

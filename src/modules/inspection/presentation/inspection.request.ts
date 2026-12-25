@@ -1,3 +1,4 @@
+import { SwaggerBody } from './inspection.swagger';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -19,7 +20,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { SwaggerBody } from '../../../shared/http/constants/swagger.constant';
+
 import {
   FacilityStatus,
   InspectionStatus,

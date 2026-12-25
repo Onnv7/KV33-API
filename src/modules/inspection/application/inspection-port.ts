@@ -12,7 +12,7 @@ import type {
 
 import type { ImportEntry, ImportError } from '../domain/inspection-import';
 export type ImportCommand = { dryRun: boolean; entries: ImportEntry[] };
-export type ImportResult = { created: number; errors: ImportError[] };
+type ImportResult = { created: number; errors: ImportError[] };
 export type InspectionListQuery = {
   page: number;
   pageSize: number;
@@ -25,7 +25,7 @@ export type InspectionListQuery = {
 };
 
 export type StatisticsQuery = { from: string; to: string; accountId?: string };
-export type RegistrationEntry = {
+type RegistrationEntry = {
   facilityId: string;
   day: string;
   note?: string;

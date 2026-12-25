@@ -36,7 +36,7 @@ export class UpdateBatchResponse {
 }
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
-export class BatchResponse {
+class BatchResponse {
   @ApiProperty()
   id: string;
 

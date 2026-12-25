@@ -18,7 +18,7 @@ export class PenaltyEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Biên bản vi phạm hành chính
+  // Administrative violation record
   @Column({ name: 'record_number', type: 'varchar', nullable: true })
   recordNumber?: string;
 
@@ -32,7 +32,7 @@ export class PenaltyEntity {
   @JoinColumn({ name: 'account_id' })
   account: AccountEntity;
 
-  //  Biên bản xác minh
+  // Verification record
   @Column({
     name: 'verification_record_number',
     type: 'varchar',
@@ -43,7 +43,7 @@ export class PenaltyEntity {
   @Column({ name: 'verification_record_date', type: 'date', nullable: true })
   verificationRecordDate?: Date;
 
-  // Quyết định xử phạt VPHC
+  // Administrative penalty decision
   @Column({ name: 'decision_number', type: 'varchar', nullable: true })
   decisionNumber?: string;
 
@@ -53,7 +53,7 @@ export class PenaltyEntity {
   @Column({ name: 'decision_issuer', type: 'varchar', nullable: true })
   decisionIssuer?: string;
 
-  // Hình thức xử phạt & Biện pháp khắc phục hậu quả
+  // Penalties and remedies
   @Column({ name: 'is_warning', type: 'boolean', default: false })
   isWarning: boolean;
 
@@ -72,7 +72,7 @@ export class PenaltyEntity {
   @Column({ name: 'remedial_measures', type: 'text', nullable: true })
   remedialMeasures?: string;
 
-  //  Kết quả thi hành
+  // Enforcement outcome
   @Column({ name: 'is_fine_paid', type: 'boolean', default: false })
   isFinePaid: boolean;
 
@@ -97,8 +97,6 @@ export class PenaltyEntity {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  // ===========================
 
   @OneToMany(() => PenaltyViolationEntity, (violation) => violation.penalty)
   violationList: PenaltyViolationEntity[];

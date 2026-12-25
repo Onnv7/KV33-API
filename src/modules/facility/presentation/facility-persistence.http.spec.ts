@@ -26,7 +26,7 @@ import { RoleGuard } from '../../../shared/http/guards/role.guard';
 
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
 import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
-import { ExcelProvider } from '../infrastructure/facility-excel.reader';
+import { FacilityExcelReader } from '../infrastructure/facility-excel.reader';
 import { FacilityAppendixRepository } from '../infrastructure/facility-appendix.repository';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
@@ -124,7 +124,7 @@ const fakeProviders = [
   { provide: IndustryRepository, useValue: industries },
   { provide: FacilityAppendixRepository, useValue: appendices },
   { provide: ManagementHistoryRepository, useValue: histories },
-  { provide: ExcelProvider, useValue: excel },
+  { provide: FacilityExcelReader, useValue: excel },
 ];
 
 @Global()

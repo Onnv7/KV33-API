@@ -1,10 +1,11 @@
+import { seedInspectionSchedule } from './fake-inspections.seeder';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { AuthContextProvider } from '../../shared/auth-context/auth-context.provider';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
 import { IndustryRepository } from '../../modules/industry/infrastructure/industry.repository';
 import { FacilityAppendixRepository } from '../../modules/facility/infrastructure/facility-appendix.repository';
-import * as fs from 'fs';
+import { readSeed, type SeedAccount, type SeedFacility } from './seed-data';
 import { FacilityRepository } from '../../modules/facility/infrastructure/facility.repository';
 import * as bcrypt from 'bcrypt';
 import { ErrorResponseData } from '../../shared/http/constants/response.constant';
@@ -13,12 +14,9 @@ import {
   BatchStatus,
   FacilityRecordStatus,
   FacilityAppendix,
-  InspectionType,
 } from '../../shared/domain/enums';
 import { BatchRepository } from '../../modules/batch/infrastructure/batch.repository';
 import { InspectionRepository } from '../../modules/inspection/infrastructure/inspection.repository';
-import { AccountEntity } from '../entities/account.entity';
-import { FacilityEntity } from '../entities/facility.entity';
 
 @Injectable()
 export class FakeDataProvider implements OnModuleInit {
@@ -40,13 +38,16 @@ export class FakeDataProvider implements OnModuleInit {
       process.env.SEED_FAKE_INSPECTIONS === 'true' &&
       (await this.inspectionRepository.count()) === 0
     ) {
-      await this.seedInspectionSchedule();
+      await seedInspectionSchedule(
+        this.accountRepository,
+        this.inspectionRepository,
+      );
     }
   }
 
   async seedBatches() {
     const filePath = './src/database/seeds/data/fake/batch.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<{ name: string }>(filePath);
     for (const batch of data) {
       const batchExisted = await this.batchRepository.findOneBy({
         name: batch.name,
@@ -64,7 +65,7 @@ export class FakeDataProvider implements OnModuleInit {
 
   async seedFacilities() {
     const filePath = './src/database/seeds/data/fake/facility.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<SeedFacility>(filePath);
     const industryList = await this.industryRepository.find();
     const accountList = await this.accountRepository.find({
       relations: {
@@ -82,7 +83,7 @@ export class FakeDataProvider implements OnModuleInit {
             roles: randomAccount.roles?.map((role) => role.name),
           },
         });
-        // Implement facility seeding logic here
+
         const batchOpening = await this.batchRepository
           .findOne({
             where: { status: BatchStatus.OPEN },
@@ -101,7 +102,7 @@ export class FakeDataProvider implements OnModuleInit {
             appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2))
         ) {
           console.log(
-            'Lỗi ne',
+            'Invalid facility appendices',
             appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
               appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2),
             new Set(appendixList).size !== appendixList.length,
@@ -161,7 +162,7 @@ export class FakeDataProvider implements OnModuleInit {
   }
   async seedAccounts() {
     const filePath = './src/database/seeds/data/fake/account.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<SeedAccount>(filePath);
     for (const account of data) {
       const accountExisted = await this.accountRepository.findOne({
         where: { username: account.username },
@@ -193,112 +194,5 @@ export class FakeDataProvider implements OnModuleInit {
         profile: profileEntity,
       });
     }
-  }
-  async seedInspectionSchedule(): Promise<void> {
-    const accounts = await this.accountRepository.find({
-      relations: {
-        facilityList: true,
-      },
-    });
-
-    const eligibleAccounts = accounts.filter(
-      (account) => account.facilityList?.length,
-    );
-
-    if (!eligibleAccounts.length) {
-      return;
-    }
-
-    const targetAccount = eligibleAccounts.find(
-      (account) => account.username === 'nva6112002',
-    );
-
-    if (targetAccount) {
-      await this.createRandomInspections(targetAccount, 50);
-    }
-
-    // Tạo thêm lịch cho các account khác
-    const otherAccounts = eligibleAccounts.filter(
-      (account) => account.username !== 'nva6112002',
-    );
-
-    if (otherAccounts.length) {
-      await this.createRandomInspectionsFromAccounts(otherAccounts, 100);
-    }
-  }
-
-  private async createRandomInspections(
-    account: AccountEntity,
-    count: number,
-  ): Promise<void> {
-    for (let i = 0; i < count; i++) {
-      const facility =
-        account.facilityList[
-          Math.floor(Math.random() * account.facilityList.length)
-        ];
-
-      await this.createRandomInspection(account, facility);
-    }
-  }
-
-  private async createRandomInspectionsFromAccounts(
-    accounts: AccountEntity[],
-    count: number,
-  ): Promise<void> {
-    for (let i = 0; i < count; i++) {
-      const account = accounts[Math.floor(Math.random() * accounts.length)];
-      const facility =
-        account.facilityList[
-          Math.floor(Math.random() * account.facilityList.length)
-        ];
-
-      await this.createRandomInspection(account, facility);
-    }
-  }
-
-  private async createRandomInspection(
-    account: AccountEntity,
-    facility: FacilityEntity,
-  ): Promise<void> {
-    const rescheduleCount = Math.random() < 0.5 ? 1 : 2;
-
-    const inspectionRescheduleList = Array.from(
-      { length: rescheduleCount },
-      () => ({
-        date: this.randomDateWithinDays(40),
-      }),
-    );
-
-    const latestInspectionDate = new Date(
-      Math.max(
-        ...inspectionRescheduleList.map((reschedule) =>
-          reschedule.date.getTime(),
-        ),
-      ),
-    );
-
-    const reportedAt =
-      Math.random() < 0.5 ? null : this.randomDateAfter(latestInspectionDate);
-
-    await this.inspectionRepository.save({
-      account,
-      facility,
-      type: InspectionType.PERIODIC,
-      reportedAt,
-      inspectionRescheduleList,
-    });
-  }
-
-  private randomDateWithinDays(days: number): Date {
-    const now = new Date();
-    const rangeInMs = days * 24 * 60 * 60 * 1000;
-    const offsetInMs = (Math.random() * 2 - 1) * rangeInMs;
-
-    return new Date(now.getTime() + offsetInMs);
-  }
-
-  private randomDateAfter(date: Date): Date {
-    const daysAfter = Math.floor(Math.random() * 30) + 1;
-    return new Date(date.getTime() + daysAfter * 24 * 60 * 60 * 1000);
   }
 }

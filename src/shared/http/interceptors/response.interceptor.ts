@@ -14,7 +14,9 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, any> {
     context: ExecutionContext,
     next: CallHandler<T>,
   ): Observable<any> | Promise<Observable<any>> {
-    const request = context.switchToHttp().getRequest();
+    const request = context
+      .switchToHttp()
+      .getRequest<{ method: string; originalUrl: string }>();
     this.logger.log(
       `Incoming request: ${request.method} ${request.originalUrl}`,
     );

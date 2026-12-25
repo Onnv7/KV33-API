@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ExcelProvider } from './facility-excel.reader';
+import { FacilityExcelReader } from './facility-excel.reader';
 import { FacilityRepository } from './facility.repository';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
 import { IndustryRepository } from '../../industry/infrastructure/industry.repository';
@@ -27,7 +27,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
     private readonly industryRepository: IndustryRepository,
     private readonly batchRepository: BatchRepository,
     private readonly facilityAppendixRepository: FacilityAppendixRepository,
-    private readonly excelProvider: ExcelProvider,
+    private readonly facilityExcelReader: FacilityExcelReader,
   ) {}
 
   async findAccount(id: string) {
@@ -176,6 +176,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
 
   async readExcel(buffer: Buffer): Promise<NewFacility[]> {
     // Preserve the circular facility references in the imported histories.
-    return await this.excelProvider.readDataSheet(buffer);
+    return await this.facilityExcelReader.readDataSheet(buffer);
   }
 }

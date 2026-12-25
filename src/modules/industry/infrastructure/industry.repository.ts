@@ -2,7 +2,7 @@ import { Repository, DataSource } from 'typeorm';
 import { IndustryEntity } from '../../../database/entities/industry.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { GetFieldStatisticResponse } from '../presentation/industry.response';
+import { FieldStatistic } from '../application/industry-port';
 import { FacilityAppendix } from '../../../shared/domain/enums';
 
 @Injectable()
@@ -14,7 +14,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
   async getFieldStatistics(
     batchId: string,
     accountId?: string,
-  ): Promise<GetFieldStatisticResponse[]> {
+  ): Promise<FieldStatistic[]> {
     const query = this.createQueryBuilder('industry')
       .leftJoin('industry.field', 'field')
       .leftJoin(
@@ -39,7 +39,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .addSelect('industry.id', 'industryId')
       .addSelect('industry.name', 'industryName')
 
-      // Tổng số cơ sở
+      // Total facilities
       .addSelect(
         `COUNT(DISTINCT CASE
         WHEN managementHistory.id IS NOT NULL
@@ -48,7 +48,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
         'quantity',
       )
 
-      // Phụ lục II - Nhóm 1
+      // Appendix II - Group 1
       .addSelect(
         `COUNT(DISTINCT CASE
         WHEN managementHistory.id IS NOT NULL
@@ -58,7 +58,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
         'appendix2Group1Count',
       )
 
-      // Phụ lục II - Nhóm 2
+      // Appendix II - Group 2
       .addSelect(
         `COUNT(DISTINCT CASE
         WHEN managementHistory.id IS NOT NULL
@@ -81,9 +81,17 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .orderBy('field.name', 'ASC')
       .addOrderBy('industry.name', 'ASC');
 
-    const result = await query.getRawMany();
+    const result = await query.getRawMany<{
+      fieldId: string;
+      fieldName: string;
+      industryId: string;
+      industryName: string;
+      quantity: string;
+      appendix2Group1Count: string;
+      appendix2Group2Count: string;
+    }>();
 
-    const fieldMap = new Map<string, GetFieldStatisticResponse>();
+    const fieldMap = new Map<string, FieldStatistic>();
 
     for (const item of result) {
       if (!fieldMap.has(item.fieldId)) {
@@ -95,7 +103,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
         });
       }
 
-      const field = fieldMap.get(item.fieldId)!;
+      const field = fieldMap.get(item.fieldId);
 
       const quantity = Number(item.quantity);
       const appendix2Group1Count = Number(item.appendix2Group1Count);

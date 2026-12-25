@@ -22,8 +22,6 @@ export default class TypeOrmConfig {
       database: configService.get<string>(DB_DATABASE_ENV),
       autoLoadEntities: true,
       synchronize: true,
-      // subscribers: [FacilitySubscriber],
-      // dropSchema: process.env.NODE_ENV === 'development',
     };
   }
 }
@@ -31,9 +29,8 @@ export default class TypeOrmConfig {
 export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
   imports: [ConfigModule],
 
-  useFactory: async (
-    configService: ConfigService,
-  ): Promise<TypeOrmModuleOptions> => TypeOrmConfig.getOrmConfig(configService),
+  useFactory: (configService: ConfigService): TypeOrmModuleOptions =>
+    TypeOrmConfig.getOrmConfig(configService),
 
   inject: [ConfigService],
 };

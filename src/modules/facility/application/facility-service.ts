@@ -1,7 +1,4 @@
-import {
-  FacilityRecordStatus,
-  Role,
-} from '../../../shared/domain/enums';
+import { FacilityRecordStatus, Role } from '../../../shared/domain/enums';
 import {
   approvalStatusFor,
   canChangeRecordStatus,

@@ -14,14 +14,14 @@ export class PenaltyViolationEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Hành vi vi phạm & căn cứ pháp lý của từng lỗi
+  // Violation and legal basis
   @Column({ name: 'violation_behavior', type: 'text' })
   violationBehavior: string;
 
   @Column({ name: 'legal_provision', type: 'varchar', nullable: true })
   legalProvision?: string;
 
-  // Mức phạt riêng cho lỗi này
+  // Fine for this violation
   @Column({
     name: 'fine_amount',
     type: 'decimal',

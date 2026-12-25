@@ -1,3 +1,4 @@
+import type { FacilityStatisticsCounts } from '../domain/facility-statistics';
 import {
   Brackets,
   In,
@@ -112,7 +113,7 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     }
     queryBuilder.andWhere('batch.id = :batchId', { batchId });
 
-    // Tìm kiếm theo tên cơ sở, mã PC07, mã Trung tâm chỉ huy hoặc địa chỉ.
+    // Search by facility name, PC07 code, command center code or address.
     if (key?.trim()) {
       const searchKey = `%${key.trim()}%`;
 
@@ -200,32 +201,32 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     ] = await Promise.all([
       createBaseQuery()
         .select('COUNT(DISTINCT facility.id)', 'total')
-        .getRawOne(),
+        .getRawOne<FacilityStatisticsCounts['totalFacilities']>(),
 
       createBaseQuery()
         .select('history.facilityRecordStatus', 'facilityRecordStatus')
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('history.facilityRecordStatus')
-        .getRawMany(),
+        .getRawMany<FacilityStatisticsCounts['facilityStatusCounts'][number]>(),
 
       createBaseQuery()
         .innerJoin('facility.facilityAppendixList', 'appendix')
         .select('appendix.name', 'appendix')
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('appendix.name')
-        .getRawMany(),
+        .getRawMany<FacilityStatisticsCounts['appendixCounts'][number]>(),
 
       createBaseQuery()
         .select('facility.fireSafetyApprovalStatus', 'status')
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('facility.fireSafetyApprovalStatus')
-        .getRawMany(),
+        .getRawMany<FacilityStatisticsCounts['approvalStatusCounts'][number]>(),
 
       createBaseQuery()
         .select('facility.ownerType', 'ownerType')
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('facility.ownerType')
-        .getRawMany(),
+        .getRawMany<FacilityStatisticsCounts['ownerTypeCounts'][number]>(),
     ]);
 
     return {

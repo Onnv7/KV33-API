@@ -31,7 +31,6 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
-      // forbidNonWhitelisted: true,
       transform: true,
     }),
   );
@@ -70,8 +69,6 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
-  // const entityOptions = await loadSwaggerEntityOptions(dataSource);
-  // updateSwaggerEntityOptions(document, entityOptions);
   SwaggerModule.setup('api-docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true, // Keep auth token after reload

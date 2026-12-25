@@ -97,9 +97,7 @@ export const ApiConfigApp = ({
     }),
   ];
 
-  // =========================
   // RESPONSE
-  // =========================
 
   const apiExtraModels = [
     ResponseAPI,
@@ -113,9 +111,7 @@ export const ApiConfigApp = ({
 
   decorators.push(ApiExtraModels(...apiExtraModels), ApiResponse(apiResponse));
 
-  // =========================
   // FILE
-  // =========================
 
   if (file) {
     decorators.push(
@@ -135,9 +131,7 @@ export const ApiConfigApp = ({
     );
   }
 
-  // =========================
   // AUTH
-  // =========================
 
   if (allowedAllRoles) {
     decorators.push(AllowAllRoles());

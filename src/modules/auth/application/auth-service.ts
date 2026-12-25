@@ -1,50 +1,32 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
 import {
-  ChangePasswordDto,
-  CreateAccountDto,
-  LoginAccountDto,
-} from '../presentation/auth.request';
-import * as bcrypt from 'bcrypt';
-import { AccountRepository } from '../../account/infrastructure/account.repository';
-import { AppError } from '../../../shared/http/response.model';
-import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
-import { TokenAuthProvider } from '../infrastructure/jwt-token.provider';
-import { PayloadToken } from '../domain/token-payload';
-import {
-  LoginAccountResponseData,
-  RefreshTokenResponseData,
-} from '../presentation/auth.response';
+  AuthError,
+  type AuthStore,
+  type Passwords,
+  type Tokens,
+  type LoginAccount,
+  type CreateAccount,
+  type ChangePassword,
+} from './auth-port';
 import { AccountStatus } from '../../../shared/domain/enums';
-import {
-  DEFAULT_PASSWORD_ACCOUNT_ENV,
-  SALT_ROUNDS_ENV,
-} from '../../../config/env.constant';
+import type { PayloadToken } from '../domain/token-payload';
 
-@Injectable()
 export class AuthService {
   constructor(
-    private readonly configService: ConfigService,
-    private readonly accountRepository: AccountRepository,
-    private readonly tokenAuthProvider: TokenAuthProvider,
-    private readonly authContextProvider: AuthContextProvider,
+    private readonly store: AuthStore,
+    private readonly passwords: Passwords,
+    private readonly tokenAuthProvider: Tokens,
+    private readonly currentId: () => string | undefined,
   ) {}
 
-  async createAccount(body: CreateAccountDto) {
-    const existedAccount = await this.accountRepository.findOne({
-      where: { username: body.username },
-    });
+  async createAccount(body: CreateAccount) {
+    const existedAccount = await this.store.exists(body.username);
     if (existedAccount) {
-      throw new AppError(ErrorResponseData.USERNAME_EXISTED);
+      throw new AuthError('USERNAME_EXISTED');
     }
 
-    const saltRounds = Number(
-      this.configService.getOrThrow<number>(SALT_ROUNDS_ENV),
-    );
-    const hashedPassword = await bcrypt.hash(body.password, saltRounds);
+    const hashedPassword = await this.passwords.hash(body.password);
 
-    const account = this.accountRepository.create({
+    await this.store.create({
       username: body.username,
       password: hashedPassword,
       roles: body.roles,
@@ -56,32 +38,23 @@ export class AuthService {
         email: body.email,
       },
     });
-
-    await this.accountRepository.save(account);
   }
 
-  async loginAccount(
-    body: LoginAccountDto,
-  ): Promise<LoginAccountResponseData & { refreshToken: string }> {
-    const accountEntity = await this.accountRepository.findOne({
-      where: { username: body.username },
-      relations: {
-        roles: true,
-      },
-    });
+  async loginAccount(body: LoginAccount) {
+    const accountEntity = await this.store.login(body.username);
 
     if (!accountEntity) {
-      throw new AppError(ErrorResponseData.USER_NOT_FOUND);
+      throw new AuthError('USER_NOT_FOUND');
     }
     if (accountEntity && accountEntity.status !== AccountStatus.ACTIVE) {
-      throw new AppError(ErrorResponseData.ACCOUNT_INACTIVE);
+      throw new AuthError('ACCOUNT_INACTIVE');
     }
-    const isPasswordValid = await bcrypt.compare(
+    const isPasswordValid = await this.passwords.compare(
       body.password,
       accountEntity.password,
     );
     if (!isPasswordValid) {
-      throw new AppError(ErrorResponseData.CREDENTIAL_WRONG);
+      throw new AuthError('CREDENTIAL_WRONG');
     }
 
     const accessTokenPayload: PayloadToken = {
@@ -90,7 +63,7 @@ export class AuthService {
       roles: accountEntity.roles.map((role) => role.name),
     };
 
-    const dataResponse: LoginAccountResponseData & { refreshToken: string } = {
+    const dataResponse = {
       accessToken:
         this.tokenAuthProvider.generateAccessToken(accessTokenPayload),
       accountId: accountEntity.id,
@@ -100,78 +73,54 @@ export class AuthService {
     return dataResponse;
   }
 
-  async changePassword(body: ChangePasswordDto, accountId: string) {
-    const accountEntity = await this.accountRepository.findOne({
-      where: { id: accountId, status: AccountStatus.ACTIVE },
-    });
+  async changePassword(body: ChangePassword, accountId: string) {
+    const accountEntity = await this.store.active(accountId);
 
     if (!accountEntity) {
-      throw new AppError(ErrorResponseData.USER_NOT_FOUND);
+      throw new AuthError('USER_NOT_FOUND');
     }
-    const currentAccountId =
-      this.authContextProvider.getAuthContext()?.user?.id;
+    const currentAccountId = this.currentId();
 
     if (currentAccountId !== accountId) {
-      throw new AppError(ErrorResponseData.FORBIDDEN);
+      throw new AuthError('FORBIDDEN');
     }
 
-    const isOldPasswordValid = await bcrypt.compare(
+    const isOldPasswordValid = await this.passwords.compare(
       body.oldPassword,
       accountEntity.password,
     );
     if (!isOldPasswordValid) {
-      throw new AppError(ErrorResponseData.CREDENTIAL_WRONG);
+      throw new AuthError('CREDENTIAL_WRONG');
     }
 
-    const saltRounds = Number(
-      this.configService.getOrThrow<number>(SALT_ROUNDS_ENV),
-    );
-
-    const hashedNewPassword = await bcrypt.hash(body.newPassword, saltRounds);
+    const hashedNewPassword = await this.passwords.hash(body.newPassword);
     accountEntity.password = hashedNewPassword;
-    await this.accountRepository.save(accountEntity);
+    await this.store.save(accountEntity);
   }
 
-  async resetPassword(accountId: string): Promise<void> {
-    const saltRounds = Number(
-      this.configService.getOrThrow<number>(SALT_ROUNDS_ENV),
-    );
-    const newPassword = this.configService.getOrThrow<string>(
-      DEFAULT_PASSWORD_ACCOUNT_ENV,
-    );
-
-    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
-    const result = await this.accountRepository.update(
-      { id: accountId },
-      { password: hashedPassword },
-    );
-
-    if (result.affected === 0) {
-      throw new AppError(ErrorResponseData.USER_NOT_FOUND);
+  async resetPassword(accountId: string) {
+    const password = await this.passwords.hashDefault();
+    if (!(await this.store.reset(accountId, password))) {
+      throw new AuthError('USER_NOT_FOUND');
     }
   }
 
-  async refreshToken(
-    refreshToken: string,
-  ): Promise<RefreshTokenResponseData & { refreshToken: string }> {
+  async refreshToken(refreshToken: string) {
     let accountId: string;
     try {
       accountId = this.tokenAuthProvider.verifyRefreshToken(refreshToken).id;
     } catch {
-      throw new AppError(ErrorResponseData.UNAUTHORIZED);
+      throw new AuthError('UNAUTHORIZED');
     }
     // Read the account again so a lock or role change applies immediately.
-    const account = await this.accountRepository.findOne({
-      where: { id: accountId, status: AccountStatus.ACTIVE },
-      relations: { roles: true },
-    });
-    if (!account) throw new AppError(ErrorResponseData.UNAUTHORIZED);
+    const account = await this.store.activeWithRoles(accountId);
+    if (!account) throw new AuthError('UNAUTHORIZED');
     const accessTokenPayload: PayloadToken = {
       id: account.id,
       username: account.username,
       roles: account.roles.map((role) => role.name),
     };
-    const dataResponse: RefreshTokenResponseData & { refreshToken: string } = {
+    const dataResponse = {
       accessToken:
         this.tokenAuthProvider.generateAccessToken(accessTokenPayload),
       refreshToken:

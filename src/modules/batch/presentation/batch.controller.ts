@@ -1,3 +1,4 @@
+import { SwaggerSummary } from './batch.swagger';
 import {
   Body,
   Req,
@@ -20,10 +21,7 @@ import {
   CreateBatchResponse,
   UpdateBatchResponse,
 } from './batch.response';
-import {
-  SwaggerQuery,
-  SwaggerSummary,
-} from '../../../shared/http/constants/swagger.constant';
+import { SwaggerQuery } from '../../../shared/http/constants/swagger.constant';
 import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiQueryURL } from '../../../shared/http/decorators/query-swagger.decorator';

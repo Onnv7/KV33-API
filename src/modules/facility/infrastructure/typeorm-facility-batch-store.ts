@@ -60,7 +60,7 @@ export class TypeOrmFacilityBatchStore implements FacilityBatchStore {
         const rows = importedHistories.map(
           ({ previousHistoryId, facilityRecordStatus }) => {
             const { facility, account, createdAt, updatedAt } =
-              historiesById.get(previousHistoryId)!;
+              historiesById.get(previousHistoryId);
             return {
               facility,
               account,

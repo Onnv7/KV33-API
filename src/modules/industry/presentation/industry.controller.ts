@@ -1,3 +1,6 @@
+import { SwaggerSummary } from './industry.swagger';
+import { UseFilters } from '@nestjs/common';
+import { IndustryExceptionFilter } from './industry.exception.filter';
 import { Controller, Get, Param, Put, Body, Query } from '@nestjs/common';
 import { AppController } from '../../../shared/http/app.controller';
 import { ApiTags } from '@nestjs/swagger';
@@ -10,16 +13,17 @@ import {
 import { ResponseMessage } from '../../../shared/http/constants/response.constant';
 import { ResponseAPI } from '../../../shared/http/response.model';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
-import {
-  SwaggerQuery,
-  SwaggerSummary,
-} from '../../../shared/http/constants/swagger.constant';
+import { SwaggerQuery } from '../../../shared/http/constants/swagger.constant';
 import { UpdateIndustryListRequest } from './industry.request';
 import { Role } from '../../../shared/domain/enums';
-import { AccountIdQuery, BatchIdQuery } from '../../../shared/http/dto/query.dto';
+import {
+  AccountIdQuery,
+  BatchIdQuery,
+} from '../../../shared/http/dto/query.dto';
 import { ApiQueryURL } from '../../../shared/http/decorators/query-swagger.decorator';
 
 @ApiTags('INDUSTRY')
+@UseFilters(IndustryExceptionFilter)
 @Controller('industry')
 export class IndustryController extends AppController {
   constructor(private readonly industryService: IndustryService) {

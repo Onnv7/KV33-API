@@ -1,7 +1,4 @@
-import {
-  Role,
-  type InspectionType,
-} from '../../../shared/domain/enums';
+import { Role, type InspectionType } from '../../../shared/domain/enums';
 import {
   scheduleStatistics,
   type Actor,

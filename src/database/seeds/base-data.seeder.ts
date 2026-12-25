@@ -1,5 +1,6 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import * as fs from 'fs';
+import { readSeed, type SeedAccount, type SeedField } from './seed-data';
+import type { Role, FacilityAppendix } from '../../shared/domain/enums';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import * as bcrypt from 'bcrypt';
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
@@ -26,7 +27,7 @@ export class DataSeederProvider implements OnModuleInit {
 
   async seedAppendixFacilityList() {
     const filePath = './src/database/seeds/data/appendix.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<{ name: FacilityAppendix }>(filePath);
     for (const appendix of data) {
       const appendixExisted = await this.facilityAppendixRepository.findOneBy({
         name: appendix.name,
@@ -43,7 +44,7 @@ export class DataSeederProvider implements OnModuleInit {
 
   async seedIndustries() {
     const filePath = './src/database/seeds/data/industry.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<SeedField>(filePath);
     for (const item of data) {
       let fieldExisted = await this.fieldRepository.findOneBy({
         name: item.field,
@@ -74,7 +75,7 @@ export class DataSeederProvider implements OnModuleInit {
   }
   async seedRoles() {
     const filePath = './src/database/seeds/data/roles.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<{ name: Role }>(filePath);
     for (const role of data) {
       console.log('Create role:', role.name);
       const roleExisted = await this.roleRepository.findOneBy({
@@ -89,7 +90,7 @@ export class DataSeederProvider implements OnModuleInit {
 
   async seedAccounts() {
     const filePath = './src/database/seeds/data/account.data.json';
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const data = readSeed<SeedAccount>(filePath);
     for (const account of data) {
       const accountExisted = await this.accountRepository.findOne({
         where: { username: account.username },

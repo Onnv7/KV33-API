@@ -1,3 +1,6 @@
+import { SwaggerSummary } from './account.swagger';
+import { UseFilters } from '@nestjs/common';
+import { AccountExceptionFilter } from './account.exception.filter';
 import { Controller, Get, Query, Param, Patch, Body } from '@nestjs/common';
 import { AppController } from '../../../shared/http/app.controller';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
@@ -14,12 +17,12 @@ import { ResponseMessage } from '../../../shared/http/constants/response.constan
 import { Role } from '../../../shared/domain/enums';
 import { UpdateAccountStatusDto } from './account.request';
 import {
-  SwaggerConstant,
   SwaggerQuery,
-  SwaggerSummary,
+  SwaggerConstant,
 } from '../../../shared/http/constants/swagger.constant';
 
 @ApiTags('ACCOUNT')
+@UseFilters(AccountExceptionFilter)
 @Controller('account')
 export class AccountController extends AppController {
   constructor(private readonly accountService: AccountService) {

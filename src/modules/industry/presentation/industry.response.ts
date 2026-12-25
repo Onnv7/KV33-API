@@ -1,8 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { FieldEntity } from '../../../database/entities/field.entity';
-import { IndustryEntity } from '../../../database/entities/industry.entity';
 
-export class FieldResponse {
+class FieldResponse {
   @ApiProperty()
   id: string;
 
@@ -13,7 +11,7 @@ export class FieldResponse {
   code: string;
 }
 
-export class IndustryResponse {
+class IndustryResponse {
   @ApiProperty()
   id: string;
 
@@ -30,45 +28,11 @@ export class GetIndustryListResponse {
 
   @ApiProperty({ type: () => [IndustryResponse] })
   industries: IndustryResponse[];
-
-  static fromFieldEntityList(
-    fieldEntityList: FieldEntity[],
-  ): GetIndustryListResponse[] {
-    return fieldEntityList.map((fieldEntity) => {
-      const response = new GetIndustryListResponse();
-      response.field = {
-        id: fieldEntity.id,
-        name: fieldEntity.name,
-        code: fieldEntity.code,
-      };
-      response.industries = fieldEntity.industryList.map((industry) => ({
-        id: industry.id,
-        name: industry.name,
-        code: industry.code,
-      }));
-      return response;
-    });
-  }
 }
 
 export class GetIndustryByFieldCodeResponse {
   @ApiProperty({ type: () => [IndustryResponse] })
   industryList: IndustryResponse[];
-
-  static fromIndustryEntityList(
-    industryEntityList: IndustryEntity[],
-  ): GetIndustryByFieldCodeResponse {
-    const data = new GetIndustryByFieldCodeResponse();
-    data.industryList = industryEntityList.map(
-      (industry) =>
-        ({
-          id: industry.id,
-          name: industry.name,
-          code: industry.code,
-        }) as IndustryResponse,
-    );
-    return data;
-  }
 }
 
 export class GetFieldStatisticResponse {

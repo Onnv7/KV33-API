@@ -1,5 +1,5 @@
 import { Role, InspectionStatus } from '../../../shared/domain/enums';
-import { inspectionDay } from '../infrastructure/inspection-clock';
+import { inspectionDay } from './inspection-clock';
 import {
   scheduleStatistics,
   editFailure,
@@ -7,7 +7,7 @@ import {
   isLateReport,
   getInspectionStatus,
   resolveInspectedOn,
-} from './inspection-schedule';
+} from '../domain/inspection-schedule';
 
 describe('resolveInspectedOn', () => {
   const today = '2026-12-25';

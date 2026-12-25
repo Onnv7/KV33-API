@@ -1,13 +1,12 @@
+import type { Tokens } from '../application/auth-port';
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { env } from 'process';
 import { PayloadToken } from '../domain/token-payload';
 
 @Injectable()
-export class TokenAuthProvider extends JwtService {
-  constructor(@Inject(JwtService) private readonly jwtService: JwtService) {
-    super();
-  }
+export class TokenAuthProvider implements Tokens {
+  constructor(@Inject(JwtService) private readonly jwtService: JwtService) {}
 
   generateAccessToken(payload: PayloadToken): string {
     return this.jwtService.sign(payload, {
@@ -23,15 +22,9 @@ export class TokenAuthProvider extends JwtService {
     });
   }
 
-  verifyAccessToken(token: string): PayloadToken {
-    return this.jwtService.verify(token, {
-      secret: env.JWT_ACCESS_TOKEN_SECRET,
-    }) as PayloadToken;
-  }
-
   verifyRefreshToken(token: string): PayloadToken {
-    return this.jwtService.verify(token, {
+    return this.jwtService.verify<PayloadToken>(token, {
       secret: env.JWT_REFRESH_TOKEN_SECRET,
-    }) as PayloadToken;
+    });
   }
 }

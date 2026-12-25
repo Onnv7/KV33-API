@@ -1,4 +1,8 @@
 import {
+  SwaggerSummary,
+  SwaggerQuery as LocalSwaggerQuery,
+} from './inspection.swagger';
+import {
   Body,
   Controller,
   Get,
@@ -12,9 +16,8 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import {
-  SwaggerConstant,
   SwaggerQuery,
-  SwaggerSummary,
+  SwaggerConstant,
 } from '../../../shared/http/constants/swagger.constant';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import {
@@ -83,9 +86,9 @@ export class InspectionController extends AppController {
   @ApiQueryURL([
     ...SwaggerQuery.PAGING,
     SwaggerQuery.KEY,
-    SwaggerQuery.FROM_DATE,
-    SwaggerQuery.TO_DATE,
-    SwaggerQuery.INSPECTION_STATUS_LIST,
+    LocalSwaggerQuery.FROM_DATE,
+    LocalSwaggerQuery.TO_DATE,
+    LocalSwaggerQuery.INSPECTION_STATUS_LIST,
     SwaggerQuery.ACCOUNT_ID_OPTIONAL,
   ])
   @Get()
@@ -108,9 +111,9 @@ export class InspectionController extends AppController {
   @ApiQueryURL([
     ...SwaggerQuery.PAGING,
     SwaggerQuery.KEY,
-    SwaggerQuery.FROM_DATE,
-    SwaggerQuery.TO_DATE,
-    SwaggerQuery.INSPECTION_STATUS_LIST,
+    LocalSwaggerQuery.FROM_DATE,
+    LocalSwaggerQuery.TO_DATE,
+    LocalSwaggerQuery.INSPECTION_STATUS_LIST,
   ])
   @Get('/account/:accountId')
   async getInspectionScheduleListByAccount(
@@ -136,9 +139,9 @@ export class InspectionController extends AppController {
   @ApiQueryURL([
     ...SwaggerQuery.PAGING,
     SwaggerQuery.KEY,
-    SwaggerQuery.FROM_DATE,
-    SwaggerQuery.TO_DATE,
-    SwaggerQuery.INSPECTION_STATUS_LIST,
+    LocalSwaggerQuery.FROM_DATE,
+    LocalSwaggerQuery.TO_DATE,
+    LocalSwaggerQuery.INSPECTION_STATUS_LIST,
   ])
   @Get('/mine')
   async getMyInspectionSchedules(

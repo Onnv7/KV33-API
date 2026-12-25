@@ -3,7 +3,7 @@ import { JwtModuleAsyncOptions, JwtModuleOptions } from '@nestjs/jwt';
 import { env } from 'process';
 
 export default class JwtConfig {
-  static getJwtConfig(configService: ConfigService): JwtModuleOptions {
+  static getJwtConfig(): JwtModuleOptions {
     return {
       global: true,
       secret: env.JWT_ACCESS_TOKEN_SECRET,
@@ -16,7 +16,6 @@ export default class JwtConfig {
 
 export const jwtConfigAsync: JwtModuleAsyncOptions = {
   imports: [ConfigModule],
-  useFactory: async (configService: ConfigService): Promise<JwtModuleOptions> =>
-    JwtConfig.getJwtConfig(configService),
+  useFactory: (): JwtModuleOptions => JwtConfig.getJwtConfig(),
   inject: [ConfigService],
 };

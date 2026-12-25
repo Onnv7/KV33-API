@@ -3,7 +3,7 @@ import { AuthContextProvider } from './auth-context.provider';
 
 describe('AuthContextProvider', () => {
   it('keeps the users of overlapping requests apart', async () => {
-    const provider = new AuthContextProvider({} as never);
+    const provider = new AuthContextProvider();
     const handle = (id: string, delay: number) =>
       new Promise<string | undefined>((resolve, reject) => {
         provider.runRequest(() => {

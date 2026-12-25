@@ -1,3 +1,9 @@
+import {
+  SwaggerSummary,
+  SwaggerConstant as LocalSwaggerConstant,
+} from './profile.swagger';
+import { UseFilters } from '@nestjs/common';
+import { ProfileExceptionFilter } from './profile.exception.filter';
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { ProfileService } from '../application/profile-service';
@@ -7,12 +13,10 @@ import { ResponseMessage } from '../../../shared/http/constants/response.constan
 import { AppController } from '../../../shared/http/app.controller';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import { UpdateProfileDto } from './profile.request';
-import {
-  SwaggerSummary,
-  SwaggerConstant,
-} from '../../../shared/http/constants/swagger.constant';
+import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant';
 
 @ApiTags('PROFILE')
+@UseFilters(ProfileExceptionFilter)
 @Controller('profile')
 export class ProfileController extends AppController {
   constructor(private readonly profileService: ProfileService) {
@@ -32,7 +36,7 @@ export class ProfileController extends AppController {
     return { message: ResponseMessage.GET, data };
   }
 
-  @ApiParam(SwaggerConstant.PROFILE_ID)
+  @ApiParam(LocalSwaggerConstant.PROFILE_ID)
   @ApiConfigApp({
     ...SwaggerSummary.PROFILE.UPDATE_PROFILE_BY_PROFILE_ID,
     allowedAllRoles: true,

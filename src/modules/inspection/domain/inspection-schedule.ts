@@ -6,7 +6,7 @@ import {
 } from '../../../shared/domain/enums';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
-export type InspectionFacility = {
+type InspectionFacility = {
   id: string;
   name: string;
   streetName: string;
@@ -16,7 +16,7 @@ export type InspectionFacility = {
 };
 
 export type Actor = { id: string; roles: string[] };
-export type ScheduleState = {
+type ScheduleState = {
   accountId: string;
   reported: boolean;
   hasPenalty: boolean;
@@ -30,7 +30,7 @@ export type ScheduleChange = {
   note?: string;
 };
 
-export type ScheduleFailure = 'forbidden' | 'reported';
+type ScheduleFailure = 'forbidden' | 'reported';
 export function editFailure(
   s: ScheduleState,
   actor: Actor,
@@ -61,7 +61,7 @@ export function deleteFailure(
   );
 }
 
-export type ScheduleTiming = {
+type ScheduleTiming = {
   reportedDay: string | null;
   scheduledDay: string | null;
   postponed: boolean;
@@ -139,7 +139,7 @@ export function getInspectionStatus(
     : InspectionStatus.OVERDUE;
 }
 
-export type ScheduleCounts = {
+type ScheduleCounts = {
   registered: number;
   reported: number;
   overdue: number;

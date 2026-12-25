@@ -1,0 +1,210 @@
+export enum ErrorCode {
+  NOT_FOUND = 1,
+  SERVER_ERROR = 2,
+  UNAUTHORIZED = 3,
+  DELETE = 4,
+  DATA_SEND_INVALID = 5,
+  EXISTED = 6,
+  FLOW_INCORRECT = 7,
+  FORBIDDEN = 8,
+}
+
+const ErrorMessage = {
+  [ErrorCode.NOT_FOUND]: 'Not found',
+  [ErrorCode.SERVER_ERROR]: 'Server error',
+  [ErrorCode.UNAUTHORIZED]: 'Unauthorized',
+  [ErrorCode.FORBIDDEN]: 'Forbidden',
+  [ErrorCode.DELETE]: 'Cant delete this data',
+  [ErrorCode.DATA_SEND_INVALID]: 'Data sent invalid',
+  [ErrorCode.EXISTED]: 'Data is existed',
+  [ErrorCode.FLOW_INCORRECT]: 'Incorrect flow',
+};
+
+export const ErrorResponseData = {
+  INSPECTION_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: 720,
+    subErrorMessage: 'You cannot modify this inspection schedule.',
+  },
+  INSPECTION_REPORTED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 721,
+    subErrorMessage: 'The inspection already has a report or penalty.',
+  },
+  INSPECTION_UNMANAGED: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: 722,
+    subErrorMessage: 'You do not manage this facility.',
+  },
+  INSPECTION_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 6,
+    subErrorMessage: 'Inspection schedule not found.',
+  },
+  INSPECTION_BATCH_CLOSED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 6,
+    subErrorMessage: 'There is no open batch for inspection registration.',
+  },
+  INVALID_INSPECTION_DATE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+    subErrorCode: ErrorCode.DATA_SEND_INVALID * 100 + 1,
+    subErrorMessage: 'The inspection date must be today or later.',
+  },
+  INSPECTION_ALREADY_SCHEDULED: {
+    errorCode: ErrorCode.EXISTED,
+    errorMessage: ErrorMessage[ErrorCode.EXISTED],
+    subErrorCode: ErrorCode.EXISTED * 100 + 2,
+    subErrorMessage:
+      'This account already has an inspection scheduled for this facility on that day.',
+  },
+  BATCH_NAME_EXISTED: {
+    errorCode: ErrorCode.EXISTED,
+    errorMessage: ErrorMessage[ErrorCode.EXISTED],
+    subErrorCode: ErrorCode.EXISTED * 100 + 3,
+    subErrorMessage: 'Batch name already exists',
+  },
+
+  USERNAME_EXISTED: {
+    errorCode: ErrorCode.EXISTED,
+    errorMessage: ErrorMessage[ErrorCode.EXISTED],
+    subErrorCode: ErrorCode.EXISTED * 100 + 1,
+    subErrorMessage: 'Username already exists',
+  },
+
+  USER_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 1,
+    subErrorMessage: 'User not found',
+  },
+  INDUSTRY_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 2,
+    subErrorMessage: 'Industry not found',
+  },
+
+  BATCH_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 3,
+    subErrorMessage: 'Batch not found',
+  },
+
+  FACILITY_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 4,
+    subErrorMessage: 'Facility not found',
+  },
+
+  APPENDIX_FACILITY_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 4,
+    subErrorMessage: 'Appendix facility not found',
+  },
+
+  FIELD_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: ErrorMessage[ErrorCode.NOT_FOUND],
+    subErrorCode: ErrorCode.NOT_FOUND * 100 + 5,
+    subErrorMessage: 'Field not found',
+  },
+
+  // FORBIDDEN
+  FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+  },
+  ACCOUNT_INACTIVE: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: ErrorCode.FORBIDDEN * 100 + 1,
+    subErrorMessage: 'Account is inactive',
+  },
+
+  // UNAUTHORIZED
+  UNAUTHORIZED: {
+    errorCode: ErrorCode.UNAUTHORIZED,
+    errorMessage: ErrorMessage[ErrorCode.UNAUTHORIZED],
+  },
+
+  CREDENTIAL_WRONG: {
+    errorCode: ErrorCode.UNAUTHORIZED,
+    errorMessage: ErrorMessage[ErrorCode.UNAUTHORIZED],
+    subErrorCode: ErrorCode.UNAUTHORIZED * 100 + 1,
+    subErrorMessage: 'Credential is wrong',
+  },
+
+  OWNER_PROFILE_NOT_FOUND: {
+    errorCode: ErrorCode.UNAUTHORIZED,
+    errorMessage: ErrorMessage[ErrorCode.UNAUTHORIZED],
+    subErrorCode: ErrorCode.UNAUTHORIZED * 100 + 2,
+    subErrorMessage: 'Profile not found',
+  },
+
+  // Data send invalid
+  DATA_SEND_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+  },
+
+  // incorrect flow
+  BATCH_OPEN_EXISTED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 1,
+    subErrorMessage: 'An open batch already exists',
+  },
+
+  BATCH_HAS_FACILITIES: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 2,
+    subErrorMessage: 'Batch has associated facilities',
+  },
+
+  CANT_DELETE_FACILITY: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 3,
+    subErrorMessage:
+      'Cannot delete facility because it has associated records.',
+  },
+
+  BATCH_CLOSED_CANNOT_UPDATE: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 4,
+    subErrorMessage: 'Closed batch cannot be updated',
+  },
+
+  FACILITY_RECORD_CARRIED_OVER: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 8,
+    subErrorMessage: 'The record continues in a later batch',
+  },
+
+  FACILITY_RECORD_STATUS_FLOW: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 7,
+    subErrorMessage: 'Only an active facility record can be ended',
+  },
+
+  NO_PREVIOUS_BATCH: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 5,
+    subErrorMessage: 'No previous batch exists',
+  },
+};

@@ -1,8 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  InspectionStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { InspectionStatus, InspectionType } from '../../../shared/domain/enums';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { InspectionResult } from '../domain/inspection-schedule';
@@ -32,7 +29,7 @@ export class InspectionRegistrationBatch {
   name: string;
 }
 
-export class InspectionScheduleItem {
+class InspectionScheduleItem {
   @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
   @ApiProperty({ nullable: true }) result: InspectionResult | null;
   @ApiProperty()

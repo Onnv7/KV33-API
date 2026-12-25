@@ -1,20 +1,36 @@
-import { Role } from '../../../shared/domain/enums';
-import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
+import { ErrorResponseData } from '../../../shared/domain/errors';
 import { AuthService } from './auth-service';
+
+function fakeStore() {
+  return {
+    active: jest.fn(),
+    login: jest.fn(),
+    exists: jest.fn(),
+    activeWithRoles: jest.fn(),
+    save: jest.fn(),
+    create: jest.fn(),
+    reset: jest.fn(),
+  };
+}
 
 describe('AuthService.refreshToken', () => {
   const setup = (account: object | null) => {
     const tokens = {
-      verifyRefreshToken: jest.fn(() => ({ id: 'u1', roles: [Role.ADMIN] })),
+      verifyRefreshToken: jest.fn((token: string) => ({
+        username: token,
+        id: 'u1',
+        roles: [Role.ADMIN],
+      })),
       generateAccessToken: jest.fn(() => 'access'),
       generateRefreshToken: jest.fn(() => 'refresh'),
     };
-    const accounts = { findOne: jest.fn().mockResolvedValue(account) };
+    const accounts = { activeWithRoles: jest.fn().mockResolvedValue(account) };
     const service = new AuthService(
-      {} as never,
-      accounts as never,
-      tokens as never,
-      {} as never,
+      { ...fakeStore(), ...accounts },
+      { compare: jest.fn(), hash: jest.fn(), hashDefault: jest.fn() },
+      tokens,
+      () => undefined,
     );
     return { service, tokens };
   };
@@ -48,5 +64,44 @@ describe('AuthService.refreshToken', () => {
     await expect(service.refreshToken('')).rejects.toMatchObject({
       errorData: ErrorResponseData.UNAUTHORIZED,
     });
+  });
+});
+
+describe('AuthService passwords', () => {
+  const store = fakeStore();
+  const passwords = {
+    compare: jest.fn(),
+    hash: jest.fn(),
+    hashDefault: jest.fn(),
+  };
+  const tokens = {
+    generateAccessToken: jest.fn(),
+    generateRefreshToken: jest.fn(),
+    verifyRefreshToken: jest.fn(),
+  };
+  const service = new AuthService(store, passwords, tokens, () => 'u1');
+  it('does not sign tokens for an incorrect password', async () => {
+    store.login.mockResolvedValue({
+      status: AccountStatus.ACTIVE,
+      password: 'stored',
+    });
+    passwords.compare.mockResolvedValue(false);
+    await expect(
+      service.loginAccount({ username: 'u', password: 'bad' }),
+    ).rejects.toMatchObject({ reason: 'CREDENTIAL_WRONG' });
+    expect(passwords.compare).toHaveBeenCalledWith('bad', 'stored');
+    expect(tokens.generateAccessToken).not.toHaveBeenCalled();
+    expect(tokens.generateRefreshToken).not.toHaveBeenCalled();
+  });
+  it('saves a replacement hash after checking the old password', async () => {
+    store.active.mockResolvedValue({ id: 'u1', password: 'stored' });
+    passwords.compare.mockResolvedValue(true);
+    passwords.hash.mockResolvedValue('new hash');
+    await service.changePassword(
+      { oldPassword: 'old', newPassword: 'new' },
+      'u1',
+    );
+    expect(passwords.compare).toHaveBeenCalledWith('old', 'stored');
+    expect(store.save).toHaveBeenCalledWith({ id: 'u1', password: 'new hash' });
   });
 });
