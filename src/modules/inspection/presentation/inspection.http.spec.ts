@@ -197,31 +197,6 @@ describe('Inspection HTTP contract', () => {
       expect(response).toMatchObject({ error: { subErrorCode: code } });
     };
 
-  it('records the report editor while preserving the first report time', async () => {
-    const reportedAt = new Date('2020-01-03T00:00:00Z');
-    result = { ...row, reportedAt };
-    const report = {
-      facilityStatus: 'ACTIVE',
-      guidelineCount: 1,
-      hasInsurance: false,
-      note: 'Visit',
-    };
-    await http()
-      .patch(path + '/create-report')
-      .send({ ...report, inspectionId: 'i', accountId: 'u' })
-      .expect(200);
-    expect(manager.update).toHaveBeenCalledWith(
-      InspectionEntity,
-      { id: 'i' },
-      {
-        ...report,
-        reportedAt,
-        inspectedOn: '2020-01-02',
-        editedBy: { id: 'u' },
-        updatedAt: expect.any(Date) as unknown,
-      },
-    );
-  });
   it.each([Role.ADMIN, Role.LEADER, officer])(
     'lists results and gates editor for %s',
     async (role) => {

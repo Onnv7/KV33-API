@@ -10,7 +10,11 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
-import { FacilityStatus, InspectionType } from '../../shared/domain/enums';
+import {
+  CoordinatingAgency,
+  FacilityStatus,
+  InspectionType,
+} from '../../shared/domain/enums';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
@@ -24,8 +28,19 @@ export class InspectionEntity {
   @JoinColumn({ name: 'facility_id' })
   facility: FacilityEntity;
 
-  @Column({ name: 'has_insurance', nullable: true })
-  hasInsurance?: boolean;
+  @Column({ name: 'has_insurance', type: 'boolean', nullable: true })
+  hasInsurance?: boolean | null;
+
+  @Column({ name: 'insurance_required', type: 'boolean', nullable: true })
+  insuranceRequired?: boolean | null;
+
+  @Column({
+    name: 'coordinating_agency',
+    type: 'enum',
+    enum: CoordinatingAgency,
+    nullable: true,
+  })
+  coordinatingAgency?: CoordinatingAgency | null;
 
   @Column({ name: 'type', enum: InspectionType, type: 'enum' })
   type?: InspectionType;
@@ -38,11 +53,11 @@ export class InspectionEntity {
   })
   facilityStatus?: FacilityStatus;
 
-  @Column({ name: 'guideline_count', nullable: true })
-  guidelineCount?: number;
+  @Column({ name: 'guideline_count', type: 'int', nullable: true })
+  guidelineCount?: number | null;
 
   @Column({ name: 'note', type: 'text', nullable: true })
-  note?: string;
+  note?: string | null;
 
   @Column({ name: 'registration_note', type: 'text', nullable: true })
   registrationNote?: string;
@@ -53,17 +68,17 @@ export class InspectionEntity {
 
   @OneToOne(() => PenaltyEntity)
   @JoinColumn({ name: 'penalty_id' })
-  penalty: PenaltyEntity;
+  penalty: PenaltyEntity | null;
 
   // The day of the visit; a late report has a later reportedAt.
   @Column({ name: 'inspected_on', type: 'date', nullable: true })
-  inspectedOn?: string;
+  inspectedOn?: string | null;
 
   @Column({ name: 'reportedAt', type: 'datetime', nullable: true })
-  reportedAt?: Date;
+  reportedAt?: Date | null;
 
   @Column({ name: 'postponed_at', type: 'datetime', nullable: true })
-  postponedAt?: Date;
+  postponedAt?: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

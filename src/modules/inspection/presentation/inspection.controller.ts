@@ -22,7 +22,6 @@ import {
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import {
   ImportSchedulesRequest,
-  CreateInspectionReportRequest,
   CreateInspectionScheduleRequest,
   UpdateInspectionScheduleRequest,
   InspectionStatisticsRequest,
@@ -64,19 +63,6 @@ export class InspectionController extends AppController {
       message: ResponseMessage.GET,
       data: await this.inspectionService.getRegistrationBatch(),
     };
-  }
-
-  @ApiConfigApp({
-    ...SwaggerSummary.INSPECTION.CREATE_INSPECTION_REPORT,
-    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
-  })
-  @Patch('/create-report')
-  async createInspectionReport(
-    @Req() request: { user: UserContextType },
-    @Body() body: CreateInspectionReportRequest,
-  ): Promise<ResponseAPI<void>> {
-    await this.inspectionService.createReport(request.user.id, body);
-    return { message: ResponseMessage.GET };
   }
 
   @ApiConfigApp({

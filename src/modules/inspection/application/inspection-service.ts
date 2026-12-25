@@ -14,7 +14,6 @@ import {
   type ImportCommand,
   type InspectionListQuery,
   type StatisticsQuery,
-  type InspectionReport,
   type InspectionStore,
 } from './inspection-port';
 
@@ -126,11 +125,5 @@ export class InspectionService {
 
   deleteSchedule(actor: Actor, id: string) {
     return this.store.deleteSchedule(actor, id);
-  }
-
-  async createReport(currentAccountId: string, report: InspectionReport) {
-    if (report.accountId !== currentAccountId)
-      throw new InspectionError('forbidden');
-    await this.store.saveReport(currentAccountId, report, this.today());
   }
 }

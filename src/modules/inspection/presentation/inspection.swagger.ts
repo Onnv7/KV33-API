@@ -11,10 +11,6 @@ const INSPECTION = {
     summary: 'Create inspection schedule list',
     status: HttpStatusCode.OK,
   },
-  CREATE_INSPECTION_REPORT: {
-    summary: 'Create inspection report',
-    status: HttpStatusCode.OK,
-  },
   GET_INSPECTION_SCHEDULE_LIST: {
     dataType: GetInspectionScheduleList,
     summary: 'Get inspection schedule list',

@@ -21,6 +21,36 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  REPORT_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: 730,
+    subErrorMessage: 'You cannot report this inspection.',
+  },
+  REPORT_LOCKED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 731,
+    subErrorMessage: 'Reporting is locked.',
+  },
+  REPORT_NOT_DUE: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 732,
+    subErrorMessage: 'The inspection day has not come yet.',
+  },
+  REPORT_HAS_RESULT: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 733,
+    subErrorMessage: 'The inspection already has a result.',
+  },
+  REPORT_HAS_PENALTY: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 734,
+    subErrorMessage: 'The report has a penalty.',
+  },
   INSPECTION_FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,
     errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],

@@ -1,0 +1,118 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Put,
+  Query,
+  Req,
+  UseFilters,
+} from '@nestjs/common';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { UserContextType } from '../../../shared/auth-context/auth-context.provider';
+import { Role } from '../../../shared/domain/enums';
+import { ResponseMessage } from '../../../shared/http/constants/response.constant';
+import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
+import type { ResponseAPI } from '../../../shared/http/response.model';
+import { ReportService } from '../application/report-service';
+import { ReportExceptionFilter } from './report-exception.filter';
+import {
+  SaveReportRequest,
+  SetManualWindowRequest,
+  SetWindowRequest,
+} from './report.request';
+import { ReportWindowResponse } from './report.response';
+
+type AuthenticatedRequest = { user: UserContextType };
+
+const readers = [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER];
+const writers = [Role.ADMIN, Role.INSPECTION_OFFICER];
+
+@ApiTags('Report')
+@UseFilters(ReportExceptionFilter)
+@Controller('report')
+export class ReportController {
+  constructor(private readonly reports: ReportService) {}
+
+  @ApiConfigApp({
+    summary: 'Get the reporting window',
+    dataType: ReportWindowResponse,
+    roles: readers,
+  })
+  @Get('window')
+  async getWindow(): Promise<ResponseAPI<ReportWindowResponse>> {
+    return { message: ResponseMessage.GET, data: await this.reports.window() };
+  }
+
+  @ApiConfigApp({
+    summary: 'Set the daily open and lock times',
+    dataType: ReportWindowResponse,
+    roles: [Role.ADMIN],
+  })
+  @Put('window')
+  async setWindow(
+    @Req() { user }: AuthenticatedRequest,
+    @Body() body: SetWindowRequest,
+  ): Promise<ResponseAPI<ReportWindowResponse>> {
+    const data = await this.reports.setWindow(user, body);
+    return { message: ResponseMessage.UPDATE, data };
+  }
+
+  @ApiConfigApp({
+    summary: 'Open or lock reporting now',
+    dataType: ReportWindowResponse,
+    roles: [Role.ADMIN],
+  })
+  @Put('window/manual')
+  async setManualWindow(
+    @Req() { user }: AuthenticatedRequest,
+    @Body() { isOpen }: SetManualWindowRequest,
+  ): Promise<ResponseAPI<ReportWindowResponse>> {
+    const data = await this.reports.setManual(user, isOpen);
+    return { message: ResponseMessage.UPDATE, data };
+  }
+
+  @ApiConfigApp({ summary: 'Mark a schedule as postponed', roles: writers })
+  @Put(':inspectionId/postponed')
+  async markPostponed(
+    @Req() { user }: AuthenticatedRequest,
+    @Param('inspectionId') inspectionId: string,
+  ): Promise<ResponseAPI<void>> {
+    await this.reports.setPostponed(user, inspectionId, true);
+    return { message: ResponseMessage.UPDATE };
+  }
+
+  @ApiConfigApp({ summary: 'Clear the postponed mark', roles: writers })
+  @Delete(':inspectionId/postponed')
+  async clearPostponed(
+    @Req() { user }: AuthenticatedRequest,
+    @Param('inspectionId') inspectionId: string,
+  ): Promise<ResponseAPI<void>> {
+    await this.reports.setPostponed(user, inspectionId, false);
+    return { message: ResponseMessage.UPDATE };
+  }
+
+  @ApiConfigApp({ summary: 'Save an inspection report', roles: writers })
+  @Put(':inspectionId')
+  async save(
+    @Req() { user }: AuthenticatedRequest,
+    @Param('inspectionId') inspectionId: string,
+    @Body() body: SaveReportRequest,
+  ): Promise<ResponseAPI<void>> {
+    await this.reports.save(user, inspectionId, body);
+    return { message: ResponseMessage.UPDATE };
+  }
+
+  @ApiConfigApp({ summary: 'Delete an inspection report', roles: writers })
+  @ApiQuery({ name: 'withPenalty', required: false, type: Boolean })
+  @Delete(':inspectionId')
+  async remove(
+    @Req() { user }: AuthenticatedRequest,
+    @Param('inspectionId') inspectionId: string,
+    @Query('withPenalty') withPenalty?: string,
+  ): Promise<ResponseAPI<void>> {
+    await this.reports.remove(user, inspectionId, withPenalty === 'true');
+    return { message: ResponseMessage.DELETE };
+  }
+}

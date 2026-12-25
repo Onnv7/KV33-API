@@ -142,48 +142,6 @@ export class CreateInspectionScheduleRequest {
   inspectionRegisterList: InspectionScheduleDto[];
 }
 
-export class CreateInspectionReportRequest {
-  @ApiProperty(SwaggerBody.INSPECTION_ID)
-  @IsNotEmpty()
-  @IsString()
-  inspectionId: string;
-
-  @ApiPropertyOptional({
-    type: String,
-    example: '2026-12-24',
-    description: 'Day of the visit. Defaults to the scheduled day.',
-  })
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  @IsDateString({ strict: true })
-  inspectedOn?: string;
-
-  @ApiProperty(SwaggerBody.HAS_INSURANCE)
-  @IsNotEmpty()
-  @IsBoolean()
-  hasInsurance: boolean;
-
-  @ApiProperty(SwaggerBody.FACILITY_STATUS)
-  @IsNotEmpty()
-  @IsEnum(FacilityStatus)
-  facilityStatus: FacilityStatus;
-
-  @ApiProperty(SwaggerBody.GUIDELINE_COUNT)
-  @IsNotEmpty()
-  @IsNumber()
-  guidelineCount: number;
-
-  @ApiProperty(SwaggerBody.ACCOUNT_ID)
-  @IsNotEmpty()
-  @IsString()
-  accountId: string;
-
-  @ApiProperty(SwaggerBody.NOTE)
-  @IsOptional()
-  @IsString()
-  note?: string;
-}
-
 export class UpdateInspectionScheduleRequest {
   @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)

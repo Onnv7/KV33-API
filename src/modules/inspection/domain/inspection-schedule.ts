@@ -113,16 +113,6 @@ export function parseInspectionDay(value: string): string | null {
     : null;
 }
 
-// Late reports are allowed; reporting a visit that has not happened is not.
-export function resolveInspectedOn(
-  requested: string | undefined,
-  scheduled: string | null,
-  today: string,
-): string | null {
-  const day = requested ?? scheduled ?? today;
-  return day > today ? null : day;
-}
-
 export function getInspectionStatus(
   schedule: Pick<
     StoredInspectionSchedule,

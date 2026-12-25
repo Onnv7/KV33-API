@@ -39,16 +39,6 @@ export type RegistrationCommand = {
   entries: RegistrationEntry[];
 };
 
-export type InspectionReport = {
-  inspectionId: string;
-  accountId: string;
-  inspectedOn?: string;
-  hasInsurance: boolean;
-  facilityStatus: FacilityStatus;
-  guidelineCount: number;
-  note?: string;
-};
-
 export type InspectionFailure =
   | 'forbidden'
   | 'invalid'
@@ -82,11 +72,6 @@ export interface InspectionStore {
   deleteSchedule(actor: Actor, id: string): Promise<void>;
   importSchedules(actor: Actor, command: ImportCommand): Promise<ImportResult>;
   register(command: RegistrationCommand): Promise<void>;
-  saveReport(
-    actorId: string,
-    report: InspectionReport,
-    today: string,
-  ): Promise<void>;
 }
 
 export class InspectionError extends Error {

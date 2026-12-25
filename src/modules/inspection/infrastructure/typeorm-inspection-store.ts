@@ -12,7 +12,6 @@ import {
   type ImportCommand,
   type InspectionListQuery,
   type StatisticsQuery,
-  type InspectionReport,
   type InspectionStore,
 } from '../application/inspection-port';
 import { inspectionDay, scheduleDay } from './inspection-clock';
@@ -21,7 +20,6 @@ import { fullName, lastUpdateOf } from '../../../shared/domain/last-update';
 
 import { scheduleWrites } from './inspection-schedule-writes';
 import { importSchedules } from './inspection-import';
-import { saveReport } from './inspection-report';
 @Injectable()
 export class TypeOrmInspectionStore implements InspectionStore {
   constructor(
@@ -103,9 +101,6 @@ export class TypeOrmInspectionStore implements InspectionStore {
   readonly deleteSchedule: InspectionStore['deleteSchedule'];
   importSchedules(actor: Actor, command: ImportCommand) {
     return importSchedules(this.inspections, actor, command);
-  }
-  saveReport(actorId: string, report: InspectionReport, today: string) {
-    return saveReport(this.inspections, actorId, report, today);
   }
 }
 function latestDate(inspection: InspectionEntity) {
