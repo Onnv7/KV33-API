@@ -10,7 +10,6 @@ import {
   IsInt,
   IsNotEmpty,
   IsObject,
-  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -21,11 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import {
-  FacilityStatus,
-  InspectionStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { InspectionStatus, InspectionType } from '../../../shared/domain/enums';
 import { Transform, Type } from 'class-transformer';
 
 export class InspectionListRequest {

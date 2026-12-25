@@ -1,5 +1,4 @@
 import type {
-  FacilityStatus,
   InspectionStatus,
   InspectionType,
 } from '../../../shared/domain/enums';
