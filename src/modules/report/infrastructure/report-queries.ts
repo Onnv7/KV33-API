@@ -1,0 +1,321 @@
+import type { EntityManager, SelectQueryBuilder } from 'typeorm';
+import { AppendixEntity } from '../../../database/entities/appendix.entity';
+import { InspectionEntity } from '../../../database/entities/inspection.entity';
+import { InspectionRescheduleEntity } from '../../../database/entities/inspection-reschedule.entity';
+import { FacilityAppendix } from '../../../shared/domain/enums';
+import { lastUpdateOf } from '../../../shared/domain/last-update';
+import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
+import type {
+  PendingQuery,
+  ReportListQuery,
+  StoredReport,
+  StoredSchedule,
+  SummaryQuery,
+} from '../application/report-port';
+import type { ReportGroup, ScheduleGroup } from '../domain/report-summary';
+
+const officerName =
+  "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), officer.username)";
+const scheduledDay = 'DATE(schedule.latest)';
+const visitDay = `COALESCE(i.inspectedOn, ${scheduledDay})`;
+const pending = `i.reportedAt IS NULL AND ${scheduledDay} <= :today`;
+const reportedDay =
+  "DATE(COALESCE(CONVERT_TZ(i.reportedAt, :localZone, '+07:00'), TIMESTAMPADD(MINUTE, :toVietnam, i.reportedAt)))";
+const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
+
+type Query = SelectQueryBuilder<InspectionEntity>;
+type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed'> &
+  Omit<StoredSchedule['facility'], 'id' | 'group'> & {
+    facilityId: string;
+    facilityGroup: number | string | null;
+    postponed: number;
+  };
+type RawReport = RawSchedule &
+  Omit<
+    StoredReport,
+    | keyof StoredSchedule
+    | 'reportedOn'
+    | 'lastUpdate'
+    | 'insuranceRequired'
+    | 'hasInsurance'
+    | 'hasPenalty'
+  > & {
+    reportedAt: Date;
+    insuranceRequired: number | null;
+    hasInsurance: number | null;
+    hasPenalty: number;
+    updatedAt: Date;
+    editorFirstName: string | null;
+    editorLastName: string | null;
+  };
+
+function facilityGroup(value: number | string | null) {
+  if (value === 1 || value === '1') return 1;
+  if (value === 2 || value === '2') return 2;
+  return null;
+}
+
+function scheduleOf(row: RawSchedule): StoredSchedule {
+  return {
+    id: row.id,
+    officerId: row.officerId,
+    officerName: row.officerName,
+    type: row.type,
+    scheduledOn: row.scheduledOn,
+    postponed: Boolean(row.postponed),
+    facility: {
+      id: row.facilityId,
+      name: row.name,
+      address: row.address,
+      ward: row.ward,
+      pc07RecordCode: row.pc07RecordCode,
+      ownerType: row.ownerType,
+      group: facilityGroup(row.facilityGroup),
+    },
+  };
+}
+
+function nullableBoolean(value: number | null) {
+  return value === null ? null : Boolean(Number(value));
+}
+
+function reportOf(row: RawReport): StoredReport {
+  return {
+    ...scheduleOf(row),
+    inspectedOn: row.inspectedOn,
+    reportedOn: inspectionToday(row.reportedAt),
+    facilityStatus: row.facilityStatus,
+    insuranceRequired: nullableBoolean(row.insuranceRequired),
+    hasInsurance: nullableBoolean(row.hasInsurance),
+    coordinatingAgency: row.coordinatingAgency,
+    guidelineCount: row.guidelineCount,
+    note: row.note,
+    hasPenalty: Boolean(row.hasPenalty),
+    lastUpdate: lastUpdateOf({
+      updatedAt: row.updatedAt,
+      editedBy: {
+        profile: {
+          firstName: row.editorFirstName ?? '',
+          lastName: row.editorLastName ?? '',
+        },
+      },
+    }),
+  };
+}
+
+function base(
+  manager: EntityManager,
+  { officerId, keyword }: { officerId?: string; keyword?: string },
+) {
+  const query = manager
+    .createQueryBuilder(InspectionEntity, 'i')
+    .innerJoin('i.account', 'officer')
+    .leftJoin('officer.profile', 'profile')
+    .innerJoin('i.facility', 'facility')
+    .leftJoin(
+      (subquery) =>
+        subquery
+          .from(InspectionRescheduleEntity, 'r')
+          .select('r.inspection_id', 'inspectionId')
+          .addSelect('MAX(r.date)', 'latest')
+          .groupBy('r.inspection_id'),
+      'schedule',
+      'schedule.inspectionId = i.id',
+    )
+    .select('officer.id', 'officerId')
+    .addSelect(officerName, 'officerName');
+  if (officerId !== undefined)
+    query.andWhere('officer.id = :officerId', { officerId });
+  if (keyword) {
+    query.andWhere(
+      `(LOCATE(:keyword, facility.name) > 0 OR LOCATE(:keyword, facility.pc07RecordCode) > 0 OR LOCATE(:keyword, ${officerName}) > 0)`,
+      { keyword },
+    );
+  }
+  return query;
+}
+
+function withFacilityGroup(query: Query) {
+  return query.leftJoin(
+    (subquery) =>
+      subquery
+        .from('facility_appendix', 'fa')
+        .innerJoin(AppendixEntity, 'appendix', 'appendix.id = fa.appendix_id')
+        .select('fa.facility_id', 'facilityId')
+        .addSelect(
+          'MIN(CASE WHEN appendix.name = :groupOne THEN 1 ELSE 2 END)',
+          'facilityGroup',
+        )
+        .where('appendix.name IN (:...inspectionGroups)', {
+          groupOne: FacilityAppendix.APPENDIX_2_GROUP_1,
+          inspectionGroups: [
+            FacilityAppendix.APPENDIX_2_GROUP_1,
+            FacilityAppendix.APPENDIX_2_GROUP_2,
+          ],
+        })
+        .groupBy('fa.facility_id'),
+    'appendixGroup',
+    'appendixGroup.facilityId = facility.id',
+  );
+}
+
+function inRange(
+  query: Query,
+  day: string,
+  { from, to }: Partial<SummaryQuery>,
+) {
+  if (from !== undefined) query.andWhere(`${day} >= :from`, { from });
+  if (to !== undefined) query.andWhere(`${day} <= :to`, { to });
+  return query;
+}
+
+function reported(query: Query, range: Partial<SummaryQuery>) {
+  return inRange(query.andWhere('i.reportedAt IS NOT NULL'), visitDay, range);
+}
+
+function withReportedDay(query: Query) {
+  return query.setParameters({
+    localZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    toVietnam: 420 + new Date().getTimezoneOffset(),
+  });
+}
+
+function selectSchedule(query: Query) {
+  return withFacilityGroup(query)
+    .addSelect('i.id', 'id')
+    .addSelect('i.type', 'type')
+    .addSelect("DATE_FORMAT(schedule.latest, '%Y-%m-%d')", 'scheduledOn')
+    .addSelect('i.postponedAt IS NOT NULL', 'postponed')
+    .addSelect('facility.id', 'facilityId')
+    .addSelect('facility.name', 'name')
+    .addSelect(
+      "CONCAT_WS(', ', facility.streetName, facility.neighborhood, facility.ward)",
+      'address',
+    )
+    .addSelect('facility.ward', 'ward')
+    .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
+    .addSelect('facility.ownerType', 'ownerType')
+    .addSelect('appendixGroup.facilityGroup', 'facilityGroup');
+}
+
+async function selectPage<Raw, Row>(
+  query: Query,
+  { page, pageSize }: PendingQuery,
+  map: (row: Raw) => Row,
+) {
+  const totalItems = await query.getCount();
+  const offset = (page - 1) * pageSize;
+  if (offset >= totalItems) return { totalItems, items: [] };
+  const rows = await query.offset(offset).limit(pageSize).getRawMany<Raw>();
+  return { totalItems, items: rows.map(map) };
+}
+
+export function queryPending(
+  manager: EntityManager,
+  filters: PendingQuery,
+  today: string,
+) {
+  const query = selectSchedule(base(manager, filters))
+    .andWhere(pending, { today })
+    .orderBy(scheduledDay, 'ASC')
+    .addOrderBy('i.id', 'ASC');
+  return selectPage(query, filters, scheduleOf);
+}
+
+export function queryReports(manager: EntityManager, filters: ReportListQuery) {
+  const query = selectSchedule(reported(base(manager, filters), filters))
+    .leftJoin('i.editedBy', 'editor')
+    .leftJoin('editor.profile', 'editorProfile')
+    .addSelect("DATE_FORMAT(i.inspectedOn, '%Y-%m-%d')", 'inspectedOn')
+    .addSelect('i.reportedAt', 'reportedAt')
+    .addSelect('i.facilityStatus', 'facilityStatus')
+    .addSelect('i.insuranceRequired', 'insuranceRequired')
+    .addSelect('i.hasInsurance', 'hasInsurance')
+    .addSelect('i.coordinatingAgency', 'coordinatingAgency')
+    .addSelect('i.guidelineCount', 'guidelineCount')
+    .addSelect('i.note', 'note')
+    .addSelect('i.penalty_id IS NOT NULL', 'hasPenalty')
+    .addSelect('i.updatedAt', 'updatedAt')
+    .addSelect('editorProfile.firstName', 'editorFirstName')
+    .addSelect('editorProfile.lastName', 'editorLastName')
+    .orderBy(visitDay, 'DESC')
+    .addOrderBy('i.id', 'DESC');
+  if (filters.onlyLate) withReportedDay(query).andWhere(late);
+  return selectPage(query, filters, reportOf);
+}
+
+async function reportGroups(
+  manager: EntityManager,
+  filters: SummaryQuery,
+): Promise<ReportGroup[]> {
+  const rows = await withReportedDay(
+    withFacilityGroup(reported(base(manager, filters), filters)),
+  )
+    .addSelect('i.type', 'type')
+    .addSelect('appendixGroup.facilityGroup', 'group')
+    .addSelect('i.facilityStatus', 'facilityStatus')
+    .addSelect('i.coordinatingAgency', 'coordinatingAgency')
+    .addSelect('COUNT(*)', 'visits')
+    .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
+    .addSelect('COALESCE(SUM(i.guidelineCount), 0)', 'guidelines')
+    .addSelect(
+      'COUNT(CASE WHEN i.insuranceRequired = 1 THEN 1 END)',
+      'insuranceRequired',
+    )
+    .addSelect(
+      'COUNT(CASE WHEN i.hasInsurance = 1 THEN 1 END)',
+      'insuranceBought',
+    )
+    .addSelect(
+      'COUNT(CASE WHEN i.insuranceRequired = 1 AND i.hasInsurance = 0 THEN 1 END)',
+      'insuranceMissing',
+    )
+    .groupBy('officer.id')
+    .addGroupBy(officerName)
+    .addGroupBy('i.type')
+    .addGroupBy('appendixGroup.facilityGroup')
+    .addGroupBy('i.facilityStatus')
+    .addGroupBy('i.coordinatingAgency')
+    .getRawMany<ReportGroup>();
+  return rows.map((row) => ({
+    ...row,
+    group: facilityGroup(row.group),
+    visits: Number(row.visits),
+    late: Number(row.late),
+    guidelines: Number(row.guidelines),
+    insuranceRequired: Number(row.insuranceRequired),
+    insuranceBought: Number(row.insuranceBought),
+    insuranceMissing: Number(row.insuranceMissing),
+  }));
+}
+
+async function scheduleGroups(
+  manager: EntityManager,
+  filters: SummaryQuery,
+  today: string,
+): Promise<ScheduleGroup[]> {
+  const rows = await inRange(base(manager, filters), scheduledDay, filters)
+    .andWhere(`(i.postponedAt IS NOT NULL OR (${pending}))`, { today })
+    .addSelect('COUNT(i.postponedAt)', 'postponed')
+    .addSelect(`COUNT(CASE WHEN ${pending} THEN 1 END)`, 'pending')
+    .groupBy('officer.id')
+    .addGroupBy(officerName)
+    .getRawMany<ScheduleGroup>();
+  return rows.map((row) => ({
+    ...row,
+    postponed: Number(row.postponed),
+    pending: Number(row.pending),
+  }));
+}
+
+export async function queryReportGroups(
+  manager: EntityManager,
+  filters: SummaryQuery,
+  today: string,
+) {
+  const [reports, schedules] = await Promise.all([
+    reportGroups(manager, filters),
+    scheduleGroups(manager, filters, today),
+  ]);
+  return { reports, schedules };
+}

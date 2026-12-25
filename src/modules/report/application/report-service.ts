@@ -1,17 +1,90 @@
 import { Role } from '../../../shared/domain/enums';
-import type { Actor } from '../../inspection/domain/inspection-schedule';
+import { adminUpdate } from '../../../shared/domain/last-update';
+import {
+  isLateReport,
+  parseInspectionDay,
+  type Actor,
+} from '../../inspection/domain/inspection-schedule';
 import {
   defaultWindow,
   isValidWindow,
   windowState,
   type WindowTimes,
 } from '../domain/report-window';
-import type { ReportClock } from '../domain/report-rules';
+import {
+  deleteFailure,
+  saveFailure,
+  type ReportClock,
+} from '../domain/report-rules';
+import { summarizeReports } from '../domain/report-summary';
 import {
   ReportError,
+  type PendingQuery,
   type ReportFields,
+  type ReportListQuery,
+  type ReportPage,
   type ReportStore,
+  type StoredSchedule,
+  type SummaryQuery,
 } from './report-port';
+
+function validateRange(from?: string, to?: string) {
+  if (
+    (from !== undefined &&
+      (typeof from !== 'string' || !parseInspectionDay(from))) ||
+    (to !== undefined && (typeof to !== 'string' || !parseInspectionDay(to))) ||
+    (from !== undefined && to !== undefined && from > to)
+  )
+    throw new ReportError('invalid');
+}
+
+function validatePage({ page, pageSize, keyword }: PendingQuery) {
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > 100 ||
+    (keyword !== undefined &&
+      (typeof keyword !== 'string' || Array.from(keyword).length > 200))
+  )
+    throw new ReportError('invalid');
+}
+
+function scope<T extends { officerId?: string }>(actor: Actor, query: T): T {
+  return {
+    ...query,
+    officerId:
+      actor.role === Role.INSPECTION_OFFICER ? actor.id : query.officerId,
+  };
+}
+
+function pageOf<T, R>(
+  { page, pageSize }: PendingQuery,
+  { items, totalItems }: ReportPage<T>,
+  map: (item: T) => R,
+) {
+  return {
+    items: items.map(map),
+    totalItems,
+    page,
+    pageSize,
+    totalPages: Math.ceil(totalItems / pageSize),
+  };
+}
+
+function reportState(
+  row: StoredSchedule,
+  reportedDay: string | null,
+  hasPenalty: boolean,
+) {
+  return {
+    accountId: row.officerId,
+    scheduledDay: row.scheduledOn,
+    reportedDay,
+    hasPenalty,
+  };
+}
 
 export class ReportService {
   constructor(
@@ -19,6 +92,47 @@ export class ReportService {
     private readonly vietnamDay: (at: Date) => string,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  async pending(actor: Actor, query: PendingQuery) {
+    validatePage(query);
+    const clock = await this.clock();
+    const rows = await this.store.pending(scope(actor, query), clock.today);
+    return pageOf(query, rows, (row) => ({
+      ...row,
+      canReport:
+        saveFailure(actor, reportState(row, null, false), clock) === null,
+    }));
+  }
+
+  async list(actor: Actor, query: ReportListQuery) {
+    validatePage(query);
+    validateRange(query.from, query.to);
+    const clock = await this.clock();
+    const rows = await this.store.list(scope(actor, query));
+    return pageOf(query, rows, ({ lastUpdate, ...row }) => {
+      const state = reportState(row, row.reportedOn, row.hasPenalty);
+      const canEdit = saveFailure(actor, state, clock) === null;
+      return {
+        ...row,
+        late: isLateReport({ ...state, postponed: row.postponed }),
+        canReport: canEdit,
+        canEdit,
+        canDelete: deleteFailure(actor, state, clock, true) === null,
+        ...adminUpdate(actor.role, lastUpdate),
+      };
+    });
+  }
+
+  async summary(actor: Actor, query: SummaryQuery) {
+    if (query.from === undefined || query.to === undefined)
+      throw new ReportError('invalid');
+    validateRange(query.from, query.to);
+    const { reports, schedules } = await this.store.groups(
+      scope(actor, query),
+      this.vietnamDay(this.now()),
+    );
+    return summarizeReports(reports, schedules);
+  }
 
   async save(actor: Actor, inspectionId: string, fields: ReportFields) {
     const hasInsurance = fields.insuranceRequired && fields.hasInsurance;

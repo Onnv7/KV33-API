@@ -1,4 +1,126 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  CoordinatingAgency,
+  FacilityStatus,
+  InspectionType,
+  OwnerType,
+} from '../../../shared/domain/enums';
+
+class ReportFacilityResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() address: string;
+  @ApiProperty() ward: string;
+  @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
+  @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
+  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
+}
+
+class PendingReportResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() officerId: string;
+  @ApiProperty() officerName: string;
+  @ApiProperty({ type: ReportFacilityResponse })
+  facility: ReportFacilityResponse;
+  @ApiProperty({ enum: InspectionType, nullable: true })
+  type: InspectionType | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) scheduledOn:
+    string | null;
+  @ApiProperty() postponed: boolean;
+  @ApiProperty() canReport: boolean;
+}
+
+class ReportLastUpdateResponse {
+  @ApiProperty({ type: String, nullable: true }) by: string | null;
+  @ApiProperty({ format: 'date-time' }) at: string;
+}
+
+class SubmittedReportResponse extends PendingReportResponse {
+  @ApiProperty({ type: String, format: 'date', nullable: true }) inspectedOn:
+    string | null;
+  @ApiProperty({ format: 'date' }) reportedOn: string;
+  @ApiProperty() late: boolean;
+  @ApiProperty({ enum: FacilityStatus, nullable: true })
+  facilityStatus: FacilityStatus | null;
+  @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
+    boolean | null;
+  @ApiProperty({ type: Boolean, nullable: true }) hasInsurance: boolean | null;
+  @ApiProperty({ enum: CoordinatingAgency, nullable: true })
+  coordinatingAgency: CoordinatingAgency | null;
+  @ApiProperty({ type: Number, nullable: true }) guidelineCount: number | null;
+  @ApiProperty({ type: String, nullable: true }) note: string | null;
+  @ApiProperty() hasPenalty: boolean;
+  @ApiProperty() canEdit: boolean;
+  @ApiProperty() canDelete: boolean;
+  @ApiPropertyOptional({ type: ReportLastUpdateResponse })
+  lastUpdate?: ReportLastUpdateResponse;
+}
+
+class PaginationResponse {
+  @ApiProperty() totalItems: number;
+  @ApiProperty() page: number;
+  @ApiProperty() pageSize: number;
+  @ApiProperty() totalPages: number;
+}
+
+export class PendingReportPageResponse extends PaginationResponse {
+  @ApiProperty({ type: [PendingReportResponse] })
+  items: PendingReportResponse[];
+}
+
+export class ReportPageResponse extends PaginationResponse {
+  @ApiProperty({ type: [SubmittedReportResponse] })
+  items: SubmittedReportResponse[];
+}
+
+class OfficerReportSummaryResponse {
+  @ApiProperty() officerId: string;
+  @ApiProperty() officerName: string;
+  @ApiProperty() visits: number;
+  @ApiProperty() late: number;
+  @ApiProperty() guidelines: number;
+  @ApiProperty() postponed: number;
+  @ApiProperty() pending: number;
+}
+
+function countProperties(keys: string[]) {
+  return Object.fromEntries(
+    keys.map((key) => [key, { type: 'integer' as const, minimum: 0 }]),
+  );
+}
+
+export class ReportSummaryResponse {
+  @ApiProperty() visits: number;
+  @ApiProperty() periodic: number;
+  @ApiProperty() unscheduled: number;
+  @ApiProperty() group1: number;
+  @ApiProperty() group2: number;
+  @ApiProperty() guidelines: number;
+  @ApiProperty() insuranceRequired: number;
+  @ApiProperty() insuranceBought: number;
+  @ApiProperty() insuranceMissing: number;
+  @ApiProperty() late: number;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: false,
+    properties: countProperties(Object.values(FacilityStatus)),
+    required: Object.values(FacilityStatus),
+  })
+  byFacilityStatus: Record<FacilityStatus, number>;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: false,
+    properties: countProperties(Object.values(CoordinatingAgency)),
+    required: Object.values(CoordinatingAgency),
+  })
+  byAgency: Record<CoordinatingAgency, number>;
+
+  @ApiProperty() postponed: number;
+  @ApiProperty() pending: number;
+  @ApiProperty({ type: [OfficerReportSummaryResponse] })
+  officers: OfficerReportSummaryResponse[];
+}
 
 export class ReportWindowResponse {
   @ApiProperty() openTime: string;

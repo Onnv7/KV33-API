@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  Allow,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -13,6 +15,61 @@ import {
   CoordinatingAgency,
   FacilityStatus,
 } from '../../../shared/domain/enums';
+
+class OfficerFilterRequest {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  officerId?: string;
+}
+
+export class PendingReportRequest extends OfficerFilterRequest {
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @Allow()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN,
+  )
+  page = 1;
+
+  @ApiPropertyOptional({ default: 10, minimum: 1, maximum: 100 })
+  @Allow()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN,
+  )
+  pageSize = 10;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @Allow()
+  keyword?: string;
+}
+
+export class ReportListRequest extends PendingReportRequest {
+  @ApiPropertyOptional({ format: 'date' })
+  @Allow()
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @Allow()
+  to?: string;
+
+  @ApiPropertyOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsOptional()
+  @IsBoolean()
+  onlyLate?: boolean;
+}
+
+export class ReportSummaryRequest extends OfficerFilterRequest {
+  @ApiProperty({ format: 'date' })
+  @Allow()
+  from: string;
+
+  @ApiProperty({ format: 'date' })
+  @Allow()
+  to: string;
+}
 
 export class SaveReportRequest {
   @ApiProperty({ example: '2026-12-25' })

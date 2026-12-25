@@ -3,9 +3,20 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ReportWindowEntity } from '../../../database/entities/report-window.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
-import type { ReportFields, ReportStore } from '../application/report-port';
+import type {
+  PendingQuery,
+  ReportFields,
+  ReportListQuery,
+  ReportStore,
+  SummaryQuery,
+} from '../application/report-port';
 import type { ReportClock } from '../domain/report-rules';
 import type { WindowSettings } from '../domain/report-window';
+import {
+  queryPending,
+  queryReportGroups,
+  queryReports,
+} from './report-queries';
 import { removeReport, saveReport, setPostponed } from './report-writes';
 
 const WINDOW_ID = 1;
@@ -13,6 +24,18 @@ const WINDOW_ID = 1;
 @Injectable()
 export class TypeOrmReportStore implements ReportStore {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  pending(query: PendingQuery, today: string) {
+    return queryPending(this.dataSource.manager, query, today);
+  }
+
+  list(query: ReportListQuery) {
+    return queryReports(this.dataSource.manager, query);
+  }
+
+  groups(query: SummaryQuery, today: string) {
+    return queryReportGroups(this.dataSource.manager, query, today);
+  }
 
   findWindow(): Promise<WindowSettings | null> {
     return this.dataSource.manager.findOneBy(ReportWindowEntity, {

@@ -18,11 +18,19 @@ import type { ResponseAPI } from '../../../shared/http/response.model';
 import { ReportService } from '../application/report-service';
 import { ReportExceptionFilter } from './report-exception.filter';
 import {
+  PendingReportRequest,
+  ReportListRequest,
+  ReportSummaryRequest,
   SaveReportRequest,
   SetManualWindowRequest,
   SetWindowRequest,
 } from './report.request';
-import { ReportWindowResponse } from './report.response';
+import {
+  PendingReportPageResponse,
+  ReportPageResponse,
+  ReportSummaryResponse,
+  ReportWindowResponse,
+} from './report.response';
 
 type AuthenticatedRequest = { user: UserContextType };
 
@@ -34,6 +42,54 @@ const writers = [Role.ADMIN, Role.INSPECTION_OFFICER];
 @Controller('report')
 export class ReportController {
   constructor(private readonly reports: ReportService) {}
+
+  @ApiConfigApp({
+    summary: 'List pending reports',
+    dataType: PendingReportPageResponse,
+    roles: readers,
+  })
+  @Get('pending')
+  async pending(
+    @Req() { user }: AuthenticatedRequest,
+    @Query() query: PendingReportRequest,
+  ): Promise<ResponseAPI<PendingReportPageResponse>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.reports.pending(user, query),
+    };
+  }
+
+  @ApiConfigApp({
+    summary: 'List submitted reports',
+    dataType: ReportPageResponse,
+    roles: readers,
+  })
+  @Get()
+  async list(
+    @Req() { user }: AuthenticatedRequest,
+    @Query() query: ReportListRequest,
+  ): Promise<ResponseAPI<ReportPageResponse>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.reports.list(user, query),
+    };
+  }
+
+  @ApiConfigApp({
+    summary: 'Summarize reports',
+    dataType: ReportSummaryResponse,
+    roles: readers,
+  })
+  @Get('summary')
+  async summary(
+    @Req() { user }: AuthenticatedRequest,
+    @Query() query: ReportSummaryRequest,
+  ): Promise<ResponseAPI<ReportSummaryResponse>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.reports.summary(user, query),
+    };
+  }
 
   @ApiConfigApp({
     summary: 'Get the reporting window',
