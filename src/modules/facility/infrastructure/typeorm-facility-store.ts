@@ -6,7 +6,9 @@ import { IndustryRepository } from '../../industry/infrastructure/industry.repos
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
 import { FacilityAppendixRepository } from './facility-appendix.repository';
 import {
+  AccountStatus,
   BatchStatus,
+  Role,
   type FacilityAppendix,
 } from '../../../shared/domain/enums';
 import { In } from 'typeorm';
@@ -32,6 +34,14 @@ export class TypeOrmFacilityStore implements FacilityStore {
 
   async findAccount(id: string) {
     return await this.accountRepository.findOneBy({ id });
+  }
+
+  findActiveOfficer(id: string) {
+    return this.accountRepository.findOneBy({
+      id,
+      status: AccountStatus.ACTIVE,
+      role: { name: Role.INSPECTION_OFFICER },
+    });
   }
 
   async findOpenBatch(id: string) {

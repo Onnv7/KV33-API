@@ -199,3 +199,69 @@ describe('FacilityService.deleteFacilityList', () => {
     expect(softDelete.mock.calls).toEqual([[list]]);
   });
 });
+
+describe('FacilityService creating for an officer', () => {
+  const owner = { id: 'u1' };
+  const setup = () => {
+    const store = {
+      findAccount: jest.fn().mockResolvedValue(owner),
+      findActiveOfficer: jest.fn((id: string) =>
+        Promise.resolve(id === owner.id ? owner : null),
+      ),
+      findOpenBatch: jest.fn().mockResolvedValue({ id: 'batch-1' }),
+      findIndustry: jest.fn().mockResolvedValue({ id: 'i1' }),
+      findByNames: jest.fn().mockResolvedValue([{ id: 'a3' }]),
+      create: jest.fn((data: unknown) => data),
+      saveCreated: jest.fn((data: unknown) => Promise.resolve(data)),
+      saveList: jest.fn(),
+    };
+    return { store, service: new FacilityService(store as never) };
+  };
+  const facility = {
+    industryId: 'i1',
+    commandCenter: {},
+    facilityAppendixList: [FacilityAppendix.APPENDIX_3],
+  };
+  const single = (accountId?: string) =>
+    ({ ...facility, batchId: 'batch-1', accountId }) as never;
+  const list = (accountId?: string) =>
+    ({ facilityList: [facility], batchId: 'batch-1', accountId }) as never;
+
+  it('assigns facilities created by an admin to the chosen officer', async () => {
+    const { store, service } = setup();
+    await service.createFacility(admin, single('u1'));
+    await service.createFacilityList(admin, list('u1'));
+    const assigned = expect.objectContaining({
+      managementHistoryList: [expect.objectContaining({ account: owner })],
+    }) as unknown;
+    expect(store.saveCreated).toHaveBeenCalledWith(assigned);
+    expect(store.saveList).toHaveBeenCalledWith([assigned]);
+    expect(store.findAccount).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'admin', 'inactive'])(
+    'rejects an admin who chooses %s instead of an active officer',
+    async (accountId) => {
+      const { store, service } = setup();
+      for (const attempt of [
+        () => service.createFacility(admin, single(accountId)),
+        () => service.createFacilityList(admin, list(accountId)),
+      ])
+        await expect(attempt()).rejects.toMatchObject({
+          reason: 'officer-not-found',
+        });
+      expect(store.saveCreated).not.toHaveBeenCalled();
+      expect(store.saveList).not.toHaveBeenCalled();
+    },
+  );
+
+  it('lets an officer create only for themselves', async () => {
+    const { store, service } = setup();
+    await service.createFacility(officer, single());
+    expect(store.saveCreated).toHaveBeenCalledTimes(1);
+    await expect(
+      service.createFacility(officer, single('someone-else')),
+    ).rejects.toMatchObject({ reason: 'forbidden' });
+    expect(store.saveCreated).toHaveBeenCalledTimes(1);
+  });
+});

@@ -16,6 +16,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
 
@@ -41,6 +42,14 @@ export class CommandCenterDto {
 }
 
 export class CreateFacilityRequest {
+  @ApiProperty({
+    required: false,
+    description: 'Cán bộ nhận cơ sở, bắt buộc khi quản trị viên tạo',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
   @ApiProperty({ example: 'Công ty TNHH ABC' })
   @IsString()
   @IsNotEmpty()
@@ -209,6 +218,14 @@ class CreateFacilityItemDto {
 }
 
 export class CreateFacilityListRequest {
+  @ApiProperty({
+    required: false,
+    description: 'Cán bộ nhận cơ sở, bắt buộc khi quản trị viên tạo',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
   @ApiProperty({
     type: [CreateFacilityItemDto],
     description: 'Danh sách các cơ sở cần tạo',

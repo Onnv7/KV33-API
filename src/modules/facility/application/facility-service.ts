@@ -36,11 +36,24 @@ export class FacilityService {
     return industry;
   }
 
+  private async ownerOfNewFacility(user: CurrentUser, accountId?: string) {
+    if (user.role !== Role.ADMIN) {
+      if (accountId && accountId !== user.id)
+        throw new FacilityError('forbidden');
+      return this.store.findAccount(user.id);
+    }
+    const officer = accountId
+      ? await this.store.findActiveOfficer(accountId)
+      : null;
+    if (!officer) throw new FacilityError('officer-not-found');
+    return officer;
+  }
+
   async createFacility(
     user: CurrentUser,
-    body: FacilityInput & { batchId: string },
+    body: FacilityInput & { batchId: string; accountId?: string },
   ) {
-    const account = await this.store.findAccount(user?.id);
+    const account = await this.ownerOfNewFacility(user, body.accountId);
     const industry = await this.industry(body.industryId, true);
     const batch = await this.openBatch(body.batchId);
     return this.store.saveCreated(
@@ -54,10 +67,14 @@ export class FacilityService {
 
   async createFacilityList(
     user: CurrentUser,
-    body: { batchId: string; facilityList: FacilityInput[] },
+    body: {
+      batchId: string;
+      accountId?: string;
+      facilityList: FacilityInput[];
+    },
   ) {
     const batch = await this.openBatch(body.batchId);
-    const account = await this.store.findAccount(user?.id);
+    const account = await this.ownerOfNewFacility(user, body.accountId);
     const facilities: NewFacility[] = [];
     for (const item of body.facilityList) {
       const industry = await this.industry(item.industryId, true);

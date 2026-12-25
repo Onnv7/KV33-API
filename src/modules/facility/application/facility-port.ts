@@ -108,6 +108,7 @@ export type FacilityUsage = {
 
 export interface FacilityStore {
   findAccount(id: string): Promise<Account | null>;
+  findActiveOfficer(id: string): Promise<Account | null>;
   findOpenBatch(id: string): Promise<Batch | null>;
   findIndustry(id: string, withField: boolean): Promise<Industry | null>;
   findByNames(names: FacilityAppendix[]): Promise<(Appendix | null)[]>;
@@ -135,6 +136,7 @@ export type FacilityFailure =
   | 'batch-closed'
   | 'appendix-not-found'
   | 'facility-not-found'
+  | 'officer-not-found'
   | 'forbidden'
   | 'cannot-delete';
 

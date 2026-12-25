@@ -17,6 +17,7 @@ const errorResponses: Record<FacilityFailure, ErrorData> = {
   'batch-closed': ErrorResponseData.BATCH_CLOSED_CANNOT_UPDATE,
   'appendix-not-found': ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND,
   'facility-not-found': ErrorResponseData.FACILITY_NOT_FOUND,
+  'officer-not-found': ErrorResponseData.USER_NOT_FOUND,
   forbidden: ErrorResponseData.FORBIDDEN,
   'cannot-delete': ErrorResponseData.CANT_DELETE_FACILITY,
 };

@@ -50,7 +50,7 @@ export class FacilityController extends AppController {
 
   @ApiConfigApp({
     ...SwaggerSummary.FACILITY.CREATE_FACILITY,
-    roles: [Role.INSPECTION_OFFICER],
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
   })
   @Post()
   async createFacility(
@@ -66,7 +66,7 @@ export class FacilityController extends AppController {
 
   @ApiConfigApp({
     ...SwaggerSummary.FACILITY.CREATE_FACILITY_LIST,
-    roles: [Role.INSPECTION_OFFICER],
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
   })
   @Post('list')
   async createFacilityList(
