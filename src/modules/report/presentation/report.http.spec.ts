@@ -257,7 +257,11 @@ describe('Report HTTP contract', () => {
     it.each(Object.values(Role))('enforces access for %s', async (userRole) => {
       role = userRole;
       await send().expect(
-        route.allowed.some((allowed) => allowed === userRole) ? 200 : 403,
+        route.allowed.some((allowed) => allowed === userRole)
+          ? route.method === 'post'
+            ? 201
+            : 200
+          : 403,
       );
     });
   });
