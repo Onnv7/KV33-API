@@ -21,11 +21,23 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
-  AGENCY_DUPLICATED: {
+  CATALOG_NAME_DUPLICATED: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
     subErrorCode: 735,
-    subErrorMessage: 'The coordinating agency already exists.',
+    subErrorMessage: 'The catalog already has this name.',
+  },
+  CATALOG_ITEM_IN_USE: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 736,
+    subErrorMessage: 'The catalog item is in use.',
+  },
+  INSPECTION_TYPE_UNAVAILABLE: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 737,
+    subErrorMessage: 'The inspection type is hidden or missing.',
   },
   REPORT_FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,

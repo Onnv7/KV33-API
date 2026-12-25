@@ -15,6 +15,7 @@ import {
   newSchedule,
   officerRole,
   latestSchedule,
+  visibleTypeIds,
 } from './inspection-schedule-persistence';
 export async function importSchedules(
   inspections: InspectionRepository,
@@ -58,6 +59,10 @@ export async function importSchedules(
       entries,
       managers,
       new Set(officers.map((o) => o.id)),
+      await visibleTypeIds(
+        manager,
+        entries.map(({ typeId }) => typeId),
+      ),
       existing,
     );
     if (dryRun || errors.length) return { created: 0, errors };

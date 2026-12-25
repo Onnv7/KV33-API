@@ -1,5 +1,7 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { AppendixEntity } from '../../../database/entities/appendix.entity';
+import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
+import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { InspectionRescheduleEntity } from '../../../database/entities/inspection-reschedule.entity';
 import { FacilityAppendix } from '../../../shared/domain/enums';
@@ -12,9 +14,9 @@ import type {
   StoredSchedule,
   SummaryQuery,
 } from '../application/report-port';
-import { findActiveAgencies, findReportAgencies } from './agency-queries';
+import { findReportAgencies } from './agency-queries';
 import type {
-  AgencyVisits,
+  CatalogVisits,
   ReportGroup,
   ScheduleGroup,
 } from '../domain/report-summary';
@@ -28,8 +30,10 @@ const reportedDay =
 const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
 type Query = SelectQueryBuilder<InspectionEntity>;
-type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed'> &
+type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed' | 'type'> &
   Omit<StoredSchedule['facility'], 'id' | 'group' | 'inAppendix7'> & {
+    typeId: string;
+    typeName: string;
     facilityId: string;
     facilityGroup: number | string | null;
     inAppendix7: number | string | null;
@@ -66,7 +70,7 @@ function scheduleOf(row: RawSchedule): StoredSchedule {
     id: row.id,
     officerId: row.officerId,
     officerName: row.officerName,
-    type: row.type,
+    type: { id: row.typeId, name: row.typeName },
     scheduledOn: row.scheduledOn,
     postponed: Boolean(row.postponed),
     facility: {
@@ -191,8 +195,10 @@ function withReportedDay(query: Query) {
 
 function selectSchedule(query: Query) {
   return withFacilityGroup(query)
+    .innerJoin('i.type', 'type')
     .addSelect('i.id', 'id')
-    .addSelect('i.type', 'type')
+    .addSelect('type.id', 'typeId')
+    .addSelect('type.name', 'typeName')
     .addSelect("DATE_FORMAT(schedule.latest, '%Y-%m-%d')", 'scheduledOn')
     .addSelect('i.postponedAt IS NOT NULL', 'postponed')
     .addSelect('facility.id', 'facilityId')
@@ -273,7 +279,6 @@ async function reportGroups(
   const rows = await withFacilityGroup(
     reported(base(manager, filters), filters),
   )
-    .addSelect('i.type', 'type')
     .addSelect('appendixGroup.facilityGroup', 'group')
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('COUNT(*)', 'visits')
@@ -293,7 +298,6 @@ async function reportGroups(
     )
     .groupBy('officer.id')
     .addGroupBy(officerName)
-    .addGroupBy('i.type')
     .addGroupBy('appendixGroup.facilityGroup')
     .addGroupBy('i.facilityStatus')
     .getRawMany<ReportGroup>();
@@ -309,22 +313,24 @@ async function reportGroups(
   }));
 }
 
-async function agencyVisits(
+async function catalogVisits(
   manager: EntityManager,
   filters: SummaryQuery,
-): Promise<AgencyVisits[]> {
+  relation: 'type' | 'coordinatingAgencies',
+  entity: typeof InspectionTypeEntity | typeof CoordinatingAgencyEntity,
+): Promise<CatalogVisits[]> {
   const [active, used] = await Promise.all([
-    findActiveAgencies(manager),
+    manager.findBy(entity, { isActive: true }),
     reported(base(manager, filters), filters)
-      .innerJoin('i.coordinatingAgencies', 'agency')
-      .select('agency.id', 'id')
-      .addSelect('agency.name', 'name')
+      .innerJoin(`i.${relation}`, 'item')
+      .select('item.id', 'id')
+      .addSelect('item.name', 'name')
       .addSelect('COUNT(*)', 'visits')
-      .groupBy('agency.id')
-      .addGroupBy('agency.name')
-      .getRawMany<AgencyVisits>(),
+      .groupBy('item.id')
+      .addGroupBy('item.name')
+      .getRawMany<CatalogVisits>(),
   ]);
-  const visits = new Map<string, AgencyVisits>(
+  const visits = new Map<string, CatalogVisits>(
     active.map(({ id, name }) => [id, { id, name, visits: 0 }]),
   );
   for (const row of used)
@@ -358,10 +364,16 @@ export async function queryReportGroups(
   filters: SummaryQuery,
   today: string,
 ) {
-  const [reports, schedules, agencies] = await Promise.all([
+  const [reports, schedules, types, agencies] = await Promise.all([
     reportGroups(manager, filters),
     scheduleGroups(manager, filters, today),
-    agencyVisits(manager, filters),
+    catalogVisits(manager, filters, 'type', InspectionTypeEntity),
+    catalogVisits(
+      manager,
+      filters,
+      'coordinatingAgencies',
+      CoordinatingAgencyEntity,
+    ),
   ]);
-  return { reports, schedules, agencies };
+  return { reports, schedules, types, agencies };
 }

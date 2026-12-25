@@ -86,7 +86,7 @@ export class TypeOrmInspectionStore implements InspectionStore {
               note: inspection.note ?? null,
             }
           : null,
-        type: inspection.type,
+        type: { id: inspection.type.id, name: inspection.type.name },
         registrationNote: inspection.registrationNote ?? null,
         inspectionDate: latest,
         ...statisticsRow(inspection, latest),

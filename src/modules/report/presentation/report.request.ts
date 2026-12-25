@@ -103,12 +103,6 @@ export class SaveReportRequest {
   note?: string | null;
 }
 
-export class SaveAgencyRequest {
-  @ApiProperty({ maxLength: 150 })
-  @IsString()
-  name: string;
-}
-
 export class SetWindowRequest {
   @ApiProperty({ example: '05:00' })
   @IsString()

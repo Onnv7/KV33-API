@@ -8,8 +8,6 @@ export type ReportFailure =
   | 'not-due'
   | 'has-result'
   | 'has-penalty'
-  | 'agency-not-found'
-  | 'duplicate-agency'
   | 'invalid';
 
 export type ReportState = {

@@ -1,11 +1,7 @@
 import { HttpStatusCode } from '../../../shared/http/constants/http.constant';
 
 import { GetInspectionScheduleList } from './inspection.response';
-import {
-  FacilityStatus,
-  InspectionStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, InspectionStatus } from '../../../shared/domain/enums';
 const INSPECTION = {
   CREATE_INSPECTION_SCHEDULE: {
     summary: 'Create inspection schedule list',
@@ -20,11 +16,9 @@ const INSPECTION = {
 export const SwaggerSummary = { INSPECTION };
 export const SwaggerBody = {
   INSPECTION_TYPE: {
-    name: 'type',
-    example: InspectionType.PERIODIC,
+    name: 'typeId',
+    example: 'PERIODIC',
     description: 'Inspection type',
-    enumName: 'InspectionType',
-    type: InspectionType,
   },
   FACILITY_STATUS: {
     name: 'type',

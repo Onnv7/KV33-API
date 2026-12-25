@@ -12,11 +12,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import {
-  AccountStatus,
-  Role,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
 import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
@@ -50,7 +46,7 @@ describe('Inspection HTTP contract', () => {
   const yesterday = inspectionToday(new Date(Date.now() - 86400000));
   const entry = { date: yesterday, facilityId: 'f' };
   const body = {
-    type: InspectionType.PERIODIC,
+    typeId: 'PERIODIC',
     inspectionRegisterList: [entry],
   };
   const builder = {
@@ -71,6 +67,7 @@ describe('Inspection HTTP contract', () => {
     findOne: jest.fn(),
     find: jest.fn(),
     existsBy: jest.fn(),
+    findBy: jest.fn(),
     exists: jest.fn(),
     getRepository: () => repo,
     update: jest.fn(),
@@ -93,6 +90,7 @@ describe('Inspection HTTP contract', () => {
     { id: 'latest', date: new Date('2020-01-02T00:00:00') },
   ];
   const row = {
+    type: { id: 'PERIODIC', name: 'Periodic' },
     id: 'i',
     account: { id: 'u' },
     facility: { id: 'f' },
@@ -152,6 +150,10 @@ describe('Inspection HTTP contract', () => {
     result = { ...row };
     locks.length = 0;
     repository.findOne.mockResolvedValue(row);
+    manager.findBy.mockResolvedValue([
+      { id: 'PERIODIC' },
+      { id: 'UNSCHEDULED' },
+    ]);
     manager.findOne.mockImplementation(
       (
         entity: unknown,
@@ -252,8 +254,23 @@ describe('Inspection HTTP contract', () => {
     },
   );
 
+  it('rejects registering or switching to a hidden type', async () => {
+    manager.findBy.mockResolvedValue([]);
+    const registration = await http()
+      .post(path + '/register')
+      .send(body)
+      .expect(400);
+    const change = await http()
+      .patch(item)
+      .send({ typeId: 'HIDDEN' })
+      .expect(400);
+    for (const response of [registration, change])
+      expect(response.body).toMatchObject({ error: { subErrorCode: 737 } });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
   describe('schedule import', () => {
-    const input = { ...entry, type: body.type, note: ' Notes ' };
+    const input = { ...entry, typeId: body.typeId, note: ' Notes ' };
     const send = (entries: object[], dryRun = false) =>
       http()
         .post(path + '/import')
@@ -325,7 +342,7 @@ describe('Inspection HTTP contract', () => {
             editedBy: { id: 'u' },
             facility: { id: 'f' },
             registrationNote: 'Notes',
-            type: input.type,
+            type: { id: input.typeId },
             inspectionRescheduleList: [
               { date: new Date(input.date + 'T00:00:00') },
             ],
@@ -333,11 +350,25 @@ describe('Inspection HTTP contract', () => {
         ]);
       },
     );
+    it('rejects a hidden or missing type', async () => {
+      setup();
+      manager.findBy.mockResolvedValue([]);
+      const { body: response } = (await send([input]).expect(200)) as {
+        body: unknown;
+      };
+      expect(response).toMatchObject({
+        data: {
+          created: 0,
+          errors: [{ index: 0, reason: 'type-unavailable' }],
+        },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
     it('rejects all rows if any are invalid, unmanaged, missing or repeated', async () => {
       setup({ f: 'u', g: 'b' });
       const res = await send([
         input,
-        { ...input, type: InspectionType.UNSCHEDULED },
+        { ...input, typeId: 'UNSCHEDULED' },
         { ...input, date: '2026-02-31' },
         { ...input, facilityId: 'g' },
         { ...input, facilityId: 'gone' },

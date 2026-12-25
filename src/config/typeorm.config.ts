@@ -1,3 +1,5 @@
+import { DataSource } from 'typeorm';
+import { convertInspectionTypes } from './convert-inspection-types';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   TypeOrmModuleAsyncOptions,
@@ -21,7 +23,7 @@ export default class TypeOrmConfig {
       password: configService.get<string>(DB_PASSWORD_ENV),
       database: configService.get<string>(DB_DATABASE_ENV),
       autoLoadEntities: true,
-      synchronize: true,
+      synchronize: false,
     };
   }
 }
@@ -31,6 +33,14 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
 
   useFactory: (configService: ConfigService): TypeOrmModuleOptions =>
     TypeOrmConfig.getOrmConfig(configService),
+
+  dataSourceFactory: async (options) => {
+    if (!options) throw new Error('Missing database options');
+    const dataSource = await new DataSource(options).initialize();
+    await convertInspectionTypes(dataSource);
+    await dataSource.synchronize();
+    return dataSource;
+  },
 
   inject: [ConfigService],
 };

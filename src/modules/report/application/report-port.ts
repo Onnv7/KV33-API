@@ -1,19 +1,15 @@
-import type {
-  FacilityStatus,
-  InspectionType,
-  OwnerType,
-} from '../../../shared/domain/enums';
+import type { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import type { ReportClock, ReportFailure } from '../domain/report-rules';
 import type {
-  AgencyVisits,
+  CatalogVisits,
   ReportGroup,
   ScheduleGroup,
 } from '../domain/report-summary';
 import type { WindowSettings } from '../domain/report-window';
 
-export type Agency = { id: string; name: string };
+export type CatalogItem = { id: string; name: string };
 
 export type ReportFields = {
   facilityStatus: FacilityStatus;
@@ -54,7 +50,7 @@ export type StoredSchedule = {
     group: 1 | 2 | null;
     inAppendix7: boolean;
   };
-  type: InspectionType | null;
+  type: CatalogItem;
   scheduledOn: string | null;
   postponed: boolean;
 };
@@ -64,7 +60,7 @@ export type StoredReport = StoredSchedule & {
   facilityStatus: FacilityStatus | null;
   insuranceRequired: boolean | null;
   hasInsurance: boolean | null;
-  coordinatingAgencies: Agency[];
+  coordinatingAgencies: CatalogItem[];
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
@@ -85,12 +81,9 @@ export interface ReportStore {
   ): Promise<{
     reports: ReportGroup[];
     schedules: ScheduleGroup[];
-    agencies: AgencyVisits[];
+    types: CatalogVisits[];
+    agencies: CatalogVisits[];
   }>;
-  findAgencies(): Promise<Agency[]>;
-  addAgency(name: string): Promise<void>;
-  renameAgency(id: string, name: string): Promise<void>;
-  retireAgency(id: string): Promise<void>;
   findWindow(): Promise<WindowSettings | null>;
   saveWindow(actorId: string, settings: WindowSettings): Promise<void>;
   save(

@@ -1,10 +1,9 @@
+import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { In, type EntityManager } from 'typeorm';
 import { Role, AccountStatus, BatchStatus } from '../../../shared/domain/enums';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import { BatchEntity } from '../../../database/entities/batch.entity';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
-
-import { InspectionEntity } from '../../../database/entities/inspection.entity';
 
 import { InspectionError } from '../application/inspection-port';
 
@@ -73,17 +72,25 @@ export function newSchedule(
   {
     accountId,
     facilityId,
-    type,
+    typeId,
     day,
     note,
-  }: ScheduleKey & Pick<InspectionEntity, 'type' | 'note'>,
+  }: ScheduleKey & { typeId: string; note?: string },
 ) {
   return {
     account: { id: accountId },
     editedBy: { id: actorId },
     facility: { id: facilityId },
-    type,
+    type: { id: typeId },
     registrationNote: note,
     inspectionRescheduleList: [{ date: new Date(day + 'T00:00:00') }],
   };
+}
+
+export async function visibleTypeIds(manager: EntityManager, ids: string[]) {
+  const types = await manager.findBy(InspectionTypeEntity, {
+    id: In([...new Set(ids)]),
+    isActive: true,
+  });
+  return new Set(types.map(({ id }) => id));
 }

@@ -82,7 +82,8 @@ export class InspectionRepository extends Repository<InspectionEntity> {
     qb.leftJoinAndSelect('inspection.editedBy', 'editor')
       .leftJoinAndSelect('editor.profile', 'editorProfile')
       .leftJoinAndSelect('inspection.facility', 'facility')
-      .leftJoinAndSelect('inspection.penalty', 'penalty');
+      .leftJoinAndSelect('inspection.penalty', 'penalty')
+      .innerJoinAndSelect('inspection.type', 'type');
     if (key?.trim()) {
       qb.andWhere(
         new Brackets((search) => {

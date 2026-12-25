@@ -20,7 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { InspectionStatus, InspectionType } from '../../../shared/domain/enums';
+import { InspectionStatus } from '../../../shared/domain/enums';
 import { Transform, Type } from 'class-transformer';
 
 export class InspectionListRequest {
@@ -75,8 +75,10 @@ class ImportEntryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   date: string;
   @ApiProperty(SwaggerBody.INSPECTION_TYPE)
-  @IsEnum(InspectionType)
-  type: InspectionType;
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  typeId: string;
   @ApiPropertyOptional({ maxLength: MAX_NOTE_LENGTH })
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsString()
@@ -122,9 +124,10 @@ export class CreateInspectionScheduleRequest {
   accountId?: string;
 
   @ApiProperty(SwaggerBody.INSPECTION_TYPE)
+  @IsString()
   @IsNotEmpty()
-  @IsEnum(InspectionType)
-  type: InspectionType;
+  @MaxLength(36)
+  typeId: string;
 
   @ApiProperty({
     type: [InspectionScheduleDto],
@@ -157,8 +160,10 @@ export class UpdateInspectionScheduleRequest {
 
   @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)
-  @IsEnum(InspectionType)
-  type?: InspectionType;
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  typeId?: string;
 
   @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)

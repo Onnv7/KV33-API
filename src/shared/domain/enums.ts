@@ -46,11 +46,6 @@ export enum FacilityStatus {
   INACTIVE = 'INACTIVE',
 }
 
-export enum InspectionType {
-  PERIODIC = 'PERIODIC',
-  UNSCHEDULED = 'UNSCHEDULED',
-}
-
 export enum EnforcementStatus {
   PENDING = 'PENDING',
   COMPLETED = 'COMPLETED',

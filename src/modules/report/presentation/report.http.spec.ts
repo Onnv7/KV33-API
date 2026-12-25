@@ -6,12 +6,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import {
-  FacilityStatus,
-  InspectionType,
-  OwnerType,
-  Role,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, OwnerType, Role } from '../../../shared/domain/enums';
 import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
@@ -48,7 +43,7 @@ const schedule: StoredSchedule = {
     group: 1,
     inAppendix7: true,
   },
-  type: InspectionType.PERIODIC,
+  type: { id: 'PERIODIC', name: 'Periodic' },
   scheduledOn: '2026-12-24',
   postponed: false,
 };
@@ -89,22 +84,6 @@ describe('Report HTTP contract', () => {
     groups: jest.fn<
       ReturnType<ReportStore['groups']>,
       Parameters<ReportStore['groups']>
-    >(),
-    findAgencies: jest.fn<
-      ReturnType<ReportStore['findAgencies']>,
-      Parameters<ReportStore['findAgencies']>
-    >(),
-    addAgency: jest.fn<
-      ReturnType<ReportStore['addAgency']>,
-      Parameters<ReportStore['addAgency']>
-    >(),
-    renameAgency: jest.fn<
-      ReturnType<ReportStore['renameAgency']>,
-      Parameters<ReportStore['renameAgency']>
-    >(),
-    retireAgency: jest.fn<
-      ReturnType<ReportStore['retireAgency']>,
-      Parameters<ReportStore['retireAgency']>
     >(),
     findWindow: jest.fn<
       ReturnType<ReportStore['findWindow']>,
@@ -181,6 +160,7 @@ describe('Report HTTP contract', () => {
     store.groups.mockResolvedValue({
       reports: [],
       schedules: [],
+      types: [],
       agencies: [],
     });
   });
@@ -202,24 +182,6 @@ describe('Report HTTP contract', () => {
     { method: 'get', url: `${path}/pending`, allowed: readers },
     { method: 'get', url: `${path}/summary`, allowed: readers, query: range },
     { method: 'get', url: `${path}/window`, allowed: readers },
-    { method: 'get', url: `${path}/agencies`, allowed: readers },
-    {
-      method: 'post',
-      url: `${path}/agencies`,
-      allowed: [Role.ADMIN],
-      body: { name: 'Agency' },
-    },
-    {
-      method: 'put',
-      url: `${path}/agencies/00000000-0000-4000-8000-000000000001`,
-      allowed: [Role.ADMIN],
-      body: { name: 'Agency' },
-    },
-    {
-      method: 'delete',
-      url: `${path}/agencies/00000000-0000-4000-8000-000000000001`,
-      allowed: [Role.ADMIN],
-    },
     {
       method: 'put',
       url: `${path}/window`,
@@ -254,11 +216,7 @@ describe('Report HTTP contract', () => {
     it.each(Object.values(Role))('enforces access for %s', async (userRole) => {
       role = userRole;
       await send().expect(
-        route.allowed.some((allowed) => allowed === userRole)
-          ? route.method === 'post'
-            ? 201
-            : 200
-          : 403,
+        route.allowed.some((allowed) => allowed === userRole) ? 200 : 403,
       );
     });
   });
@@ -349,46 +307,6 @@ describe('Report HTTP contract', () => {
       { ...reportBody, hasInsurance: false },
       { today: '2026-12-25', isOpen: true },
     );
-  });
-
-  it('trims and collapses agency name spaces before storing', async () => {
-    await api()
-      .post(`${path}/agencies`)
-      .send({ name: '  North   Shore   Agency  ' })
-      .expect(201);
-    expect(store.addAgency).toHaveBeenCalledWith('North Shore Agency');
-  });
-
-  it.each(['   ', 'x'.repeat(151)])(
-    'rejects invalid agency name %s',
-    async (name) => {
-      await api().post(`${path}/agencies`).send({ name }).expect(400);
-      expect(store.addAgency).not.toHaveBeenCalled();
-    },
-  );
-
-  it('rejects a non UUID agencyId without calling the store', async () => {
-    await api()
-      .put(`${path}/agencies/not-a-uuid`)
-      .send({ name: 'Agency' })
-      .expect(400);
-    await api().delete(`${path}/agencies/not-a-uuid`).expect(400);
-    expect(store.renameAgency).not.toHaveBeenCalled();
-    expect(store.retireAgency).not.toHaveBeenCalled();
-  });
-
-  it('maps duplicate agency errors to sub error 735', async () => {
-    store.addAgency.mockRejectedValueOnce(new ReportError('duplicate-agency'));
-    await api()
-      .post(`${path}/agencies`)
-      .send({ name: 'Agency' })
-      .expect(400)
-      .expect(({ body }) => {
-        expect(body).toMatchObject({
-          success: false,
-          error: { subErrorCode: 735 },
-        });
-      });
   });
 
   it.each([
@@ -490,7 +408,6 @@ describe('Report HTTP contract', () => {
       reports: [
         {
           ...counts,
-          type: schedule.type,
           group: 1,
           facilityStatus: null,
           visits: 1,
@@ -502,6 +419,7 @@ describe('Report HTTP contract', () => {
         },
       ],
       schedules: [{ ...counts, postponed: 1, pending: 1 }],
+      types: [],
       agencies: [],
     });
     await api()
@@ -512,7 +430,6 @@ describe('Report HTTP contract', () => {
         expect(body).toMatchObject({
           data: {
             visits: 1,
-            periodic: 1,
             group1: 1,
             late: 1,
             postponed: 1,

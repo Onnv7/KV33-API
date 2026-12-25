@@ -1,4 +1,4 @@
-import { Role, type InspectionType } from '../../../shared/domain/enums';
+import { Role } from '../../../shared/domain/enums';
 import {
   scheduleStatistics,
   type Actor,
@@ -86,7 +86,7 @@ export class InspectionService {
     actor: Actor,
     command: {
       accountId?: string;
-      type: InspectionType;
+      typeId: string;
       inspectionRegisterList: {
         facilityId: string;
         date: string;
@@ -110,7 +110,7 @@ export class InspectionService {
       actorId: actor.id,
       admin,
       accountId,
-      type: command.type,
+      typeId: command.typeId,
       entries,
     });
   }

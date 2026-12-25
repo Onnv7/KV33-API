@@ -1,16 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  FacilityStatus,
-  InspectionType,
-  OwnerType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
 
-export class AgencyResponse {
+class CatalogItemResponse {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
 }
 
-class AgencyVisitsResponse extends AgencyResponse {
+class CatalogVisitsResponse extends CatalogItemResponse {
   @ApiProperty() visits: number;
 }
 
@@ -31,8 +27,8 @@ class PendingReportResponse {
   @ApiProperty() officerName: string;
   @ApiProperty({ type: ReportFacilityResponse })
   facility: ReportFacilityResponse;
-  @ApiProperty({ enum: InspectionType, nullable: true })
-  type: InspectionType | null;
+  @ApiProperty({ type: CatalogItemResponse })
+  type: CatalogItemResponse;
   @ApiProperty({ type: String, format: 'date', nullable: true }) scheduledOn:
     string | null;
   @ApiProperty() postponed: boolean;
@@ -52,8 +48,8 @@ class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
     boolean | null;
   @ApiProperty({ type: Boolean, nullable: true }) hasInsurance: boolean | null;
-  @ApiProperty({ type: [AgencyResponse] })
-  coordinatingAgencies: AgencyResponse[];
+  @ApiProperty({ type: [CatalogItemResponse] })
+  coordinatingAgencies: CatalogItemResponse[];
   @ApiProperty({ type: Number, nullable: true }) guidelineCount: number | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
   @ApiProperty() hasPenalty: boolean;
@@ -98,8 +94,6 @@ function countProperties(keys: string[]) {
 
 export class ReportSummaryResponse {
   @ApiProperty() visits: number;
-  @ApiProperty() periodic: number;
-  @ApiProperty() unscheduled: number;
   @ApiProperty() group1: number;
   @ApiProperty() group2: number;
   @ApiProperty() guidelines: number;
@@ -115,8 +109,11 @@ export class ReportSummaryResponse {
   })
   byFacilityStatus: Record<FacilityStatus, number>;
 
-  @ApiProperty({ type: [AgencyVisitsResponse] })
-  byAgency: AgencyVisitsResponse[];
+  @ApiProperty({ type: [CatalogVisitsResponse] })
+  byType: CatalogVisitsResponse[];
+
+  @ApiProperty({ type: [CatalogVisitsResponse] })
+  byAgency: CatalogVisitsResponse[];
 
   @ApiProperty() postponed: number;
   @ApiProperty() pending: number;

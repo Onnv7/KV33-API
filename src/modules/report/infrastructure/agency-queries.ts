@@ -1,64 +1,7 @@
 import { In, type EntityManager } from 'typeorm';
 import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
-import { ReportError, type Agency } from '../application/report-port';
-
-export function findActiveAgencies(manager: EntityManager): Promise<Agency[]> {
-  return manager.find(CoordinatingAgencyEntity, {
-    select: { id: true, name: true },
-    where: { isActive: true },
-    order: { name: 'ASC' },
-  });
-}
-
-function isDuplicate(error: unknown) {
-  return (
-    error instanceof Error && 'code' in error && error.code === 'ER_DUP_ENTRY'
-  );
-}
-
-async function rejectDuplicates<T>(write: Promise<T>) {
-  try {
-    return await write;
-  } catch (error) {
-    if (isDuplicate(error)) throw new ReportError('duplicate-agency');
-    throw error;
-  }
-}
-
-export async function addAgency(manager: EntityManager, name: string) {
-  const restored = await manager.update(
-    CoordinatingAgencyEntity,
-    { name, isActive: false },
-    { name, isActive: true },
-  );
-  if (restored.affected) return;
-  await rejectDuplicates(manager.insert(CoordinatingAgencyEntity, { name }));
-}
-
-export async function renameAgency(
-  manager: EntityManager,
-  id: string,
-  name: string,
-) {
-  const agency = await manager.findOneBy(CoordinatingAgencyEntity, {
-    id,
-    isActive: true,
-  });
-  if (!agency) throw new ReportError('agency-not-found');
-  await rejectDuplicates(
-    manager.update(CoordinatingAgencyEntity, { id }, { name }),
-  );
-}
-
-export async function retireAgency(manager: EntityManager, id: string) {
-  const { affected } = await manager.update(
-    CoordinatingAgencyEntity,
-    { id, isActive: true },
-    { isActive: false },
-  );
-  if (!affected) throw new ReportError('agency-not-found');
-}
+import { ReportError, type CatalogItem } from '../application/report-port';
 
 export async function replaceAgencies(
   manager: EntityManager,
@@ -88,7 +31,7 @@ export async function findReportAgencies(
   manager: EntityManager,
   inspectionIds: string[],
 ) {
-  const agencies = new Map<string, Agency[]>();
+  const agencies = new Map<string, CatalogItem[]>();
   if (inspectionIds.length === 0) return agencies;
   const rows = await manager
     .createQueryBuilder(InspectionEntity, 'i')
@@ -98,7 +41,7 @@ export async function findReportAgencies(
     .addSelect('agency.name', 'name')
     .where('i.id IN (:...inspectionIds)', { inspectionIds })
     .orderBy('agency.name', 'ASC')
-    .getRawMany<Agency & { inspectionId: string }>();
+    .getRawMany<CatalogItem & { inspectionId: string }>();
   for (const { inspectionId, id, name } of rows)
     agencies.set(inspectionId, [
       ...(agencies.get(inspectionId) ?? []),

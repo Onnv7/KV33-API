@@ -55,6 +55,8 @@ import { InspectionRescheduleEntity } from './database/entities/inspection-resch
 import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyViolationEntity } from './database/entities/penalty-violation.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
+import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
+import { CatalogModule } from './modules/catalog/catalog.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -72,6 +74,7 @@ const childModuleList = [
   IndustryModule,
   InspectionModule,
   ReportModule,
+  CatalogModule,
 ];
 const repositories = [
   AccountRepository,
@@ -100,6 +103,7 @@ const entityList = [
   BatchEntity,
   ReportWindowEntity,
   CoordinatingAgencyEntity,
+  InspectionTypeEntity,
   CommandCenterEntity,
   InspectionRescheduleEntity,
   InspectionEntity,

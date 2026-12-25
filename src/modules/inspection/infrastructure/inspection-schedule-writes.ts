@@ -24,6 +24,7 @@ import {
   newSchedule,
   officerRole,
   latestSchedule,
+  visibleTypeIds,
 } from './inspection-schedule-persistence';
 export function scheduleWrites(inspections: InspectionRepository) {
   async function checkFacilities(
@@ -51,6 +52,11 @@ export function scheduleWrites(inspections: InspectionRepository) {
       throw new InspectionError('invalid');
   }
 
+  async function checkType(manager: EntityManager, typeId: string) {
+    if (!(await visibleTypeIds(manager, [typeId])).has(typeId))
+      throw new InspectionError('type-unavailable');
+  }
+
   async function checkDuplicate(
     manager: EntityManager,
     accountId: string,
@@ -74,7 +80,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
     actorId,
     admin,
     accountId,
-    type,
+    typeId,
     entries,
   }: RegistrationCommand) {
     await inspections.manager.transaction(async (manager) => {
@@ -86,12 +92,13 @@ export function scheduleWrites(inspections: InspectionRepository) {
         accountId,
         admin,
       );
+      await checkType(manager, typeId);
       const repository = manager.getRepository(InspectionEntity);
       for (const { facilityId, day, note } of entries) {
         await checkDuplicate(manager, accountId, facilityId, day);
         await repository.save(
           repository.create(
-            newSchedule(actorId, { accountId, facilityId, type, day, note }),
+            newSchedule(actorId, { accountId, facilityId, typeId, day, note }),
           ),
         );
       }
@@ -134,6 +141,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
           account: true,
           facility: true,
           penalty: true,
+          type: true,
           inspectionRescheduleList: true,
         },
       });
@@ -175,6 +183,8 @@ export function scheduleWrites(inspections: InspectionRepository) {
           actor.role === Role.ADMIN,
         );
       }
+      if (change.typeId !== undefined && change.typeId !== inspection.type.id)
+        await checkType(manager, change.typeId);
       const latest = inspection.inspectionRescheduleList.sort(
         (a, b) => b.date.getTime() - a.date.getTime(),
       )[0];
@@ -194,7 +204,7 @@ export function scheduleWrites(inspections: InspectionRepository) {
         updatedAt: new Date(),
         ...(target !== owner && { account: { id: target } }),
         ...(moved && { facility: { id: facilityId } }),
-        ...(change.type !== undefined && { type: change.type }),
+        ...(change.typeId !== undefined && { type: { id: change.typeId } }),
         ...(change.note !== undefined && {
           registrationNote: change.note.trim(),
         }),

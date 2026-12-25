@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { assignSingleRoles } from './assign-single-role';
 import { readSeed, type SeedAccount, type SeedField } from './seed-data';
 import type { Role, FacilityAppendix } from '../../shared/domain/enums';
+import { InspectionTypeEntity } from '../entities/inspection-type.entity';
 import { CoordinatingAgencyEntity } from '../entities/coordinating-agency.entity';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import * as bcrypt from 'bcrypt';
@@ -27,6 +28,7 @@ export class DataSeederProvider implements OnModuleInit {
     await this.seedIndustries();
     await this.seedAppendixFacilityList();
     await this.seedCoordinatingAgencies();
+    await this.seedInspectionTypes();
   }
 
   async seedCoordinatingAgencies() {
@@ -37,6 +39,17 @@ export class DataSeederProvider implements OnModuleInit {
     await agencies.save(
       readSeed<{ name: string }>(
         './src/database/seeds/data/coordinating-agency.data.json',
+      ),
+    );
+  }
+
+  async seedInspectionTypes() {
+    const types =
+      this.accountRepository.manager.getRepository(InspectionTypeEntity);
+    if (await types.exists()) return;
+    await types.insert(
+      readSeed<{ id: string; name: string }>(
+        './src/database/seeds/data/inspection-type.data.json',
       ),
     );
   }

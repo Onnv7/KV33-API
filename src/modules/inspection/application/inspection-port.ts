@@ -1,7 +1,4 @@
-import type {
-  InspectionStatus,
-  InspectionType,
-} from '../../../shared/domain/enums';
+import type { InspectionStatus } from '../../../shared/domain/enums';
 import type {
   Actor,
   StatisticsRow,
@@ -34,11 +31,12 @@ export type RegistrationCommand = {
   actorId: string;
   admin: boolean;
   accountId: string;
-  type: InspectionType;
+  typeId: string;
   entries: RegistrationEntry[];
 };
 
 export type InspectionFailure =
+  | 'type-unavailable'
   | 'forbidden'
   | 'invalid'
   | 'schedule-forbidden'

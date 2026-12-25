@@ -1,10 +1,10 @@
-import { Role, type InspectionType } from '../../../shared/domain/enums';
+import { Role } from '../../../shared/domain/enums';
 import { parseInspectionDay, type Actor } from './inspection-schedule';
 
 export type ImportEntry = {
   facilityId: string;
   date: string;
-  type: InspectionType;
+  typeId: string;
   note?: string;
 };
 export type ImportError = {
@@ -14,6 +14,7 @@ export type ImportError = {
     | 'facility-unavailable'
     | 'invalid-date'
     | 'officer-unavailable'
+    | 'type-unavailable'
     | 'duplicate';
 };
 export type ScheduleKey = {
@@ -31,13 +32,14 @@ export function planImport(
   entries: ImportEntry[],
   managers: Map<string, string[]>,
   activeOfficers: Set<string>,
+  visibleTypes: Set<string>,
   existing: ScheduleKey[],
 ) {
   const seen = new Set(existing.map(key));
   const errors: ImportError[] = [];
-  const schedules: (ScheduleKey & Pick<ImportEntry, 'type' | 'note'>)[] = [];
+  const schedules: (ScheduleKey & Pick<ImportEntry, 'typeId' | 'note'>)[] = [];
   const admin = actor.role === Role.ADMIN;
-  entries.forEach(({ facilityId, date, type, note }, index) => {
+  entries.forEach(({ facilityId, date, typeId, note }, index) => {
     const day = parseInspectionDay(date);
     const owners = managers.get(facilityId);
     if (!day) return errors.push({ index, reason: 'invalid-date' });
@@ -47,11 +49,13 @@ export function planImport(
     const accountId = admin ? owners[0] : actor.id;
     if (!activeOfficers.has(accountId))
       return errors.push({ index, reason: 'officer-unavailable' });
+    if (!visibleTypes.has(typeId))
+      return errors.push({ index, reason: 'type-unavailable' });
     const schedule = {
       accountId,
       facilityId,
       day,
-      type,
+      typeId,
       note: note?.trim() || undefined,
     };
     const id = key(schedule);

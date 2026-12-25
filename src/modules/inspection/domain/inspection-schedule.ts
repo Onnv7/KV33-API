@@ -2,7 +2,6 @@ import {
   Role,
   type FacilityStatus,
   InspectionStatus,
-  InspectionType,
 } from '../../../shared/domain/enums';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
@@ -26,7 +25,7 @@ export type ScheduleChange = {
   accountId?: string;
   facilityId?: string;
   day?: string;
-  type?: InspectionType;
+  typeId?: string;
   note?: string;
 };
 
@@ -96,7 +95,7 @@ export type StoredInspectionSchedule = ScheduleState & {
   postponed: boolean;
   id: string;
   facility: InspectionFacility;
-  type?: InspectionType;
+  type: { id: string; name: string };
   registrationNote: string | null;
   inspectionDate?: Date;
   inspectionDay: string | null;

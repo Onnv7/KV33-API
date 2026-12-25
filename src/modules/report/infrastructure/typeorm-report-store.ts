@@ -17,12 +17,6 @@ import {
   queryReportGroups,
   queryReports,
 } from './report-queries';
-import {
-  addAgency,
-  findActiveAgencies,
-  renameAgency,
-  retireAgency,
-} from './agency-queries';
 import { removeReport, saveReport, setPostponed } from './report-writes';
 
 const WINDOW_ID = 1;
@@ -41,22 +35,6 @@ export class TypeOrmReportStore implements ReportStore {
 
   groups(query: SummaryQuery, today: string) {
     return queryReportGroups(this.dataSource.manager, query, today);
-  }
-
-  findAgencies() {
-    return findActiveAgencies(this.dataSource.manager);
-  }
-
-  addAgency(name: string) {
-    return addAgency(this.dataSource.manager, name);
-  }
-
-  renameAgency(id: string, name: string) {
-    return renameAgency(this.dataSource.manager, id, name);
-  }
-
-  retireAgency(id: string) {
-    return retireAgency(this.dataSource.manager, id);
   }
 
   findWindow(): Promise<WindowSettings | null> {

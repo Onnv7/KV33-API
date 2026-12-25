@@ -13,7 +13,8 @@ import {
 } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
 import { CoordinatingAgencyEntity } from './coordinating-agency.entity';
-import { FacilityStatus, InspectionType } from '../../shared/domain/enums';
+import { FacilityStatus } from '../../shared/domain/enums';
+import { InspectionTypeEntity } from './inspection-type.entity';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
@@ -41,8 +42,12 @@ export class InspectionEntity {
   })
   coordinatingAgencies: CoordinatingAgencyEntity[];
 
-  @Column({ name: 'type', enum: InspectionType, type: 'enum' })
-  type?: InspectionType;
+  @ManyToOne(() => InspectionTypeEntity, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'type_id' })
+  type: InspectionTypeEntity;
 
   @Column({
     name: 'facility_status',

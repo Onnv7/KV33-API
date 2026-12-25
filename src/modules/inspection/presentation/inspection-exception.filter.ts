@@ -9,6 +9,7 @@ import {
 
 const errorResponses: Record<InspectionFailure, ErrorData> = {
   invalid: ErrorResponseData.DATA_SEND_INVALID,
+  'type-unavailable': ErrorResponseData.INSPECTION_TYPE_UNAVAILABLE,
   'schedule-forbidden': ErrorResponseData.INSPECTION_FORBIDDEN,
   reported: ErrorResponseData.INSPECTION_REPORTED,
   unmanaged: ErrorResponseData.INSPECTION_UNMANAGED,

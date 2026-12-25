@@ -1,5 +1,5 @@
 import { InspectionRepository } from '../../modules/inspection/infrastructure/inspection.repository';
-import { BatchStatus, InspectionType, Role } from '../../shared/domain/enums';
+import { BatchStatus, Role } from '../../shared/domain/enums';
 import { ManagementHistoryEntity } from '../entities/management-history.entity';
 
 const INSPECTION_COUNT = 150;
@@ -28,7 +28,7 @@ export async function seedInspectionSchedule(
     await inspectionRepository.save({
       account,
       facility,
-      type: InspectionType.PERIODIC,
+      type: { id: 'PERIODIC' },
       reportedAt: isReported ? date : null,
       inspectedOn: isReported ? localDay(date) : null,
       inspectionRescheduleList: [{ date }],

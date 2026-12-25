@@ -1,0 +1,4 @@
+[
+  { "id": "PERIODIC", "name": "Định kỳ" },
+  { "id": "UNSCHEDULED", "name": "Đột xuất" }
+]

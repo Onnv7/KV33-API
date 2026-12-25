@@ -1,8 +1,7 @@
-import { FacilityStatus, InspectionType } from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 
 type Officer = { officerId: string; officerName: string };
 export type ReportGroup = Officer & {
-  type: InspectionType | null;
   group: 1 | 2 | null;
   facilityStatus: FacilityStatus | null;
   visits: number;
@@ -12,7 +11,7 @@ export type ReportGroup = Officer & {
   insuranceBought: number;
   insuranceMissing: number;
 };
-export type AgencyVisits = { id: string; name: string; visits: number };
+export type CatalogVisits = { id: string; name: string; visits: number };
 export type ScheduleGroup = Officer & { postponed: number; pending: number };
 
 function zeroCounts<K extends string>(keys: K[]) {
@@ -34,12 +33,11 @@ function officerCounts(officerId: string, officerName: string) {
 export function summarizeReports(
   reports: ReportGroup[],
   schedules: ScheduleGroup[],
-  byAgency: AgencyVisits[],
+  byType: CatalogVisits[],
+  byAgency: CatalogVisits[],
 ) {
   const totals = {
     visits: 0,
-    periodic: 0,
-    unscheduled: 0,
     group1: 0,
     group2: 0,
     guidelines: 0,
@@ -50,6 +48,7 @@ export function summarizeReports(
     postponed: 0,
     pending: 0,
     byFacilityStatus: zeroCounts(Object.values(FacilityStatus)),
+    byType,
     byAgency,
   };
   const officers = new Map<string, ReturnType<typeof officerCounts>>();
@@ -63,7 +62,7 @@ export function summarizeReports(
 
   for (const row of reports) {
     const officer = findOfficer(row);
-    const { visits, late, guidelines, type, group, facilityStatus } = row;
+    const { visits, late, guidelines, group, facilityStatus } = row;
     officer.visits += visits;
     officer.late += late;
     officer.guidelines += guidelines;
@@ -73,8 +72,6 @@ export function summarizeReports(
     totals.insuranceRequired += row.insuranceRequired;
     totals.insuranceBought += row.insuranceBought;
     totals.insuranceMissing += row.insuranceMissing;
-    if (type === InspectionType.PERIODIC) totals.periodic += visits;
-    if (type === InspectionType.UNSCHEDULED) totals.unscheduled += visits;
     if (group === 1) totals.group1 += visits;
     if (group === 2) totals.group2 += visits;
     if (facilityStatus !== null)
