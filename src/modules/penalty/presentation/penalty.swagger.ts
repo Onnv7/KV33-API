@@ -5,7 +5,13 @@ import {
   ReportLastUpdateResponse,
 } from '../../report/presentation/report.response';
 
+class InspectionTypeResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+}
+
 class PenaltyFacilityResponse {
+  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() address: string;
@@ -21,6 +27,9 @@ class PenaltyFieldsResponse {
 }
 
 class PenaltyResponse extends PenaltyFieldsResponse {
+  @ApiProperty() violationDescription: string;
+  @ApiProperty({ type: () => InspectionTypeResponse })
+  inspectionType: InspectionTypeResponse;
   @ApiProperty() inspectionId: string;
   @ApiProperty({ type: PenaltyFacilityResponse })
   facility: PenaltyFacilityResponse;
@@ -40,6 +49,7 @@ export class PenaltyPageResponse extends PaginationResponse {
 
 class PenaltyTotalsResponse extends PenaltyFieldsResponse {
   @ApiProperty() penalties: number;
+  @ApiProperty() facilities: number;
 }
 
 class DayPenaltyResponse extends PenaltyTotalsResponse {
@@ -55,8 +65,19 @@ class OfficerPenaltyResponse extends PenaltyTotalsResponse {
   @ApiProperty() officerName: string;
 }
 
+class GroupPenaltyResponse extends PenaltyTotalsResponse {
+  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
+}
+
+class TypePenaltyResponse extends PenaltyTotalsResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+}
+
 export class PenaltySummaryResponse extends PenaltyTotalsResponse {
-  @ApiProperty() facilities: number;
+  @ApiProperty({ type: [GroupPenaltyResponse] })
+  byGroup: GroupPenaltyResponse[];
+  @ApiProperty({ type: [TypePenaltyResponse] }) byType: TypePenaltyResponse[];
   @ApiProperty({ type: [DayPenaltyResponse] }) byDay: DayPenaltyResponse[];
   @ApiProperty({ type: [OwnerTypePenaltyResponse] })
   byOwnerType: OwnerTypePenaltyResponse[];

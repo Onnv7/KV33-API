@@ -1,3 +1,5 @@
+import { AppendixEntity } from '../../../database/entities/appendix.entity';
+import { FacilityAppendix } from '../../../shared/domain/enums';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import type { PendingQuery, SummaryQuery } from '../application/report-port';
@@ -60,4 +62,33 @@ export async function selectPage<Raw, Row>(
   if (offset >= totalItems) return { totalItems, items: [] };
   const rows = await query.offset(offset).limit(pageSize).getRawMany<Raw>();
   return { totalItems, items: rows.map(map) };
+}
+
+export function facilityGroup(value: number | string | null): 1 | 2 | null {
+  if (value === 1 || value === '1') return 1;
+  if (value === 2 || value === '2') return 2;
+  return null;
+}
+
+export function withFacilityGroup(query: Query) {
+  return query.leftJoin(
+    (subquery) =>
+      subquery
+        .from('facility_appendix', 'fa')
+        .innerJoin(AppendixEntity, 'appendix', 'appendix.id = fa.appendix_id')
+        .select('fa.facility_id', 'facilityId')
+        .addSelect(
+          'MIN(CASE appendix.name WHEN :groupOne THEN 1 WHEN :groupTwo THEN 2 END)',
+          'facilityGroup',
+        )
+        .addSelect('MAX(appendix.name = :appendixSeven)', 'inAppendix7')
+        .setParameters({
+          groupOne: FacilityAppendix.APPENDIX_2_GROUP_1,
+          groupTwo: FacilityAppendix.APPENDIX_2_GROUP_2,
+          appendixSeven: FacilityAppendix.APPENDIX_7,
+        })
+        .groupBy('fa.facility_id'),
+    'appendixGroup',
+    'appendixGroup.facilityId = facility.id',
+  );
 }

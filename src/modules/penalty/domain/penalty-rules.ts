@@ -6,6 +6,7 @@ export type PenaltyFields = {
   shortcomingCount: number;
   violationCount: number;
   fineMillions: number;
+  violationDescription?: string;
 };
 
 export type PenaltyState = {
@@ -18,7 +19,7 @@ export type PenaltyFailure =
   'forbidden' | 'not-reported' | 'locked' | 'not-found' | 'invalid';
 
 function validCount(value: number) {
-  return Number.isInteger(value) && value >= 0 && value <= 1_000_000;
+  return Number.isInteger(value) && value > 0 && value <= 1_000_000;
 }
 
 export function penaltyFieldsFailure(fields: PenaltyFields): 'invalid' | null {
@@ -28,11 +29,12 @@ export function penaltyFieldsFailure(fields: PenaltyFields): 'invalid' | null {
     !validCount(shortcomingCount) ||
     !validCount(violationCount) ||
     !Number.isFinite(fineMillions) ||
-    fineMillions < 0 ||
+    fineMillions <= 0 ||
     fineMillions > 999_999_999 ||
     Math.round(fineMillions * 1000) / 1000 !== fineMillions ||
-    (shortcomingCount === 0 && violationCount === 0) ||
-    (fineMillions > 0 && violationCount === 0)
+    (fields.violationDescription !== undefined &&
+      (typeof fields.violationDescription !== 'string' ||
+        fields.violationDescription.trim().length > 2000))
   )
     return 'invalid';
   return null;

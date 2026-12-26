@@ -29,6 +29,8 @@ const totals = { ...fields, penalties: 1 };
 const summary = {
   ...totals,
   facilities: 1,
+  byGroup: [],
+  byType: [],
   byDay: [],
   byOwnerType: [],
   officers: [],
@@ -43,7 +45,10 @@ const row: StoredPenalty = {
     ward: 'Ward',
     pc07RecordCode: null,
     ownerType: null,
+    group: null,
   },
+  inspectionType: { id: 'type-1', name: 'Type' },
+  violationDescription: '',
   officerId,
   officerName: 'Officer One',
   inspectionReportedOn: range.from,
@@ -142,6 +147,7 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.save).toHaveBeenCalledWith(PenaltyEntity, {
       ...fields,
+      violationDescription: null,
       reportedAt: expect.any(Date) as unknown,
       reportedBy: { id: officerId },
       updatedAt: expect.any(Date) as unknown,
@@ -180,6 +186,7 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.update).toHaveBeenCalledWith(PenaltyEntity, 'penalty-1', {
       ...fields,
+      violationDescription: null,
       updatedAt: expect.any(Date) as unknown,
       editedBy: { id: editorId },
     });
@@ -208,7 +215,11 @@ describe('Penalty HTTP contract', () => {
 
   it.each([
     { ...fields, shortcomingCount: 0, violationCount: 0, fineMillions: 0 },
+    { ...fields, shortcomingCount: 0 },
     { ...fields, violationCount: 0 },
+    { ...fields, fineMillions: 0 },
+    { ...fields, violationDescription: null },
+    { ...fields, violationDescription: 'a'.repeat(2001) },
     { ...fields, fineMillions: 0.0001 },
     { ...fields, shortcomingCount: '1' },
     {},
@@ -222,6 +233,32 @@ describe('Penalty HTTP contract', () => {
       );
     expect(manager.save).not.toHaveBeenCalled();
   });
+
+  it('trims descriptions and stores blank as null', async () => {
+    await api()
+      .put(itemPath)
+      .send({ ...fields, violationDescription: '  Lỗi  ' })
+      .expect(200);
+    expect(manager.save).toHaveBeenCalledWith(
+      PenaltyEntity,
+      expect.objectContaining({ violationDescription: 'Lỗi' }),
+    );
+    await api()
+      .put(itemPath)
+      .send({ ...fields, violationDescription: '  ' })
+      .expect(200);
+    expect(manager.save).toHaveBeenLastCalledWith(
+      PenaltyEntity,
+      expect.objectContaining({ violationDescription: null }),
+    );
+  });
+
+  it.each(['group=3', 'ownerType=bad', 'typeId='])(
+    'rejects invalid filter %s',
+    async (filter) => {
+      await api().get(`${path}?${filter}`).expect(400);
+    },
+  );
 
   it.each([Role.INSPECTION_OFFICER, Role.LEADER, Role.DEPUTY, Role.ADMIN])(
     'applies list and summary scope for %s',

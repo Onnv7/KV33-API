@@ -27,6 +27,9 @@ export class PenaltyEntity {
   })
   fineMillions: number;
 
+  @Column({ name: 'violation_description', type: 'text', nullable: true })
+  violationDescription: string | null;
+
   @Column({ name: 'reported_at', type: 'datetime' })
   reportedAt: Date;
 

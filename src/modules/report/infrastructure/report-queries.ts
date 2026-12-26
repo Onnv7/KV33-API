@@ -1,10 +1,8 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
-import { AppendixEntity } from '../../../database/entities/appendix.entity';
 import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { InspectionRescheduleEntity } from '../../../database/entities/inspection-reschedule.entity';
-import { FacilityAppendix } from '../../../shared/domain/enums';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type {
@@ -15,6 +13,8 @@ import type {
   SummaryQuery,
 } from '../application/report-port';
 import {
+  facilityGroup,
+  withFacilityGroup,
   inspectionVisitQuery,
   officerName,
   inRange,
@@ -65,16 +65,11 @@ type RawReport = RawSchedule &
     shortcomingCount: number | null;
     violationCount: number | null;
     fineMillions: string | null;
+    violationDescription: string | null;
     updatedAt: Date;
     editorFirstName: string | null;
     editorLastName: string | null;
   };
-
-function facilityGroup(value: number | string | null) {
-  if (value === 1 || value === '1') return 1;
-  if (value === 2 || value === '2') return 2;
-  return null;
-}
 
 function scheduleOf(row: RawSchedule): StoredSchedule {
   return {
@@ -119,6 +114,7 @@ function reportOf(row: RawReport): StoredReport {
             shortcomingCount: Number(row.shortcomingCount),
             violationCount: Number(row.violationCount),
             fineMillions: Number(row.fineMillions),
+            violationDescription: row.violationDescription ?? '',
             reportedOn: inspectionToday(row.penaltyReportedAt),
           },
     lastUpdate: lastUpdateOf({
@@ -146,29 +142,6 @@ function base(
         .groupBy('r.inspection_id'),
     'schedule',
     'schedule.inspectionId = i.id',
-  );
-}
-
-function withFacilityGroup(query: Query) {
-  return query.leftJoin(
-    (subquery) =>
-      subquery
-        .from('facility_appendix', 'fa')
-        .innerJoin(AppendixEntity, 'appendix', 'appendix.id = fa.appendix_id')
-        .select('fa.facility_id', 'facilityId')
-        .addSelect(
-          'MIN(CASE appendix.name WHEN :groupOne THEN 1 WHEN :groupTwo THEN 2 END)',
-          'facilityGroup',
-        )
-        .addSelect('MAX(appendix.name = :appendixSeven)', 'inAppendix7')
-        .setParameters({
-          groupOne: FacilityAppendix.APPENDIX_2_GROUP_1,
-          groupTwo: FacilityAppendix.APPENDIX_2_GROUP_2,
-          appendixSeven: FacilityAppendix.APPENDIX_7,
-        })
-        .groupBy('fa.facility_id'),
-    'appendixGroup',
-    'appendixGroup.facilityId = facility.id',
   );
 }
 
@@ -232,6 +205,7 @@ export async function queryReports(
     .addSelect('penalty.shortcomingCount', 'shortcomingCount')
     .addSelect('penalty.violationCount', 'violationCount')
     .addSelect('penalty.fineMillions', 'fineMillions')
+    .addSelect('penalty.violationDescription', 'violationDescription')
     .addSelect('i.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')

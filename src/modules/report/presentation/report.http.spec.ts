@@ -62,6 +62,7 @@ const report: StoredReport = {
     shortcomingCount: 1,
     violationCount: 1,
     fineMillions: 0.125,
+    violationDescription: '',
     reportedOn: '2026-12-25',
   },
   lastUpdate: { by: 'Editor', at: '2026-12-24T17:00:00.000Z' },

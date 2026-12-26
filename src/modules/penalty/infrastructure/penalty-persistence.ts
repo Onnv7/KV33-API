@@ -44,6 +44,7 @@ export async function writePenalty(
     shortcomingCount,
     violationCount,
     fineMillions,
+    violationDescription: fields.violationDescription?.trim() || null,
     editedBy: { id: actor.id },
     updatedAt: now,
   };

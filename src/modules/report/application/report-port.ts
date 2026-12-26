@@ -70,7 +70,9 @@ export type StoredReport = StoredSchedule & {
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
-  penalty: (PenaltyFields & { reportedOn: string }) | null;
+  penalty:
+    | (PenaltyFields & { reportedOn: string; violationDescription: string })
+    | null;
   lastUpdate: LastUpdate;
 };
 

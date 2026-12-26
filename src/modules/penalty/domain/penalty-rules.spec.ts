@@ -19,10 +19,12 @@ const state = {
 const withPenalty = { ...state, penaltyDay: yesterday };
 
 it.each([
-  [1, 0, 0, null],
-  [0, 1, 0.001, null],
+  [1, 0, 0, 'invalid'],
+  [0, 1, 0.001, 'invalid'],
   [1_000_000, 1_000_000, 999_999_998.999, null],
-  [0, 1, 999_999_999, null],
+  [1, 1, 999_999_999, null],
+  [1, 1, 0, 'invalid'],
+  [1, 1, 0.001, null],
   [0, 0, 0, 'invalid'],
   [1, 0, 0.001, 'invalid'],
   [-1, 1, 0, 'invalid'],
@@ -67,4 +69,23 @@ it('locks a prior penalty for the officer and allows the admin to change it', ()
     deletePenaltyFailure(officer, { ...state, penaltyDay: today }, open),
   ).toBeNull();
   expect(deletePenaltyFailure(admin, state, closed)).toBe('not-found');
+});
+
+it('validates the optional description', () => {
+  const fields = { shortcomingCount: 1, violationCount: 1, fineMillions: 1 };
+  expect(
+    penaltyFieldsFailure({
+      ...fields,
+      violationDescription: ' a '.repeat(666),
+    }),
+  ).toBeNull();
+  expect(
+    penaltyFieldsFailure({ ...fields, violationDescription: 'a'.repeat(2001) }),
+  ).toBe('invalid');
+  expect(
+    penaltyFieldsFailure({
+      ...fields,
+      violationDescription: null,
+    }),
+  ).toBe('invalid');
 });

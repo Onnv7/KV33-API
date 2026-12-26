@@ -1,4 +1,4 @@
-import { Role } from '../../../shared/domain/enums';
+import { OwnerType, Role } from '../../../shared/domain/enums';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import {
   pageOf,
@@ -26,7 +26,17 @@ export class PenaltyService {
   ) {}
 
   async list(actor: Actor, query: PenaltyListQuery) {
-    if (!validPage(query) || !validRange(query.from, query.to))
+    if (
+      !validPage(query) ||
+      !validRange(query.from, query.to) ||
+      (query.group !== undefined &&
+        !['1', '2', 'none'].includes(query.group)) ||
+      (query.ownerType !== undefined &&
+        query.ownerType !== 'none' &&
+        !Object.values(OwnerType).includes(query.ownerType)) ||
+      (query.typeId !== undefined &&
+        (typeof query.typeId !== 'string' || !query.typeId))
+    )
       throw new PenaltyError('invalid');
     const clock = await this.clock();
     const rows = await this.store.list(scope(actor, query));

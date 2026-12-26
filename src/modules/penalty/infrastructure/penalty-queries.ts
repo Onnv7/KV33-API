@@ -3,6 +3,8 @@ import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { SummaryQuery } from '../../report/application/report-port';
 import {
+  facilityGroup,
+  withFacilityGroup,
   inRange,
   inspectionVisitQuery,
   selectPage,
@@ -20,14 +22,20 @@ const penaltyDay = vietnamDaySql('penalty.reportedAt');
 
 type RawPenalty = Omit<
   StoredPenalty,
+  | 'inspectionType'
+  | 'violationDescription'
   | 'facility'
   | 'lastUpdate'
   | 'inspectionReportedOn'
   | 'penaltyReportedOn'
   | 'fineMillions'
 > &
-  Omit<StoredPenalty['facility'], 'id'> & {
+  Omit<StoredPenalty['facility'], 'id' | 'group'> & {
     facilityId: string;
+    facilityGroup: number | string | null;
+    typeId: string;
+    typeName: string;
+    violationDescription: string | null;
     inspectionReportedAt: Date;
     penaltyReportedAt: Date;
     fineMillions: string;
@@ -46,7 +54,10 @@ function penaltyOf(row: RawPenalty): StoredPenalty {
       ward: row.ward,
       pc07RecordCode: row.pc07RecordCode,
       ownerType: row.ownerType,
+      group: facilityGroup(row.facilityGroup),
     },
+    inspectionType: { id: row.typeId, name: row.typeName },
+    violationDescription: row.violationDescription ?? '',
     officerId: row.officerId,
     officerName: row.officerName,
     inspectionReportedOn: inspectionToday(row.inspectionReportedAt),
@@ -82,7 +93,8 @@ export function queryPenalties(
   manager: EntityManager,
   filters: PenaltyListQuery,
 ) {
-  const query = base(manager, filters)
+  const query = withFacilityGroup(base(manager, filters))
+    .innerJoin('i.type', 'type')
     .leftJoin('penalty.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
     .addSelect('i.id', 'inspectionId')
@@ -95,16 +107,38 @@ export function queryPenalties(
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
     .addSelect('facility.ownerType', 'ownerType')
+    .addSelect('appendixGroup.facilityGroup', 'facilityGroup')
+    .addSelect('type.id', 'typeId')
+    .addSelect('type.name', 'typeName')
     .addSelect('i.reportedAt', 'inspectionReportedAt')
     .addSelect('penalty.reportedAt', 'penaltyReportedAt')
     .addSelect('penalty.shortcomingCount', 'shortcomingCount')
     .addSelect('penalty.violationCount', 'violationCount')
     .addSelect('penalty.fineMillions', 'fineMillions')
+    .addSelect('penalty.violationDescription', 'violationDescription')
     .addSelect('penalty.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')
     .orderBy('penalty.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
+  if (filters.group !== undefined) {
+    if (filters.group === 'none')
+      query.andWhere('appendixGroup.facilityGroup IS NULL');
+    else
+      query.andWhere('appendixGroup.facilityGroup = :group', {
+        group: Number(filters.group),
+      });
+  }
+  if (filters.ownerType !== undefined) {
+    if (filters.ownerType === 'none')
+      query.andWhere('facility.ownerType IS NULL');
+    else
+      query.andWhere('facility.ownerType = :ownerType', {
+        ownerType: filters.ownerType,
+      });
+  }
+  if (filters.typeId !== undefined)
+    query.andWhere('type.id = :typeId', { typeId: filters.typeId });
   return selectPage(query, filters, penaltyOf);
 }
 
@@ -112,6 +146,7 @@ type RawTotals = Record<keyof PenaltyTotals, number | string | null>;
 
 function totalsOf<T extends RawTotals>({
   penalties,
+  facilities,
   shortcomingCount,
   violationCount,
   fineMillions,
@@ -120,6 +155,7 @@ function totalsOf<T extends RawTotals>({
   return {
     ...group,
     penalties: Number(penalties),
+    facilities: Number(facilities),
     shortcomingCount: Number(shortcomingCount),
     violationCount: Number(violationCount),
     fineMillions: Number(fineMillions),
@@ -129,6 +165,7 @@ function totalsOf<T extends RawTotals>({
 function selectTotals(query: ReturnType<typeof base>) {
   return query
     .addSelect('COUNT(*)', 'penalties')
+    .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
     .addSelect('SUM(penalty.shortcomingCount)', 'shortcomingCount')
     .addSelect('SUM(penalty.violationCount)', 'violationCount')
     .addSelect('ROUND(SUM(penalty.fineMillions), 3)', 'fineMillions');
@@ -140,11 +177,8 @@ export async function queryPenaltySummary(
 ): Promise<PenaltySummary> {
   const query = base(manager, filters);
   const grouped = selectTotals(query.clone().select([]));
-  const [total, days, owners, officers] = await Promise.all([
-    grouped
-      .clone()
-      .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
-      .getRawOne<RawTotals & { facilities: string }>(),
+  const [total, days, owners, groups, types, officers] = await Promise.all([
+    grouped.clone().getRawOne<RawTotals & { facilities: string }>(),
     grouped
       .clone()
       .addSelect(`DATE_FORMAT(${penaltyDay}, '%Y-%m-%d')`, 'day')
@@ -159,6 +193,19 @@ export async function queryPenaltySummary(
       .getRawMany<
         RawTotals & { ownerType: StoredPenalty['facility']['ownerType'] }
       >(),
+    withFacilityGroup(grouped.clone())
+      .addSelect('appendixGroup.facilityGroup', 'penaltyGroup')
+      .groupBy('penaltyGroup')
+      .getRawMany<RawTotals & { penaltyGroup: number | string | null }>(),
+    grouped
+      .clone()
+      .innerJoin('i.type', 'type')
+      .addSelect('type.id', 'typeId')
+      .addSelect('type.name', 'typeName')
+      .groupBy('typeId')
+      .addGroupBy('typeName')
+      .orderBy('typeName', 'ASC')
+      .getRawMany<RawTotals & { typeId: string; typeName: string }>(),
     selectTotals(query)
       .groupBy('officerId')
       .addGroupBy('officerName')
@@ -167,7 +214,7 @@ export async function queryPenaltySummary(
         RawTotals & Pick<StoredPenalty, 'officerId' | 'officerName'>
       >(),
   ]);
-  const { facilities, ...totals } = total ?? {
+  const totals = total ?? {
     penalties: 0,
     facilities: 0,
     shortcomingCount: 0,
@@ -176,7 +223,17 @@ export async function queryPenaltySummary(
   };
   return {
     ...totalsOf(totals),
-    facilities: Number(facilities),
+    byGroup: groups
+      .map(({ penaltyGroup, ...row }) => ({
+        ...totalsOf(row),
+        group: facilityGroup(penaltyGroup),
+      }))
+      .sort((a, b) => (a.group ?? 3) - (b.group ?? 3)),
+    byType: types.map(({ typeId, typeName, ...row }) => ({
+      ...totalsOf(row),
+      id: typeId,
+      name: typeName,
+    })),
     byDay: days.map(totalsOf),
     byOwnerType: owners.map(totalsOf),
     officers: officers.map(totalsOf),
