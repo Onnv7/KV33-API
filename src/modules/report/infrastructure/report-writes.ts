@@ -1,14 +1,11 @@
 import { IsNull, MoreThan, Not, type EntityManager } from 'typeorm';
 import { FacilityStatus } from '../../../shared/domain/enums';
-import { AccountEntity } from '../../../database/entities/account.entity';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
-import {
-  inspectionToday,
-  scheduleDay,
-} from '../../inspection/infrastructure/inspection-clock';
+import { changeInspection } from './change-inspection';
+import { writePenalty } from '../../penalty/infrastructure/penalty-persistence';
 import { replaceAgencies } from './agency-queries';
 import { ReportError, type ReportFields } from '../application/report-port';
 import {
@@ -17,54 +14,10 @@ import {
   saveFailure,
   type ReportClock,
   type ReportFailure,
-  type ReportState,
 } from '../domain/report-rules';
 
-async function changeInspection(
-  database: EntityManager,
-  inspectionId: string,
-  check: (state: ReportState) => ReportFailure | null,
-  write: (
-    manager: EntityManager,
-    inspection: InspectionEntity,
-    state: ReportState,
-  ) => Promise<void>,
-) {
-  await database.transaction('READ COMMITTED', async (manager) => {
-    const relations = { account: true };
-    const where = { id: inspectionId };
-    const found = await manager.findOne(InspectionEntity, { where, relations });
-    if (!found) throw new ReportError('not-found');
-    await manager.findOne(AccountEntity, {
-      where: { id: found.account.id },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const inspection = await manager.findOne(InspectionEntity, {
-      where: { id: inspectionId, account: { id: found.account.id } },
-      relations: {
-        account: true,
-        facility: true,
-        penalty: true,
-        inspectionRescheduleList: true,
-      },
-    });
-    if (!inspection) throw new ReportError('not-found');
-    const state: ReportState = {
-      accountId: inspection.account.id,
-      scheduledDay:
-        inspection.inspectionRescheduleList
-          .map(({ date }) => scheduleDay(date))
-          .sort()
-          .at(-1) ?? null,
-      reportedDay: inspection.reportedAt
-        ? inspectionToday(inspection.reportedAt)
-        : null,
-      hasPenalty: Boolean(inspection.penalty),
-    };
-    const failure = check(state);
-    if (failure) throw new ReportError(failure);
-    await write(manager, inspection, state);
-  });
+function assertReportAllowed(failure: ReportFailure | null) {
+  if (failure) throw new ReportError(failure);
 }
 
 function lockFacility(manager: EntityManager, id: string) {
@@ -107,8 +60,10 @@ export function saveReport(
   return changeInspection(
     database,
     inspectionId,
-    (state) => saveFailure(actor, state, clock),
-    async (manager, inspection, { scheduledDay }) => {
+    () => new ReportError('not-found'),
+    async (manager, inspection, state) => {
+      assertReportAllowed(saveFailure(actor, state, clock));
+      const { scheduledDay, reportedDay } = state;
       const inspectedOn =
         inspection.inspectedOn ??
         (inspection.postponedAt ? clock.today : (scheduledDay ?? clock.today));
@@ -125,6 +80,16 @@ export function saveReport(
         editedBy: { id: actor.id },
         updatedAt: now,
       });
+      if (fields.penalty !== undefined)
+        await writePenalty(
+          manager,
+          actor,
+          inspection,
+          reportedDay ?? clock.today,
+          fields.penalty,
+          clock,
+          now,
+        );
       await replaceAgencies(
         manager,
         inspectionId,
@@ -146,8 +111,9 @@ export function setPostponed(
   return changeInspection(
     database,
     inspectionId,
-    (state) => postponeFailure(actor, state, clock),
-    async (manager, inspection) => {
+    () => new ReportError('not-found'),
+    async (manager, inspection, state) => {
+      assertReportAllowed(postponeFailure(actor, state, clock));
       const now = new Date();
       await manager.update(InspectionEntity, inspectionId, {
         postponedAt: postponed ? (inspection.postponedAt ?? now) : null,
@@ -168,8 +134,9 @@ export function removeReport(
   return changeInspection(
     database,
     inspectionId,
-    (state) => deleteFailure(actor, state, clock, withPenalty),
-    async (manager, inspection) => {
+    () => new ReportError('not-found'),
+    async (manager, inspection, state) => {
+      assertReportAllowed(deleteFailure(actor, state, clock, withPenalty));
       const facility = await lockFacility(manager, inspection.facility.id);
       const { penalty, inspectedOn, facilityStatus } = inspection;
       await manager.update(InspectionEntity, inspectionId, {

@@ -68,7 +68,6 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       where: { id: In(ids) },
       relations: {
         managementHistoryList: true,
-        penaltyList: true,
         inspectionList: true,
       },
       relationLoadStrategy: 'query',
@@ -76,7 +75,6 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     return facilities.map((facility) => ({
       id: facility.id,
       histories: facility.managementHistoryList.length,
-      penalties: facility.penaltyList.length,
       inspections: facility.inspectionList.length,
     }));
   }
@@ -113,7 +111,6 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     }
     queryBuilder.andWhere('batch.id = :batchId', { batchId });
 
-    // Search by facility name, PC07 code, command center code or address.
     if (key?.trim()) {
       const searchKey = `%${key.trim()}%`;
 
@@ -149,7 +146,6 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       );
     }
     if (filters?.facilityAppendixList?.length) {
-      // A separate join keeps every appendix of a matching facility in the result.
       queryBuilder.innerJoin(
         'facility.facilityAppendixList',
         'appendixFilter',
@@ -164,15 +160,12 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       });
     }
 
-    return (
-      queryBuilder
-        .orderBy('facility.createdAt', 'DESC')
-        // Imported facilities share a timestamp; pages need a stable order.
-        .addOrderBy('facility.id', 'ASC')
-        .skip((page - 1) * pageSize)
-        .take(pageSize)
-        .getManyAndCount()
-    );
+    return queryBuilder
+      .orderBy('facility.createdAt', 'DESC')
+      .addOrderBy('facility.id', 'ASC')
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
   }
 
   async getStatisticsRaw(batchId: string, accountId?: string): Promise<any> {

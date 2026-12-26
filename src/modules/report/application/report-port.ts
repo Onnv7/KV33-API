@@ -1,3 +1,4 @@
+import type { PenaltyFields } from '../../penalty/domain/penalty-rules';
 import type { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
@@ -19,6 +20,7 @@ export type ReportFields = {
   coordinatingAgencyIds: string[];
   guidelineCount: number;
   note?: string | null;
+  penalty?: PenaltyFields;
 };
 
 export class ReportError extends Error {
@@ -35,7 +37,10 @@ export type PendingQuery = {
   keyword?: string;
 };
 export type ReportListQuery = PendingQuery &
-  Partial<Pick<SummaryQuery, 'from' | 'to'>> & { onlyLate?: boolean };
+  Partial<Pick<SummaryQuery, 'from' | 'to'>> & {
+    onlyLate?: boolean;
+    withoutPenalty?: boolean;
+  };
 
 export type StoredSchedule = {
   id: string;
@@ -65,6 +70,7 @@ export type StoredReport = StoredSchedule & {
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
+  penalty: (PenaltyFields & { reportedOn: string }) | null;
   lastUpdate: LastUpdate;
 };
 

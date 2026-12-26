@@ -23,8 +23,6 @@ export function approvalStatusFor(
   return list.includes(FacilityAppendix.APPENDIX_3) ? status : null;
 }
 
-// A record starts as NEW and becomes ACTIVE when the next batch opens.
-// The only change a user can make is to end an active record.
 export function canChangeRecordStatus(
   from: FacilityRecordStatus,
   to: FacilityRecordStatus,
@@ -35,12 +33,10 @@ export function canChangeRecordStatus(
   );
 }
 
-// Closed batches are view-only for everyone except administrators.
 export function canEditBatch(user: { role: Role | null }, status: BatchStatus) {
   return status === BatchStatus.OPEN || user.role === Role.ADMIN;
 }
 
-// Once a record is carried into a later batch, its status is decided there.
 export function isCarriedOver(
   batch: { createdAt: Date },
   histories: { batch?: { createdAt: Date } | null }[],
@@ -60,10 +56,6 @@ export function canManageFacility(
   );
 }
 
-export function canDeleteFacility(
-  histories: number,
-  penalties: number,
-  inspections: number,
-) {
-  return histories <= 1 && penalties === 0 && inspections === 0;
+export function canDeleteFacility(histories: number, inspections: number) {
+  return histories <= 1 && inspections === 0;
 }

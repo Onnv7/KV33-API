@@ -39,6 +39,18 @@ export const ErrorResponseData = {
     subErrorCode: 737,
     subErrorMessage: 'The inspection type is hidden or missing.',
   },
+  PENALTY_NOT_REPORTED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 738,
+    subErrorMessage: 'Cần báo cáo kiểm tra trước khi ghi nhận xử phạt.',
+  },
+  PENALTY_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+    subErrorCode: 739,
+    subErrorMessage: 'Thông tin xử phạt không hợp lệ.',
+  },
   REPORT_FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,
     errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
@@ -167,7 +179,6 @@ export const ErrorResponseData = {
     subErrorMessage: 'Field not found',
   },
 
-  // FORBIDDEN
   FORBIDDEN: {
     errorCode: ErrorCode.FORBIDDEN,
     errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
@@ -179,7 +190,6 @@ export const ErrorResponseData = {
     subErrorMessage: 'Account is inactive',
   },
 
-  // UNAUTHORIZED
   UNAUTHORIZED: {
     errorCode: ErrorCode.UNAUTHORIZED,
     errorMessage: ErrorMessage[ErrorCode.UNAUTHORIZED],
@@ -199,13 +209,11 @@ export const ErrorResponseData = {
     subErrorMessage: 'Profile not found',
   },
 
-  // Data send invalid
   DATA_SEND_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
   },
 
-  // incorrect flow
   BATCH_OPEN_EXISTED: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],

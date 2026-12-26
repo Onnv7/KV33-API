@@ -114,7 +114,6 @@ function facilityEntity() {
     editedBy: account,
     updatedAt: new Date('2026-12-01T00:00:00Z'),
     inspectionList: [],
-    penaltyList: [],
   };
 }
 
@@ -236,9 +235,7 @@ describe('Facility HTTP contract', () => {
     );
     facilities.findOne.mockResolvedValue(facilityEntity());
     facilities.findUsage.mockImplementation((ids: string[]) =>
-      Promise.resolve(
-        ids.map((id) => ({ id, histories: 1, penalties: 0, inspections: 0 })),
-      ),
+      Promise.resolve(ids.map((id) => ({ id, histories: 1, inspections: 0 }))),
     );
     facilities.findOneOrFailByIdWithOpenedBatch.mockResolvedValue(
       facilityEntity(),
@@ -495,7 +492,7 @@ describe('Facility HTTP contract', () => {
   it('marks a listed facility with related records as not deletable', async () => {
     facilities.findAllWithFilters.mockResolvedValue([[facilityEntity()], 1]);
     facilities.findUsage.mockResolvedValue([
-      { id: 'facility-1', histories: 1, penalties: 0, inspections: 1 },
+      { id: 'facility-1', histories: 1, inspections: 1 },
     ]);
     const response = await api().get(path).query(query);
     expect(response.body).toHaveProperty(
@@ -671,7 +668,6 @@ describe('Facility HTTP contract', () => {
 
     it.each([
       { relation: 'histories', count: 2 },
-      { relation: 'penalties', count: 1 },
       { relation: 'inspections', count: 1 },
     ])(
       'rejects deletion with associated $relation records',
@@ -680,7 +676,6 @@ describe('Facility HTTP contract', () => {
           {
             id: 'facility-1',
             histories: 1,
-            penalties: 0,
             inspections: 0,
             [relation]: count,
           },

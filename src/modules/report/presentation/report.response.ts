@@ -41,9 +41,16 @@ class PendingReportResponse {
   @ApiProperty() canReport: boolean;
 }
 
-class ReportLastUpdateResponse {
+export class ReportLastUpdateResponse {
   @ApiProperty({ type: String, nullable: true }) by: string | null;
   @ApiProperty({ format: 'date-time' }) at: string;
+}
+
+class ReportPenaltyResponse {
+  @ApiProperty() shortcomingCount: number;
+  @ApiProperty() violationCount: number;
+  @ApiProperty({ description: 'Triệu đồng' }) fineMillions: number;
+  @ApiProperty({ format: 'date' }) reportedOn: string;
 }
 
 class SubmittedReportResponse extends PendingReportResponse {
@@ -59,13 +66,16 @@ class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ type: Number, nullable: true }) guidelineCount: number | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
   @ApiProperty() hasPenalty: boolean;
+  @ApiProperty({ type: ReportPenaltyResponse, nullable: true })
+  penalty: ReportPenaltyResponse | null;
+  @ApiProperty() canPenalize: boolean;
   @ApiProperty() canEdit: boolean;
   @ApiProperty() canDelete: boolean;
   @ApiPropertyOptional({ type: ReportLastUpdateResponse })
   lastUpdate?: ReportLastUpdateResponse;
 }
 
-class PaginationResponse {
+export class PaginationResponse {
   @ApiProperty() totalItems: number;
   @ApiProperty() page: number;
   @ApiProperty() pageSize: number;

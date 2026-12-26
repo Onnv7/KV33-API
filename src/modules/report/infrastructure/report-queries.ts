@@ -14,6 +14,14 @@ import type {
   StoredSchedule,
   SummaryQuery,
 } from '../application/report-port';
+import {
+  inspectionVisitQuery,
+  officerName,
+  inRange,
+  withReportedDay,
+  selectPage,
+  vietnamDaySql,
+} from './inspection-visit-query';
 import { findReportAgencies } from './agency-queries';
 import type {
   CatalogVisits,
@@ -22,12 +30,9 @@ import type {
   ScheduleGroup,
 } from '../domain/report-summary';
 
-const officerName =
-  "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), officer.username)";
 const scheduledDay = 'DATE(schedule.latest)';
 const pending = `i.reportedAt IS NULL AND ${scheduledDay} <= :today`;
-const reportedDay =
-  "DATE(COALESCE(CONVERT_TZ(i.reportedAt, :localZone, '+07:00'), TIMESTAMPADD(MINUTE, :toVietnam, i.reportedAt)))";
+const reportedDay = vietnamDaySql('i.reportedAt');
 const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
 type Query = SelectQueryBuilder<InspectionEntity>;
@@ -49,12 +54,17 @@ type RawReport = RawSchedule &
     | 'insuranceRequired'
     | 'hasInsurance'
     | 'hasPenalty'
+    | 'penalty'
     | 'coordinatingAgencies'
   > & {
     reportedAt: Date;
     insuranceRequired: number | null;
     hasInsurance: number | null;
     hasPenalty: number;
+    penaltyReportedAt: Date | null;
+    shortcomingCount: number | null;
+    violationCount: number | null;
+    fineMillions: string | null;
     updatedAt: Date;
     editorFirstName: string | null;
     editorLastName: string | null;
@@ -102,6 +112,15 @@ function reportOf(row: RawReport): StoredReport {
     guidelineCount: row.guidelineCount,
     note: row.note,
     hasPenalty: Boolean(row.hasPenalty),
+    penalty:
+      row.penaltyReportedAt === null
+        ? null
+        : {
+            shortcomingCount: Number(row.shortcomingCount),
+            violationCount: Number(row.violationCount),
+            fineMillions: Number(row.fineMillions),
+            reportedOn: inspectionToday(row.penaltyReportedAt),
+          },
     lastUpdate: lastUpdateOf({
       updatedAt: row.updatedAt,
       editedBy: {
@@ -116,34 +135,18 @@ function reportOf(row: RawReport): StoredReport {
 
 function base(
   manager: EntityManager,
-  { officerId, keyword }: { officerId?: string; keyword?: string },
+  filters: { officerId?: string; keyword?: string },
 ) {
-  const query = manager
-    .createQueryBuilder(InspectionEntity, 'i')
-    .innerJoin('i.account', 'officer')
-    .leftJoin('officer.profile', 'profile')
-    .innerJoin('i.facility', 'facility')
-    .leftJoin(
-      (subquery) =>
-        subquery
-          .from(InspectionRescheduleEntity, 'r')
-          .select('r.inspection_id', 'inspectionId')
-          .addSelect('MAX(r.date)', 'latest')
-          .groupBy('r.inspection_id'),
-      'schedule',
-      'schedule.inspectionId = i.id',
-    )
-    .select('officer.id', 'officerId')
-    .addSelect(officerName, 'officerName');
-  if (officerId !== undefined)
-    query.andWhere('officer.id = :officerId', { officerId });
-  if (keyword) {
-    query.andWhere(
-      `(LOCATE(:keyword, facility.name) > 0 OR LOCATE(:keyword, facility.pc07RecordCode) > 0 OR LOCATE(:keyword, ${officerName}) > 0)`,
-      { keyword },
-    );
-  }
-  return query;
+  return inspectionVisitQuery(manager, filters).leftJoin(
+    (subquery) =>
+      subquery
+        .from(InspectionRescheduleEntity, 'r')
+        .select('r.inspection_id', 'inspectionId')
+        .addSelect('MAX(r.date)', 'latest')
+        .groupBy('r.inspection_id'),
+    'schedule',
+    'schedule.inspectionId = i.id',
+  );
 }
 
 function withFacilityGroup(query: Query) {
@@ -169,29 +172,12 @@ function withFacilityGroup(query: Query) {
   );
 }
 
-function inRange(
-  query: Query,
-  day: string,
-  { from, to }: Partial<SummaryQuery>,
-) {
-  if (from !== undefined) query.andWhere(`${day} >= :from`, { from });
-  if (to !== undefined) query.andWhere(`${day} <= :to`, { to });
-  return query;
-}
-
 function reported(query: Query, range: Partial<SummaryQuery>) {
   return inRange(
     withReportedDay(query).andWhere('i.reportedAt IS NOT NULL'),
     reportedDay,
     range,
   );
-}
-
-function withReportedDay(query: Query) {
-  return query.setParameters({
-    localZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    toVietnam: 420 + new Date().getTimezoneOffset(),
-  });
 }
 
 function selectSchedule(query: Query) {
@@ -215,18 +201,6 @@ function selectSchedule(query: Query) {
     .addSelect('appendixGroup.inAppendix7', 'inAppendix7');
 }
 
-async function selectPage<Raw, Row>(
-  query: Query,
-  { page, pageSize }: PendingQuery,
-  map: (row: Raw) => Row,
-) {
-  const totalItems = await query.getCount();
-  const offset = (page - 1) * pageSize;
-  if (offset >= totalItems) return { totalItems, items: [] };
-  const rows = await query.offset(offset).limit(pageSize).getRawMany<Raw>();
-  return { totalItems, items: rows.map(map) };
-}
-
 export function queryPending(
   manager: EntityManager,
   filters: PendingQuery,
@@ -244,6 +218,7 @@ export async function queryReports(
   filters: ReportListQuery,
 ) {
   const query = selectSchedule(reported(base(manager, filters), filters))
+    .leftJoin('i.penalty', 'penalty')
     .leftJoin('i.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
     .addSelect('i.reportedAt', 'reportedAt')
@@ -253,12 +228,17 @@ export async function queryReports(
     .addSelect('i.guidelineCount', 'guidelineCount')
     .addSelect('i.note', 'note')
     .addSelect('i.penalty_id IS NOT NULL', 'hasPenalty')
+    .addSelect('penalty.reportedAt', 'penaltyReportedAt')
+    .addSelect('penalty.shortcomingCount', 'shortcomingCount')
+    .addSelect('penalty.violationCount', 'violationCount')
+    .addSelect('penalty.fineMillions', 'fineMillions')
     .addSelect('i.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')
     .orderBy('i.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
   if (filters.onlyLate) query.andWhere(late);
+  if (filters.withoutPenalty) query.andWhere('i.penalty_id IS NULL');
   const page = await selectPage(query, filters, reportOf);
   const agencies = await findReportAgencies(
     manager,

@@ -53,10 +53,10 @@ import { CommandCenterEntity } from './database/entities/command-center.entity';
 import { CommandCenterRepository } from './modules/facility/infrastructure/command-center.repository';
 import { InspectionRescheduleEntity } from './database/entities/inspection-reschedule.entity';
 import { InspectionEntity } from './database/entities/inspection.entity';
-import { PenaltyViolationEntity } from './database/entities/penalty-violation.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { PenaltyModule } from './modules/penalty/penalty.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -74,6 +74,7 @@ const childModuleList = [
   IndustryModule,
   InspectionModule,
   ReportModule,
+  PenaltyModule,
   CatalogModule,
 ];
 const repositories = [
@@ -108,7 +109,6 @@ const entityList = [
   InspectionRescheduleEntity,
   InspectionEntity,
   PenaltyEntity,
-  PenaltyViolationEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];
@@ -130,10 +130,10 @@ const strategyList = [JwtStrategy];
       isGlobal: true,
       envFilePath: [`.env.${process.env.NODE_ENV}`, '.env'],
     }),
-    // type orm
+
     TypeOrmModule.forRootAsync(typeOrmConfigAsync),
     TypeOrmModule.forFeature(entityList),
-    // jwt module
+
     JwtModule.registerAsync(jwtConfigAsync),
 
     ...childModuleList,

@@ -48,17 +48,14 @@ describe('facility rules', () => {
   });
 
   it.each([
-    [0, 0, 0, true],
-    [1, 0, 0, true],
-    [2, 0, 0, false],
-    [1, 1, 0, false],
-    [1, 0, 1, false],
+    [0, 0, true],
+    [1, 0, true],
+    [2, 0, false],
+    [1, 1, false],
   ] as const)(
-    'checks deletion with %i histories, %i penalties and %i inspections',
-    (histories, penalties, inspections, allowed) => {
-      expect(canDeleteFacility(histories, penalties, inspections)).toBe(
-        allowed,
-      );
+    'checks deletion with %i histories and %i inspections',
+    (histories, inspections, allowed) => {
+      expect(canDeleteFacility(histories, inspections)).toBe(allowed);
     },
   );
 });

@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { convertInspectionTypes } from './convert-inspection-types';
+import { convertPenalties } from './convert-penalties';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   TypeOrmModuleAsyncOptions,
@@ -37,6 +38,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
   dataSourceFactory: async (options) => {
     if (!options) throw new Error('Missing database options');
     const dataSource = await new DataSource(options).initialize();
+    await convertPenalties(dataSource);
     await convertInspectionTypes(dataSource);
     await dataSource.synchronize();
     return dataSource;

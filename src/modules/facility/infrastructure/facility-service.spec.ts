@@ -24,7 +24,7 @@ describe('FacilityService.updateFacility', () => {
         },
       ],
     };
-    // Like TypeORM, return only the relations that were asked for.
+
     const findOne = jest.fn(
       ({ relations }: { relations: Record<string, unknown> }) =>
         Promise.resolve({
@@ -53,7 +53,6 @@ describe('FacilityService.updateFacility', () => {
       volume: 60,
     } as never);
 
-    // Filtering here would save a partial history list and detach old batches.
     expect(findOne).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'f1', isDeleted: false } }),
     );
@@ -157,7 +156,6 @@ describe('FacilityService.deleteFacilityList', () => {
       found.map(({ id, histories }) => ({
         id,
         histories,
-        penalties: 0,
         inspections: 0,
       })),
     );

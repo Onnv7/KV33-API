@@ -16,6 +16,7 @@ import { ResponseMessage } from '../../../shared/http/constants/response.constan
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import type { ResponseAPI } from '../../../shared/http/response.model';
 import { ReportService } from '../application/report-service';
+import { PenaltyExceptionFilter } from '../../penalty/presentation/penalty-exception.filter';
 import { ReportExceptionFilter } from './report-exception.filter';
 import {
   PendingReportRequest,
@@ -38,7 +39,7 @@ const readers = [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER];
 const writers = [Role.ADMIN, Role.INSPECTION_OFFICER];
 
 @ApiTags('Report')
-@UseFilters(ReportExceptionFilter)
+@UseFilters(ReportExceptionFilter, PenaltyExceptionFilter)
 @Controller('report')
 export class ReportController {
   constructor(private readonly reports: ReportService) {}

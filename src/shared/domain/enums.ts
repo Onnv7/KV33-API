@@ -47,11 +47,6 @@ export enum FacilityStatus {
   DISSOLVED = 'DISSOLVED',
 }
 
-export enum EnforcementStatus {
-  PENDING = 'PENDING',
-  COMPLETED = 'COMPLETED',
-}
-
 export enum InspectionStatus {
   UPCOMING = 'UPCOMING',
   DUE_TODAY = 'DUE_TODAY',

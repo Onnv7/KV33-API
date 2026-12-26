@@ -1,0 +1,130 @@
+import type { EntityManager } from 'typeorm';
+import { AccountEntity } from '../../../database/entities/account.entity';
+import { FacilityEntity } from '../../../database/entities/facility.entity';
+import { InspectionEntity } from '../../../database/entities/inspection.entity';
+import { PenaltyEntity } from '../../../database/entities/penalty.entity';
+import { FacilityStatus, Role } from '../../../shared/domain/enums';
+import { saveReport } from './report-writes';
+
+const actor = { id: 'officer-1', role: Role.INSPECTION_OFFICER };
+const clock = { today: '2026-12-26', isOpen: true };
+const penalty = { shortcomingCount: 1, violationCount: 1, fineMillions: 0.125 };
+const report = {
+  facilityStatus: FacilityStatus.ACTIVE,
+  insuranceRequired: false,
+  hasInsurance: false,
+  guidelineCount: 0,
+  coordinatingAgencyIds: [],
+};
+
+function persistence() {
+  const facility = { id: 'facility-1', facilityStatus: FacilityStatus.ACTIVE };
+  const inspection = {
+    id: 'inspection-1',
+    account: { id: actor.id },
+    facility,
+    inspectionRescheduleList: [],
+    reportedAt: null,
+    penalty: null,
+  };
+  const transaction = {
+    findOne: jest.fn((entity) =>
+      Promise.resolve(
+        entity === AccountEntity ? inspection.account : inspection,
+      ),
+    ),
+    findOneOrFail: jest.fn().mockResolvedValue(facility),
+    save: jest.fn().mockResolvedValue({ id: 'penalty-1' }),
+    update: jest.fn(),
+    existsBy: jest.fn().mockResolvedValue(false),
+    createQueryBuilder: jest.fn(() => ({
+      relation: () => ({ of: () => ({ loadMany: () => Promise.resolve([]) }) }),
+    })),
+  };
+  const database = {
+    transaction: jest.fn(
+      (
+        _isolation: string,
+        run: (transaction: EntityManager) => Promise<void>,
+      ) => run(transaction as unknown as EntityManager),
+    ),
+  };
+  return {
+    database,
+    manager: database as unknown as EntityManager,
+    transaction,
+    inspection,
+  };
+}
+
+it('creates a penalty in the same transaction as a new report', async () => {
+  const { database, manager, transaction, inspection } = persistence();
+  await saveReport(
+    manager,
+    actor,
+    inspection.id,
+    { ...report, penalty },
+    clock,
+  );
+  expect(database.transaction).toHaveBeenCalledTimes(1);
+  expect(transaction.findOne).toHaveBeenNthCalledWith(2, AccountEntity, {
+    where: { id: actor.id },
+    lock: { mode: 'pessimistic_write' },
+  });
+  expect(transaction.findOneOrFail).toHaveBeenCalledWith(FacilityEntity, {
+    where: { id: inspection.facility.id },
+    lock: { mode: 'pessimistic_write' },
+  });
+  expect(transaction.update).toHaveBeenNthCalledWith(
+    1,
+    InspectionEntity,
+    inspection.id,
+    expect.objectContaining({ reportedAt: expect.any(Date) as unknown }),
+  );
+  expect(transaction.save).toHaveBeenCalledWith(
+    PenaltyEntity,
+    expect.objectContaining({ ...penalty, reportedBy: { id: actor.id } }),
+  );
+  expect(transaction.update).toHaveBeenNthCalledWith(
+    2,
+    InspectionEntity,
+    inspection.id,
+    {
+      penalty: { id: 'penalty-1' },
+    },
+  );
+});
+
+it('propagates a nested penalty failure from the report transaction', async () => {
+  const { manager, transaction, inspection } = persistence();
+  await expect(
+    saveReport(
+      manager,
+      actor,
+      inspection.id,
+      {
+        ...report,
+        penalty: { ...penalty, violationCount: 0 },
+      },
+      clock,
+    ),
+  ).rejects.toMatchObject({ reason: 'invalid' });
+  expect(transaction.save).not.toHaveBeenCalled();
+});
+
+it('applies the report rule before checking the nested penalty', async () => {
+  const { manager, transaction, inspection } = persistence();
+  await expect(
+    saveReport(
+      manager,
+      actor,
+      inspection.id,
+      {
+        ...report,
+        penalty: { ...penalty, violationCount: 0 },
+      },
+      { ...clock, isOpen: false },
+    ),
+  ).rejects.toMatchObject({ name: 'Error', reason: 'locked' });
+  expect(transaction.update).not.toHaveBeenCalled();
+});

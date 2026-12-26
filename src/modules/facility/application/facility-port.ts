@@ -89,7 +89,6 @@ export type Facility = NewFacility & {
   id: string;
   editedBy?: Account | null;
   updatedAt: Date;
-  penaltyList?: { id: string }[];
   inspectionList?: { id: string }[];
   canDelete?: boolean;
 };
@@ -102,7 +101,6 @@ export type FacilityForDeletion = {
 export type FacilityUsage = {
   id: string;
   histories: number;
-  penalties: number;
   inspections: number;
 };
 

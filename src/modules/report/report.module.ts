@@ -5,6 +5,7 @@ import { TypeOrmReportStore } from './infrastructure/typeorm-report-store';
 import { ReportController } from './presentation/report.controller';
 
 @Module({
+  exports: [ReportService],
   controllers: [ReportController],
   providers: [
     TypeOrmReportStore,

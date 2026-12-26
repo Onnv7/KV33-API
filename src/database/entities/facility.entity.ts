@@ -22,7 +22,6 @@ import { FacilityScaleEntity } from './facility-scale.entity';
 import { IndustryEntity } from './industry.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
 import { CommandCenterEntity } from './command-center.entity';
-import { PenaltyEntity } from './penalty.entity';
 import { InspectionEntity } from './inspection.entity';
 
 @Entity({ name: 'facility' })
@@ -124,9 +123,6 @@ export class FacilityEntity {
     },
   )
   managementHistoryList: ManagementHistoryEntity[];
-
-  @OneToMany(() => PenaltyEntity, (penalty) => penalty.facility)
-  penaltyList: PenaltyEntity[];
 
   @OneToMany(() => InspectionEntity, (inspection) => inspection.facility)
   inspectionList: InspectionEntity[];

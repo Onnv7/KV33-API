@@ -209,8 +209,8 @@ export class FacilityService {
     const usage = await this.store.findUsage(facilities.map(({ id }) => id));
     return new Set(
       usage
-        .filter(({ histories, penalties, inspections }) =>
-          canDeleteFacility(histories, penalties, inspections),
+        .filter(({ histories, inspections }) =>
+          canDeleteFacility(histories, inspections),
         )
         .map(({ id }) => id),
     );

@@ -98,7 +98,6 @@ function facilityEntity() {
     ],
     editedBy: account,
     inspectionList: [],
-    penaltyList: [],
   };
 }
 
@@ -335,7 +334,6 @@ describe('Facility HTTP persistence', () => {
           editedBy: account,
           updatedAt: expect.any(Date) as unknown,
           inspectionList: [],
-          penaltyList: [],
         },
       ],
     ]);

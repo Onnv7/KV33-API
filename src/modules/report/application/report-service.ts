@@ -1,8 +1,9 @@
+import { savePenaltyFailure } from '../../penalty/domain/penalty-rules';
+import { validRange, validPage, scope, pageOf } from './report-list';
 import { Role } from '../../../shared/domain/enums';
 import { adminUpdate } from '../../../shared/domain/last-update';
 import {
   isLateReport,
-  parseInspectionDay,
   type Actor,
 } from '../../inspection/domain/inspection-schedule';
 import {
@@ -22,56 +23,10 @@ import {
   type PendingQuery,
   type ReportFields,
   type ReportListQuery,
-  type ReportPage,
   type ReportStore,
   type StoredSchedule,
   type SummaryQuery,
 } from './report-port';
-
-function validateRange(from?: string, to?: string) {
-  if (
-    (from !== undefined &&
-      (typeof from !== 'string' || !parseInspectionDay(from))) ||
-    (to !== undefined && (typeof to !== 'string' || !parseInspectionDay(to))) ||
-    (from !== undefined && to !== undefined && from > to)
-  )
-    throw new ReportError('invalid');
-}
-
-function validatePage({ page, pageSize, keyword }: PendingQuery) {
-  if (
-    !Number.isSafeInteger(page) ||
-    page < 1 ||
-    !Number.isInteger(pageSize) ||
-    pageSize < 1 ||
-    pageSize > 100 ||
-    (keyword !== undefined &&
-      (typeof keyword !== 'string' || Array.from(keyword).length > 200))
-  )
-    throw new ReportError('invalid');
-}
-
-function scope<T extends { officerId?: string }>(actor: Actor, query: T): T {
-  return {
-    ...query,
-    officerId:
-      actor.role === Role.INSPECTION_OFFICER ? actor.id : query.officerId,
-  };
-}
-
-function pageOf<T, R>(
-  { page, pageSize }: PendingQuery,
-  { items, totalItems }: ReportPage<T>,
-  map: (item: T) => R,
-) {
-  return {
-    items: items.map(map),
-    totalItems,
-    page,
-    pageSize,
-    totalPages: Math.ceil(totalItems / pageSize),
-  };
-}
 
 function reportState(
   row: StoredSchedule,
@@ -94,7 +49,7 @@ export class ReportService {
   ) {}
 
   async pending(actor: Actor, query: PendingQuery) {
-    validatePage(query);
+    if (!validPage(query)) throw new ReportError('invalid');
     const clock = await this.clock();
     const rows = await this.store.pending(scope(actor, query), clock.today);
     return pageOf(query, rows, (row) => ({
@@ -105,8 +60,8 @@ export class ReportService {
   }
 
   async list(actor: Actor, query: ReportListQuery) {
-    validatePage(query);
-    validateRange(query.from, query.to);
+    if (!validPage(query)) throw new ReportError('invalid');
+    if (!validRange(query.from, query.to)) throw new ReportError('invalid');
     const clock = await this.clock();
     const rows = await this.store.list(scope(actor, query));
     return pageOf(query, rows, ({ lastUpdate, ...row }) => {
@@ -117,6 +72,12 @@ export class ReportService {
         late: isLateReport({ ...state, postponed: row.postponed }),
         canReport: canEdit,
         canEdit,
+        canPenalize:
+          savePenaltyFailure(
+            actor,
+            { ...state, penaltyDay: row.penalty?.reportedOn ?? null },
+            clock,
+          ) === null,
         canDelete: deleteFailure(actor, state, clock, true) === null,
         ...adminUpdate(actor.role, lastUpdate),
       };
@@ -126,7 +87,7 @@ export class ReportService {
   async summary(actor: Actor, query: SummaryQuery) {
     if (query.from === undefined || query.to === undefined)
       throw new ReportError('invalid');
-    validateRange(query.from, query.to);
+    if (!validRange(query.from, query.to)) throw new ReportError('invalid');
     const { reports, schedules, types, agencies, days } =
       await this.store.groups(scope(actor, query), this.vietnamDay(this.now()));
     return summarizeReports(reports, schedules, types, agencies, days);
@@ -182,8 +143,12 @@ export class ReportService {
     return (await this.store.findWindow()) ?? defaultWindow;
   }
 
-  private async clock(): Promise<ReportClock> {
-    const { isOpen } = await this.window();
-    return { today: this.vietnamDay(this.now()), isOpen };
+  async clock(): Promise<ReportClock> {
+    const settings = await this.windowSettings();
+    const now = this.now();
+    return {
+      today: this.vietnamDay(now),
+      isOpen: windowState(settings, now).isOpen,
+    };
   }
 }

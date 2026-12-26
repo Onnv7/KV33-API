@@ -14,6 +14,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
 import { FacilityStatus } from '../../../shared/domain/enums';
 
 class OfficerFilterRequest {
@@ -59,6 +60,14 @@ export class ReportListRequest extends PendingReportRequest {
   @IsOptional()
   @IsBoolean()
   onlyLate?: boolean;
+
+  @ApiPropertyOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsOptional()
+  @IsBoolean()
+  withoutPenalty?: boolean;
 }
 
 export class ReportSummaryRequest extends OfficerFilterRequest {
@@ -101,6 +110,10 @@ export class SaveReportRequest {
   @IsString()
   @MaxLength(1000)
   note?: string | null;
+
+  @ApiPropertyOptional({ type: SavePenaltyRequest })
+  @Allow()
+  penalty?: SavePenaltyRequest;
 }
 
 export class SetWindowRequest {

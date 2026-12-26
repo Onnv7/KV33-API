@@ -14,6 +14,7 @@ import {
 import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
+import { PenaltyError } from '../../penalty/application/penalty-port';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import {
   ReportError,
@@ -57,6 +58,12 @@ const report: StoredReport = {
   guidelineCount: null,
   note: null,
   hasPenalty: true,
+  penalty: {
+    shortcomingCount: 1,
+    violationCount: 1,
+    fineMillions: 0.125,
+    reportedOn: '2026-12-25',
+  },
   lastUpdate: { by: 'Editor', at: '2026-12-24T17:00:00.000Z' },
 };
 const reportBody = {
@@ -220,6 +227,35 @@ describe('Report HTTP contract', () => {
         route.allowed.some((allowed) => allowed === userRole) ? 200 : 403,
       );
     });
+  });
+
+  it('passes a nested penalty to the report writer', async () => {
+    const penalty = {
+      shortcomingCount: 1,
+      violationCount: 1,
+      fineMillions: 0.125,
+    };
+    await api()
+      .put(itemPath)
+      .send({ ...reportBody, penalty })
+      .expect(200);
+    expect(store.save).toHaveBeenCalledWith(
+      { id: actorId, role },
+      'inspection-1',
+      { ...reportBody, hasInsurance: false, note: undefined, penalty },
+      { today: '2026-12-25', isOpen: true },
+    );
+  });
+
+  it('maps a nested penalty failure', async () => {
+    store.save.mockRejectedValueOnce(new PenaltyError('invalid'));
+    await api()
+      .put(itemPath)
+      .send({ ...reportBody, penalty: {} })
+      .expect(400)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ error: { subErrorCode: 739 } }),
+      );
   });
 
   it.each([
@@ -523,6 +559,9 @@ describe('Report HTTP contract', () => {
                     userRole === Role.ADMIN ||
                     userRole === Role.INSPECTION_OFFICER,
                   canEdit:
+                    userRole === Role.ADMIN ||
+                    userRole === Role.INSPECTION_OFFICER,
+                  canPenalize:
                     userRole === Role.ADMIN ||
                     userRole === Role.INSPECTION_OFFICER,
                   canDelete: userRole === Role.ADMIN,
