@@ -329,3 +329,20 @@ it.each([0, 1, 2, 3, 4, 5, 6])(
     expect(transaction).toHaveBeenCalledTimes(1);
   },
 );
+
+test('keeps the limits the form used to enforce', async () => {
+  const { source, query } = database();
+  await convertFacilityColumns(source);
+  const rules = query.mock.calls
+    .filter(([sql]) => sql.includes("VALUES (?, 'facility', NULL"))
+    .map(([, parameters]) => parameters.at(-1));
+  expect(rules).toEqual([
+    '{"min":1900}',
+    '{"min":0}',
+    '{"min":0.01}',
+    '{"min":0.01}',
+    null,
+    null,
+    null,
+  ]);
+});

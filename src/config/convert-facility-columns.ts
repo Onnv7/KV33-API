@@ -19,10 +19,30 @@ const previousBuiltins = [
 ];
 
 const convertedColumns = [
-  { key: 'establishedYear', type: 'INTEGER', source: 'f.established_year' },
-  { key: 'numberOfFloors', type: 'INTEGER', source: 's.number_of_floors' },
-  { key: 'totalArea', type: 'NUMBER', source: 's.total_area' },
-  { key: 'volume', type: 'NUMBER', source: 's.volume' },
+  {
+    key: 'establishedYear',
+    type: 'INTEGER',
+    source: 'f.established_year',
+    rules: { min: 1900 },
+  },
+  {
+    key: 'numberOfFloors',
+    type: 'INTEGER',
+    source: 's.number_of_floors',
+    rules: { min: 0 },
+  },
+  {
+    key: 'totalArea',
+    type: 'NUMBER',
+    source: 's.total_area',
+    rules: { min: 0.01 },
+  },
+  {
+    key: 'volume',
+    type: 'NUMBER',
+    source: 's.volume',
+    rules: { min: 0.01 },
+  },
   { key: 'commandCenterStatus', type: 'BOOLEAN', source: 'c.is_db_declared' },
   {
     key: 'transmissionCommitment',
@@ -100,10 +120,10 @@ export async function convertFacilityColumns(dataSource: DataSource) {
       if (column) {
         await manager.query(
           `INSERT INTO table_column
-             (id, table_name, builtin_key, label, type, required, rules, position, hidden)
-           VALUES (?, 'facility', NULL, ?, ?, ?, NULL, ?, ?)
+             (id, table_name, builtin_key, label, type, required, position, hidden, rules)
+           VALUES (?, 'facility', NULL, ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE builtin_key = NULL, type = VALUES(type),
-             required = VALUES(required), rules = NULL, options = NULL, position = VALUES(position)`,
+             required = VALUES(required), rules = VALUES(rules), options = NULL, position = VALUES(position)`,
           [
             row.id,
             row.label,
@@ -111,6 +131,7 @@ export async function convertFacilityColumns(dataSource: DataSource) {
             column.type !== 'BOOLEAN',
             position,
             row.hidden,
+            column.rules ? JSON.stringify(column.rules) : null,
           ],
         );
         moved.push({ id: row.id, source: column.source, type: column.type });
