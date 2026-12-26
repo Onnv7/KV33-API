@@ -1,0 +1,192 @@
+import { randomUUID } from 'node:crypto';
+import {
+  type ColumnOption,
+  type ColumnTable,
+  type ColumnType,
+  type TableColumn,
+  TableColumnError,
+  hasOptions,
+  normalizeLabel,
+} from '../domain/table-column';
+import type { TableColumnStore } from './table-column-port';
+
+type OptionInput = Omit<ColumnOption, 'id'> & { id?: string };
+
+export type AddTableColumn = {
+  label: string;
+  type: ColumnType;
+  required: boolean;
+  options: OptionInput[];
+};
+
+export type UpdateTableColumn = Partial<AddTableColumn> & { hidden?: boolean };
+
+function uniqueLabel(columns: TableColumn[], label: string, id?: string) {
+  const normalized = normalizeLabel(label);
+  if (
+    columns.some(
+      (column) =>
+        column.id !== id &&
+        column.label.toLowerCase() === normalized.toLowerCase(),
+    )
+  ) {
+    throw new TableColumnError('duplicate');
+  }
+  return normalized;
+}
+
+function normalizeOptions(
+  type: ColumnType,
+  inputs: OptionInput[],
+  existing: ColumnOption[] = [],
+): ColumnOption[] {
+  if (!hasOptions(type)) {
+    if (inputs.length) throw new TableColumnError('invalid');
+    return [];
+  }
+  if (inputs.length > 100 || !inputs.some((option) => !option.hidden)) {
+    throw new TableColumnError('invalid');
+  }
+
+  const labels = new Set<string>();
+  const ids = new Set<string>();
+  return inputs.map(({ id, label, hidden }) => {
+    if (
+      id !== undefined &&
+      (ids.has(id) || !existing.some((option) => option.id === id))
+    ) {
+      throw new TableColumnError('invalid');
+    }
+    const normalized = normalizeLabel(label);
+    const folded = normalized.toLowerCase();
+    if (labels.has(folded)) throw new TableColumnError('duplicate');
+    const optionId = id ?? randomUUID();
+    ids.add(optionId);
+    labels.add(folded);
+    return { id: optionId, label: normalized, hidden };
+  });
+}
+
+export class TableColumnService {
+  constructor(private readonly store: TableColumnStore) {}
+
+  list(table: ColumnTable) {
+    return this.store.list(table);
+  }
+
+  manage(table: ColumnTable) {
+    return this.store.manage(table);
+  }
+
+  add(table: ColumnTable, input: AddTableColumn) {
+    return this.store.change(table, async ({ columns, save }) => {
+      if (columns.filter((column) => !column.builtin).length >= 50) {
+        throw new TableColumnError('invalid');
+      }
+      await save([
+        {
+          id: randomUUID(),
+          builtin: false,
+          label: uniqueLabel(columns, input.label),
+          type: input.type,
+          required: input.required,
+          options: normalizeOptions(input.type, input.options),
+          hidden: false,
+          locked: false,
+          position: columns.at(-1).position + 1,
+        },
+      ]);
+    });
+  }
+
+  order(table: ColumnTable, ids: string[]) {
+    return this.store.change(table, async ({ columns, save }) => {
+      const positions = new Map(ids.map((id, index) => [id, index]));
+      if (
+        ids.length !== columns.length ||
+        positions.size !== ids.length ||
+        columns.some((column) => !positions.has(column.id))
+      ) {
+        throw new TableColumnError('invalid');
+      }
+      await save(
+        columns.map((column) => ({
+          ...column,
+          position: positions.get(column.id),
+        })),
+      );
+    });
+  }
+
+  update(table: ColumnTable, id: string, input: UpdateTableColumn) {
+    return this.store.change(table, async ({ columns, save, usage }) => {
+      const column = columns.find((entry) => entry.id === id);
+      if (!column) throw new TableColumnError('not-found');
+
+      const hidden = input.hidden ?? column.hidden;
+      if (
+        column.builtin &&
+        ((column.locked && hidden) ||
+          input.type !== undefined ||
+          input.required !== undefined ||
+          input.options !== undefined)
+      ) {
+        throw new TableColumnError('builtin');
+      }
+
+      const label =
+        input.label === undefined
+          ? column.label
+          : uniqueLabel(columns, input.label, id);
+      if (column.builtin) {
+        if (hidden !== column.hidden || label !== column.label) {
+          await save([{ ...column, label, hidden }]);
+        }
+        return;
+      }
+
+      const type = input.type ?? column.type;
+      const options =
+        input.options !== undefined
+          ? normalizeOptions(type, input.options, column.options)
+          : hasOptions(type)
+            ? normalizeOptions(type, column.options, column.options)
+            : [];
+      const removed = column.options.filter(
+        (option) => !options.some((entry) => entry.id === option.id),
+      );
+      if (type !== column.type || removed.length) {
+        const { usageCount, usedOptionIds } = await usage({
+          ...column,
+          options: removed,
+        });
+        if ((type !== column.type && usageCount) || usedOptionIds.length) {
+          throw new TableColumnError('in-use');
+        }
+      }
+
+      await save([
+        {
+          ...column,
+          label,
+          hidden,
+          type,
+          options,
+          required: input.required ?? column.required,
+        },
+      ]);
+    });
+  }
+
+  remove(table: ColumnTable, id: string) {
+    return this.store.change(table, async ({ columns, usage, remove }) => {
+      const column = columns.find((entry) => entry.id === id);
+      if (!column) throw new TableColumnError('not-found');
+      if (column.builtin) throw new TableColumnError('builtin');
+      if ((await usage({ ...column, options: [] })).usageCount) {
+        throw new TableColumnError('in-use');
+      }
+      await remove(id);
+    });
+  }
+}

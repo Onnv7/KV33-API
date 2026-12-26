@@ -73,6 +73,7 @@ const row: StoredPenalty = {
   officerName: 'Officer One',
   inspectionReportedOn: range.from,
   penaltyReportedOn: range.to,
+  customValues: null,
   lastUpdate: { by: 'Officer One', at: '2026-12-26T03:00:00.000Z' },
 };
 
@@ -168,6 +169,7 @@ describe('Penalty HTTP contract', () => {
     expect(manager.save).toHaveBeenCalledWith(PenaltyEntity, {
       ...fields,
       violationDescription: null,
+      customValues: null,
       reportedAt: expect.any(Date) as unknown,
       reportedBy: { id: officerId },
       updatedAt: expect.any(Date) as unknown,
@@ -207,6 +209,7 @@ describe('Penalty HTTP contract', () => {
     expect(manager.update).toHaveBeenCalledWith(PenaltyEntity, 'penalty-1', {
       ...fields,
       violationDescription: null,
+      customValues: null,
       updatedAt: expect.any(Date) as unknown,
       editedBy: { id: editorId },
     });

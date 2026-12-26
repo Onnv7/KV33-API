@@ -4,7 +4,7 @@ import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import { FacilityStatus, Role } from '../../../shared/domain/enums';
-import { saveReport } from './report-writes';
+import { removeReport, saveReport } from './report-writes';
 
 const actor = { id: 'officer-1', role: Role.INSPECTION_OFFICER };
 const clock = { today: '2026-12-26', isOpen: true };
@@ -127,4 +127,15 @@ it('applies the report rule before checking the nested penalty', async () => {
     ),
   ).rejects.toMatchObject({ name: 'Error', reason: 'locked' });
   expect(transaction.update).not.toHaveBeenCalled();
+});
+
+it('clears custom values when removing a report', async () => {
+  const { manager, transaction, inspection } = persistence();
+  inspection.reportedAt = new Date('2026-12-26T05:00:00Z') as never;
+  await removeReport(manager, actor, inspection.id, false, clock);
+  expect(transaction.update).toHaveBeenCalledWith(
+    InspectionEntity,
+    inspection.id,
+    expect.objectContaining({ customValues: null }),
+  );
 });

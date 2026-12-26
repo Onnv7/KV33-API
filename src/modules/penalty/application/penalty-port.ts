@@ -9,7 +9,12 @@ import type {
   SummaryQuery,
 } from '../../report/application/report-port';
 import type { ReportClock } from '../../report/domain/report-rules';
-import type { PenaltyFailure, PenaltyFields } from '../domain/penalty-rules';
+import type { CustomValues } from '../../table-column/domain/table-column';
+import type {
+  PenaltyFailure,
+  PenaltyFields,
+  PenaltyInput,
+} from '../domain/penalty-rules';
 
 export class PenaltyError extends Error {
   constructor(readonly reason: PenaltyFailure) {
@@ -35,6 +40,7 @@ export type StoredPenalty = PenaltyFields & {
   officerName: string;
   inspectionReportedOn: string;
   penaltyReportedOn: string;
+  customValues: CustomValues | null;
   lastUpdate: LastUpdate | null;
 };
 
@@ -54,7 +60,7 @@ export interface PenaltyStore {
   save(
     actor: Actor,
     inspectionId: string,
-    fields: PenaltyFields,
+    fields: PenaltyInput,
     clock: ReportClock,
   ): Promise<void>;
   remove(actor: Actor, inspectionId: string, clock: ReportClock): Promise<void>;

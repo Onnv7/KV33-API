@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Allow } from 'class-validator';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 
 export class SavePenaltyRequest {
   @ApiProperty({ minimum: 1, maximum: 1_000_000, type: 'integer' })
@@ -21,4 +22,8 @@ export class SavePenaltyRequest {
   @ApiPropertyOptional({ maxLength: 2000, description: 'Mô tả lỗi' })
   @Allow()
   violationDescription?: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  customValues?: CustomValueChanges;
 }

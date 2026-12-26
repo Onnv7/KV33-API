@@ -59,10 +59,14 @@ class ReportPenaltyResponse {
   @ApiProperty() violationCount: number;
   @ApiProperty({ description: 'Triệu đồng' }) fineMillions: number;
   @ApiProperty({ format: 'date' }) reportedOn: string;
+  @ApiProperty({ type: Object, nullable: true })
+  customValues: Record<string, unknown> | null;
 }
 
 class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ format: 'date' }) reportedOn: string;
+  @ApiProperty({ type: Object, nullable: true })
+  customValues: Record<string, unknown> | null;
   @ApiProperty() late: boolean;
   @ApiProperty({ enum: FacilityStatus, nullable: true })
   facilityStatus: FacilityStatus | null;

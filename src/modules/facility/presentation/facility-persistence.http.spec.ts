@@ -104,6 +104,14 @@ function facilityEntity() {
 const facilities = {
   create: jest.fn(),
   save: jest.fn(),
+  manager: {
+    transaction: (run: (manager: object) => unknown) =>
+      run({
+        findOneOrFail: () => Promise.resolve({ customValues: null }),
+        save: (_entity: unknown, value: unknown): unknown =>
+          facilities.save(value),
+      }),
+  },
   findOne: jest.fn(),
   findOneOrFailByIdWithOpenedBatch: jest.fn(),
   findAllWithFilters: jest.fn(),
@@ -236,7 +244,9 @@ describe('Facility HTTP persistence', () => {
       });
 
     expect(response.status).toBe(200);
-    expect(facilities.save.mock.calls).toEqual([[persistedCreation()]]);
+    expect(facilities.save.mock.calls).toEqual([
+      [{ ...persistedCreation(), customValues: null }],
+    ]);
   });
 
   it('saves the entire list in one call and clears approval without appendix 3', async () => {
@@ -334,6 +344,7 @@ describe('Facility HTTP persistence', () => {
           editedBy: account,
           updatedAt: expect.any(Date) as unknown,
           inspectionList: [],
+          customValues: null,
         },
       ],
     ]);

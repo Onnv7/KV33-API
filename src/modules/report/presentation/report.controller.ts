@@ -1,3 +1,4 @@
+import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
 import {
   Body,
   Controller,
@@ -39,7 +40,11 @@ const readers = [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER];
 const writers = [Role.ADMIN, Role.INSPECTION_OFFICER];
 
 @ApiTags('Report')
-@UseFilters(ReportExceptionFilter, PenaltyExceptionFilter)
+@UseFilters(
+  ReportExceptionFilter,
+  PenaltyExceptionFilter,
+  TableColumnExceptionFilter,
+)
 @Controller('report')
 export class ReportController {
   constructor(private readonly reports: ReportService) {}

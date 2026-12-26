@@ -1,4 +1,11 @@
-import type { PenaltyFields } from '../../penalty/domain/penalty-rules';
+import type {
+  PenaltyFields,
+  PenaltyInput,
+} from '../../penalty/domain/penalty-rules';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '../../table-column/domain/table-column';
 import type { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
@@ -21,7 +28,8 @@ export type ReportFields = {
   coordinatingAgencyIds: string[];
   guidelineCount: number;
   note?: string | null;
-  penalty?: PenaltyFields;
+  penalty?: PenaltyInput;
+  customValues?: CustomValueChanges;
 };
 
 export class ReportError extends Error {
@@ -81,8 +89,13 @@ export type StoredReport = StoredSchedule & {
   guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
+  customValues: CustomValues | null;
   penalty:
-    | (PenaltyFields & { reportedOn: string; violationDescription: string })
+    | (PenaltyFields & {
+        reportedOn: string;
+        violationDescription: string;
+        customValues: CustomValues | null;
+      })
     | null;
   lastUpdate: LastUpdate;
 };

@@ -18,9 +18,13 @@ import { InspectionTypeEntity } from './inspection-type.entity';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
+import type { CustomValue } from '../../modules/table-column/domain/table-column';
 
 @Entity('inspection')
 export class InspectionEntity {
+  @Column({ name: 'custom_values', type: 'json', nullable: true })
+  customValues: Record<string, CustomValue> | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

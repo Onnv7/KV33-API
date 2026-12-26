@@ -1,5 +1,6 @@
 import { Role } from '../../../shared/domain/enums';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import type { ReportClock } from '../../report/domain/report-rules';
 
 export type PenaltyFields = {
@@ -7,6 +8,10 @@ export type PenaltyFields = {
   violationCount: number;
   fineMillions: number;
   violationDescription?: string;
+};
+
+export type PenaltyInput = PenaltyFields & {
+  customValues?: CustomValueChanges;
 };
 
 export type PenaltyState = {

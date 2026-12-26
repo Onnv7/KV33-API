@@ -23,9 +23,13 @@ import { IndustryEntity } from './industry.entity';
 import { ManagementHistoryEntity } from './management-history.entity';
 import { CommandCenterEntity } from './command-center.entity';
 import { InspectionEntity } from './inspection.entity';
+import type { CustomValue } from '../../modules/table-column/domain/table-column';
 
 @Entity({ name: 'facility' })
 export class FacilityEntity {
+  @Column({ name: 'custom_values', type: 'json', nullable: true })
+  customValues: Record<string, CustomValue> | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

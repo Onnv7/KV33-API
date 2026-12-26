@@ -100,6 +100,7 @@ const detail = {
   managementOfficer: 'Test Officer',
   managementOfficerId: account.id,
   canDelete: true,
+  customValues: null,
 };
 
 function facilityEntity() {
@@ -155,6 +156,14 @@ const forbidden = { errorCode: 8, errorMessage: 'Forbidden' };
 const facilities = {
   create: jest.fn(),
   save: jest.fn(),
+  manager: {
+    transaction: (run: (manager: object) => unknown) =>
+      run({
+        findOneOrFail: () => Promise.resolve({ customValues: null }),
+        save: (_entity: unknown, value: unknown): unknown =>
+          facilities.save(value),
+      }),
+  },
   findOne: jest.fn(),
   findOneOrFailByIdWithOpenedBatch: jest.fn(),
   findAllWithFilters: jest.fn(),

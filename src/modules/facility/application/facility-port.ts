@@ -7,6 +7,11 @@ import type {
   OwnerType,
 } from '../../../shared/domain/enums';
 
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '../../table-column/domain/table-column';
+
 export type FacilityInput = {
   name: string;
   facilityStatus: FacilityStatus;
@@ -60,6 +65,8 @@ type Industry = {
 };
 type Appendix = { id: string; name: FacilityAppendix };
 
+export type CustomValuesInput = { customValues?: CustomValueChanges };
+
 export type NewFacility = Omit<
   FacilityInput,
   | 'commandCenter'
@@ -89,6 +96,7 @@ export type Facility = NewFacility & {
   id: string;
   editedBy?: Account | null;
   updatedAt: Date;
+  customValues?: CustomValues | null;
   inspectionList?: { id: string }[];
   canDelete?: boolean;
 };
@@ -112,11 +120,14 @@ export interface FacilityStore {
   findByNames(names: FacilityAppendix[]): Promise<(Appendix | null)[]>;
   findMatchingAppendices(names: FacilityAppendix[]): Promise<Appendix[]>;
   create(data: NewFacility): NewFacility;
-  saveCreated(data: NewFacility): Promise<Facility>;
+  saveCreated(
+    data: NewFacility,
+    customValues?: CustomValueChanges,
+  ): Promise<Facility>;
   saveList(data: NewFacility[]): Promise<void>;
   get(id: string, batchId: string): Promise<Facility | null>;
   findForUpdate(id: string, batchId: string): Promise<Facility | null>;
-  save(facility: Facility): Promise<void>;
+  save(facility: Facility, customValues?: CustomValueChanges): Promise<void>;
   findForDeletion(id: string): Promise<FacilityForDeletion | null>;
   findForDeletionInOpenBatch(id: string): Promise<FacilityForDeletion>;
   findUsage(ids: string[]): Promise<FacilityUsage[]>;

@@ -6,6 +6,7 @@ import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { changeInspection } from './change-inspection';
 import { writePenalty } from '../../penalty/infrastructure/penalty-persistence';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { replaceAgencies } from './agency-queries';
 import { ReportError, type ReportFields } from '../application/report-port';
 import {
@@ -76,6 +77,12 @@ export function saveReport(
         hasInsurance: fields.hasInsurance,
         guidelineCount: fields.guidelineCount,
         note: fields.note ?? null,
+        customValues: await applyCustomValues(
+          manager,
+          'report',
+          inspection.customValues,
+          fields.customValues,
+        ),
         reportedAt: inspection.reportedAt ?? now,
         editedBy: { id: actor.id },
         updatedAt: now,
@@ -141,6 +148,7 @@ export function removeReport(
       const { penalty, inspectedOn, facilityStatus } = inspection;
       await manager.update(InspectionEntity, inspectionId, {
         reportedAt: null,
+        customValues: null,
         inspectedOn: null,
         facilityStatus: FacilityStatus.ACTIVE,
         insuranceRequired: null,

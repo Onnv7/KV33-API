@@ -12,6 +12,7 @@ import {
   FacilityError,
   type Facility,
   type FacilityForDeletion,
+  type CustomValuesInput,
   type FacilityInput,
   type FacilityQuery,
   type FacilityStore,
@@ -51,7 +52,8 @@ export class FacilityService {
 
   async createFacility(
     user: CurrentUser,
-    body: FacilityInput & { batchId: string; accountId?: string },
+    body: FacilityInput &
+      CustomValuesInput & { batchId: string; accountId?: string },
   ) {
     const account = await this.ownerOfNewFacility(user, body.accountId);
     const industry = await this.industry(body.industryId, true);
@@ -62,6 +64,7 @@ export class FacilityService {
         batch,
         facilityRecordStatus: FacilityRecordStatus.NEW,
       }),
+      body.customValues,
     );
   }
 
@@ -146,7 +149,7 @@ export class FacilityService {
     user: CurrentUser,
     id: string,
     batchId: string,
-    body: FacilityUpdate,
+    body: FacilityUpdate & CustomValuesInput,
   ) {
     const facility = await this.store.findForUpdate(id, batchId);
     if (!facility) throw new FacilityError('facility-not-found');
@@ -202,7 +205,7 @@ export class FacilityService {
       volume: body.volume,
     };
 
-    await this.store.save(facility);
+    await this.store.save(facility, body.customValues);
   }
 
   private async findDeletableIds(facilities: { id: string }[]) {

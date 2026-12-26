@@ -1,5 +1,6 @@
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { SwaggerConstant as LocalSwaggerConstant } from './facility.swagger';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   FacilityRecordStatus,
   OwnerType,
@@ -8,6 +9,7 @@ import {
 } from '../../../shared/domain/enums';
 import { FacilityAppendix } from '../../../shared/domain/enums';
 import {
+  Allow,
   IsArray,
   IsDefined,
   IsEnum,
@@ -106,6 +108,10 @@ export class UpdateFacilityDto {
   @IsString()
   @IsNotEmpty()
   industryId: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  customValues?: CustomValueChanges;
 }
 
 export class DeleteFacilityListDto {

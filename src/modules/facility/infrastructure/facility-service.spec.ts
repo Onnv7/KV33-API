@@ -4,9 +4,17 @@ import {
   FacilityRecordStatus,
   Role,
 } from '../../../shared/domain/enums';
+import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { TypeOrmFacilityStore } from './typeorm-facility-store';
 import { FacilityService } from '../application/facility-service';
 
+const transactional = (save: jest.Mock) => ({
+  transaction: (run: (manager: object) => unknown) =>
+    run({
+      save,
+      findOneOrFail: () => Promise.resolve({ customValues: null }),
+    }),
+});
 const officer = { id: 'u1', role: Role.INSPECTION_OFFICER };
 const admin = { id: 'admin', role: Role.ADMIN };
 
@@ -37,7 +45,7 @@ describe('FacilityService.updateFacility', () => {
     const save = jest.fn().mockResolvedValue({});
     const service = new FacilityService(
       new TypeOrmFacilityStore(
-        { findOne, save } as never,
+        { findOne, manager: transactional(save) } as never,
         {} as never,
         { findOne: () => Promise.resolve({ id: 'i1' }) } as never,
         {} as never,
@@ -57,6 +65,7 @@ describe('FacilityService.updateFacility', () => {
       expect.objectContaining({ where: { id: 'f1', isDeleted: false } }),
     );
     expect(save).toHaveBeenCalledWith(
+      FacilityEntity,
       expect.objectContaining({
         updatedAt: expect.any(Date) as unknown,
         commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: true },
@@ -96,7 +105,7 @@ describe('FacilityService.updateFacility in a closed batch', () => {
               id: 'f1',
               managementHistoryList: laterBatch ? [history, later] : [history],
             }),
-          save,
+          manager: transactional(save),
         } as never,
         {} as never,
         { findOne: () => Promise.resolve({ id: 'i1' }) } as never,
@@ -232,7 +241,7 @@ describe('FacilityService creating for an officer', () => {
     const assigned = expect.objectContaining({
       managementHistoryList: [expect.objectContaining({ account: owner })],
     }) as unknown;
-    expect(store.saveCreated).toHaveBeenCalledWith(assigned);
+    expect(store.saveCreated).toHaveBeenCalledWith(assigned, undefined);
     expect(store.saveList).toHaveBeenCalledWith([assigned]);
     expect(store.findAccount).not.toHaveBeenCalled();
   });

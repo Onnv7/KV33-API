@@ -81,7 +81,9 @@ const report: StoredReport = {
     fineMillions: 0.125,
     violationDescription: '',
     reportedOn: '2026-12-25',
+    customValues: null,
   },
+  customValues: { column: 'saved' },
   lastUpdate: { by: 'Editor', at: '2026-12-24T17:00:00.000Z' },
 };
 const reportBody = {
@@ -253,15 +255,23 @@ describe('Report HTTP contract', () => {
       shortcomingCount: 1,
       violationCount: 1,
       fineMillions: 0.125,
+      customValues: { first: ['a', 'b'] },
     };
+    const customValues = { second: 0, third: null };
     await api()
       .put(itemPath)
-      .send({ ...reportBody, penalty })
+      .send({ ...reportBody, penalty, customValues })
       .expect(200);
     expect(store.save).toHaveBeenCalledWith(
       { id: actorId, role },
       'inspection-1',
-      { ...reportBody, hasInsurance: false, note: undefined, penalty },
+      {
+        ...reportBody,
+        hasInsurance: false,
+        note: undefined,
+        penalty,
+        customValues,
+      },
       { today: '2026-12-25', isOpen: true },
     );
   });

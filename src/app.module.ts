@@ -56,6 +56,7 @@ import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { TableColumnModule } from './modules/table-column/table-column.module';
 import { PenaltyModule } from './modules/penalty/penalty.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
@@ -76,6 +77,7 @@ const childModuleList = [
   ReportModule,
   PenaltyModule,
   CatalogModule,
+  TableColumnModule,
 ];
 const repositories = [
   AccountRepository,

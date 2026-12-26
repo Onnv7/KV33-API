@@ -1,3 +1,4 @@
+import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
 import {
   Body,
   Controller,
@@ -28,7 +29,7 @@ const readers = [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER];
 const writers = [Role.ADMIN, Role.INSPECTION_OFFICER];
 
 @ApiTags('Xử phạt')
-@UseFilters(PenaltyExceptionFilter)
+@UseFilters(PenaltyExceptionFilter, TableColumnExceptionFilter)
 @Controller('penalty')
 export class PenaltyController {
   constructor(private readonly penalties: PenaltyService) {}

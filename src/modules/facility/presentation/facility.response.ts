@@ -98,6 +98,9 @@ export class GetFacilityResponse {
   @ApiProperty()
   canDelete: boolean;
 
+  @ApiProperty({ type: Object, nullable: true })
+  customValues: Record<string, unknown> | null;
+
   static fromFacility(
     entity: Facility,
     batchId: string,
@@ -137,6 +140,7 @@ export class GetFacilityResponse {
       managementOfficer: fullName(managementHistory?.account) ?? '',
       managementOfficerId: managementHistory?.account?.id ?? null,
       canDelete: !!entity.canDelete,
+      customValues: entity.customValues ?? null,
     };
   }
 }

@@ -4,12 +4,13 @@ import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { ReportClock } from '../../report/domain/report-rules';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { PenaltyError } from '../application/penalty-port';
 import {
   deletePenaltyFailure,
   penaltyFieldsFailure,
   savePenaltyFailure,
-  type PenaltyFields,
+  type PenaltyInput,
 } from '../domain/penalty-rules';
 
 function penaltyState(
@@ -30,7 +31,7 @@ export async function writePenalty(
   actor: Actor,
   inspection: InspectionEntity,
   reportedDay: string | null,
-  fields: PenaltyFields,
+  fields: PenaltyInput,
   clock: ReportClock,
   now: Date,
 ) {
@@ -45,6 +46,12 @@ export async function writePenalty(
     violationCount,
     fineMillions,
     violationDescription: fields.violationDescription?.trim() || null,
+    customValues: await applyCustomValues(
+      manager,
+      'penalty',
+      inspection.penalty?.customValues ?? null,
+      fields.customValues,
+    ),
     editedBy: { id: actor.id },
     updatedAt: now,
   };

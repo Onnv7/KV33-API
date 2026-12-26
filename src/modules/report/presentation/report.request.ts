@@ -1,3 +1,4 @@
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import {
   ApiProperty,
   ApiPropertyOptional,
@@ -127,6 +128,10 @@ export class SaveReportRequest {
   @ApiPropertyOptional({ type: SavePenaltyRequest })
   @Allow()
   penalty?: SavePenaltyRequest;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  customValues?: CustomValueChanges;
 }
 
 export class SetWindowRequest {

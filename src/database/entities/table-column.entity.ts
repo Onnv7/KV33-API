@@ -1,0 +1,37 @@
+import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import type {
+  ColumnOption,
+  ColumnTable,
+  ColumnType,
+} from '../../modules/table-column/domain/table-column';
+
+@Entity('table_column')
+@Index(['tableName', 'builtinKey'], { unique: true })
+export class TableColumnEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'table_name', type: 'varchar', length: 20 })
+  tableName: ColumnTable;
+
+  @Column({ name: 'builtin_key', type: 'varchar', length: 100, nullable: true })
+  builtinKey: string | null;
+
+  @Column({ type: 'varchar', length: 100 })
+  label: string;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  type: ColumnType | null;
+
+  @Column({ type: 'boolean' })
+  required: boolean;
+
+  @Column({ type: 'json', nullable: true })
+  options: ColumnOption[] | null;
+
+  @Column({ type: 'int' })
+  position: number;
+
+  @Column({ type: 'boolean' })
+  hidden: boolean;
+}

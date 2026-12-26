@@ -6,9 +6,13 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { AccountEntity } from './account.entity';
+import type { CustomValue } from '../../modules/table-column/domain/table-column';
 
 @Entity('penalty')
 export class PenaltyEntity {
+  @Column({ name: 'custom_values', type: 'json', nullable: true })
+  customValues: Record<string, CustomValue> | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

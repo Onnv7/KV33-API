@@ -21,6 +21,41 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  TABLE_COLUMN_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    subErrorCode: 740,
+    subErrorMessage: 'Không tìm thấy cột.',
+  },
+  TABLE_COLUMN_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 741,
+    subErrorMessage: 'Thông tin cột không hợp lệ.',
+  },
+  TABLE_COLUMN_DUPLICATE: {
+    errorCode: ErrorCode.EXISTED,
+    subErrorCode: 742,
+    subErrorMessage: 'Tên cột hoặc tên lựa chọn đã tồn tại.',
+  },
+  TABLE_COLUMN_IN_USE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 743,
+    subErrorMessage: 'Cột hoặc lựa chọn đang được sử dụng.',
+  },
+  TABLE_COLUMN_BUILTIN: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 744,
+    subErrorMessage: 'Thao tác này không áp dụng cho cột mặc định.',
+  },
+  TABLE_COLUMN_INVALID_VALUE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 745,
+    subErrorMessage: 'Giá trị cột không hợp lệ.',
+  },
+  TABLE_COLUMN_REQUIRED_VALUE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 746,
+    subErrorMessage: 'Vui lòng nhập giá trị bắt buộc.',
+  },
   CATALOG_NAME_DUPLICATED: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],

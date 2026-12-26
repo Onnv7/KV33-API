@@ -1,3 +1,4 @@
+import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
 import {
   CreateFacilityResponse,
   UpdateFacilityResponse,
@@ -42,7 +43,7 @@ import { FacilityExceptionFilter } from './facility-exception.filter';
 
 @ApiTags('FACILITY')
 @Controller('facility')
-@UseFilters(FacilityExceptionFilter)
+@UseFilters(FacilityExceptionFilter, TableColumnExceptionFilter)
 export class FacilityController extends AppController {
   constructor(private readonly facilityService: FacilityService) {
     super();

@@ -51,6 +51,8 @@ class PenaltyResponse extends PenaltyFieldsResponse {
   @ApiProperty() officerName: string;
   @ApiProperty({ format: 'date' }) inspectionReportedOn: string;
   @ApiProperty({ format: 'date' }) penaltyReportedOn: string;
+  @ApiProperty({ type: Object, nullable: true })
+  customValues: Record<string, unknown> | null;
   @ApiProperty() canEdit: boolean;
   @ApiProperty() canDelete: boolean;
   @ApiPropertyOptional({ type: ReportLastUpdateResponse, nullable: true })

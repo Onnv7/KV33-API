@@ -1,0 +1,300 @@
+import type { Server } from 'node:http';
+import {
+  type ExecutionContext,
+  type INestApplication,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { Role } from '../../../shared/domain/enums';
+import {
+  AppExceptionHandlerFilter,
+  ExceptionHandlerFilter,
+} from '../../../shared/http/filters/exception.filter';
+import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
+import { RoleGuard } from '../../../shared/http/guards/role.guard';
+import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
+import type {
+  PositionedColumn,
+  TableColumnStore,
+} from '../application/table-column-port';
+import { TableColumnService } from '../application/table-column-service';
+import { defaultColumns } from '../domain/builtin-columns';
+import type { ColumnUsage, TableColumn } from '../domain/table-column';
+import { TableColumnController } from './table-column.controller';
+
+describe('Table column HTTP contract', () => {
+  let app: INestApplication<Server>;
+  let role: Role | undefined;
+  let columns: PositionedColumn[];
+  const usage = new Map<string, ColumnUsage>();
+  const path = '/api/table-column/facility';
+  const api = () => request(app.getHttpServer());
+  const custom = () => columns.find((column) => !column.builtin);
+  const input = {
+    label: 'Ghi chú',
+    type: 'TEXT',
+    required: false,
+    options: [],
+  };
+  const sorted = () => [...columns].sort((a, b) => a.position - b.position);
+  const publicColumns = () =>
+    sorted().map((column) => {
+      const result: TableColumn & { position?: number } = { ...column };
+      delete result.position;
+      return result;
+    });
+  const usageFor = (id: string) =>
+    usage.get(id) ?? { usageCount: 0, usedOptionIds: [] };
+  const store: TableColumnStore = {
+    list: () => Promise.resolve(publicColumns()),
+    manage: () =>
+      Promise.resolve(
+        publicColumns().map((column) => ({
+          ...column,
+          ...usageFor(column.id),
+        })),
+      ),
+    change: (_, operation) =>
+      operation({
+        columns: sorted(),
+        usage: ({ id, options }) => {
+          const { usageCount, usedOptionIds } = usageFor(id);
+          return Promise.resolve({
+            usageCount,
+            usedOptionIds: usedOptionIds.filter((optionId) =>
+              options.some((option) => option.id === optionId),
+            ),
+          });
+        },
+        save: (updates) => {
+          columns = [
+            ...columns.filter(
+              ({ id }) => !updates.some((column) => column.id === id),
+            ),
+            ...updates,
+          ];
+          return Promise.resolve();
+        },
+        remove: (id) => {
+          columns = columns.filter((column) => column.id !== id);
+          return Promise.resolve();
+        },
+      }),
+  };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      controllers: [TableColumnController],
+      providers: [
+        JwtGuard,
+        RoleGuard,
+        {
+          provide: TableColumnService,
+          useValue: new TableColumnService(store),
+        },
+      ],
+    })
+      .overrideProvider(JwtGuard)
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          if (!role) throw new UnauthorizedException();
+          context.switchToHttp().getRequest<{ user: unknown }>().user = {
+            id: 'actor',
+            role,
+          };
+          return true;
+        },
+      })
+      .compile();
+    app = module.createNestApplication({ logger: false });
+    app.setGlobalPrefix('api');
+    app.useGlobalGuards(app.get(JwtGuard), app.get(RoleGuard));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
+    app.useGlobalInterceptors(new ResponseInterceptor());
+    app.useGlobalFilters(
+      new ExceptionHandlerFilter(),
+      new AppExceptionHandlerFilter(),
+    );
+    await app.init();
+  });
+
+  beforeEach(() => {
+    role = Role.ADMIN;
+    usage.clear();
+    columns = defaultColumns('facility').map((column, position) => ({
+      ...column,
+      position,
+    }));
+  });
+
+  afterAll(() => app.close());
+
+  it('returns all columns including hidden ones to signed-in users', async () => {
+    columns[1].hidden = true;
+    role = Role.INSPECTION_OFFICER;
+    const response = await api().get(path).expect(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      data: publicColumns(),
+    });
+    role = undefined;
+    await api().get(path).expect(401);
+  });
+
+  it.each([
+    ['get', '/manage'],
+    ['post', ''],
+    ['put', '/order'],
+    ['put', '/name'],
+    ['delete', '/name'],
+  ] as const)('requires admin for %s %s', async (method, suffix) => {
+    role = Role.INSPECTION_OFFICER;
+    await api()
+      [method](path + suffix)
+      .expect(403);
+    role = undefined;
+    await api()
+      [method](path + suffix)
+      .expect(401);
+  });
+
+  it('validates the table, type, null fields, and normalized labels', async () => {
+    await api().get('/api/table-column/unknown').expect(400);
+    await api()
+      .post(path)
+      .send({ ...input, type: 'OTHER' })
+      .expect(400);
+    await api()
+      .post(path)
+      .send({ ...input, label: ' '.repeat(101) })
+      .expect(400);
+    await api()
+      .post(path)
+      .send({ ...input, label: 'a'.repeat(101) })
+      .expect(400);
+    await api().put(`${path}/name`).send({ label: null }).expect(400);
+    const duplicate = await api()
+      .post(path)
+      .send({ ...input, label: '  TÊN  CƠ SỞ  ' })
+      .expect(400);
+    expect(duplicate.body).toMatchObject({ error: { subErrorCode: 742 } });
+    await api()
+      .post(path)
+      .send({ ...input, label: '  Ghi   chú  ' })
+      .expect(201);
+    expect(custom()?.label).toBe('Ghi chú');
+  });
+
+  it('lets admins rename the locked built-in and rejects hiding, changing type, and deleting it', async () => {
+    const key = `${path}/name`;
+    await api().put(key).send({ label: 'Cơ sở PCCC' }).expect(200);
+    expect(columns.find(({ id }) => id === 'name')?.label).toBe('Cơ sở PCCC');
+    const error = await api().put(key).send({ hidden: true }).expect(400);
+    expect(error.body).toMatchObject({ error: { subErrorCode: 744 } });
+    await api().put(key).send({ type: 'TEXT' }).expect(400);
+    await api().delete(key).expect(400);
+  });
+
+  it('requires visible distinct options and generates option IDs', async () => {
+    const select = { ...input, type: 'SELECT' };
+    const option = { label: 'Lựa chọn', hidden: false };
+    await api().post(path).send(select).expect(400);
+    await api()
+      .post(path)
+      .send({ ...select, options: [{ ...option, hidden: true }] })
+      .expect(400);
+    await api()
+      .post(path)
+      .send({ ...select, options: [option, { ...option, label: 'lựa chọn' }] })
+      .expect(400);
+    await api()
+      .post(path)
+      .send({ ...select, options: [option] })
+      .expect(201);
+    expect(custom()?.options[0]).toMatchObject(option);
+    expect(custom()?.options[0].id).toMatch(/^[\da-f-]{36}$/);
+    await api()
+      .put(`${path}/${custom().id}`)
+      .send({
+        options: [{ ...option, id: '123e4567-e89b-42d3-a456-426614174000' }],
+      })
+      .expect(400);
+  });
+
+  it('reports usage, rejects removing a used option or column, and permits hiding a used option', async () => {
+    await api()
+      .post(path)
+      .send({
+        ...input,
+        type: 'SELECT',
+        options: [
+          { label: 'Một', hidden: false },
+          { label: 'Hai', hidden: false },
+        ],
+      })
+      .expect(201);
+    const {
+      id,
+      options: [used, unused],
+    } = custom();
+    usage.set(id, { usageCount: 1, usedOptionIds: [used.id] });
+    const manage = await api().get(`${path}/manage`).expect(200);
+    expect(manage.body).toMatchObject({
+      data: publicColumns().map((column) => ({
+        ...column,
+        ...(column.id === id
+          ? { usageCount: 1, usedOptionIds: [used.id] }
+          : { usageCount: 0, usedOptionIds: [] }),
+      })),
+    });
+    const endpoint = `${path}/${id}`;
+    const removeOption = await api()
+      .put(endpoint)
+      .send({ options: [unused] })
+      .expect(400);
+    const changeType = await api()
+      .put(endpoint)
+      .send({ type: 'NUMBER' })
+      .expect(400);
+    const removeColumn = await api().delete(endpoint).expect(400);
+    for (const response of [removeOption, changeType, removeColumn]) {
+      expect(response.body).toMatchObject({ error: { subErrorCode: 743 } });
+    }
+    await api()
+      .put(endpoint)
+      .send({ options: [{ ...used, hidden: true }, unused] })
+      .expect(200);
+    usage.clear();
+    await api().delete(endpoint).expect(200);
+  });
+
+  it('routes order before the ID route and requires each current ID exactly once', async () => {
+    await api().post(path).send(input).expect(201);
+    const ids = publicColumns().map(({ id }) => id);
+    expect(ids.at(-1)).toBe(custom().id);
+    const order = `${path}/order`;
+    await api()
+      .put(order)
+      .send({ ids: ids.slice(1) })
+      .expect(400);
+    await api()
+      .put(order)
+      .send({ ids: [...ids.slice(1), ids[1]] })
+      .expect(400);
+    await api()
+      .put(order)
+      .send({ ids: [...ids.slice(1), 'unknown'] })
+      .expect(400);
+    const reversed = publicColumns().reverse();
+    await api()
+      .put(order)
+      .send({ ids: reversed.map(({ id }) => id) })
+      .expect(200);
+    const response = await api().get(path).expect(200);
+    expect(response.body).toMatchObject({ data: reversed });
+  });
+});

@@ -11,7 +11,7 @@ import type { ReportClock } from '../../report/domain/report-rules';
 import {
   deletePenaltyFailure,
   savePenaltyFailure,
-  type PenaltyFields,
+  type PenaltyInput,
 } from '../domain/penalty-rules';
 import {
   PenaltyError,
@@ -55,7 +55,7 @@ export class PenaltyService {
     return this.store.summary(scope(actor, query));
   }
 
-  async save(actor: Actor, inspectionId: string, fields: PenaltyFields) {
+  async save(actor: Actor, inspectionId: string, fields: PenaltyInput) {
     await this.store.save(actor, inspectionId, fields, await this.clock());
   }
 

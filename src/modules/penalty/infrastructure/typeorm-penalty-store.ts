@@ -9,7 +9,7 @@ import {
   type PenaltyListQuery,
   type PenaltyStore,
 } from '../application/penalty-port';
-import type { PenaltyFields } from '../domain/penalty-rules';
+import type { PenaltyInput } from '../domain/penalty-rules';
 import { queryPenalties, queryPenaltySummary } from './penalty-queries';
 import { removePenalty, writePenalty } from './penalty-persistence';
 
@@ -28,7 +28,7 @@ export class TypeOrmPenaltyStore implements PenaltyStore {
   save(
     actor: Actor,
     inspectionId: string,
-    fields: PenaltyFields,
+    fields: PenaltyInput,
     clock: ReportClock,
   ) {
     return changeInspection(

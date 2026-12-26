@@ -73,6 +73,7 @@ function penaltyOf(row: RawPenalty): StoredPenalty {
     officerName: row.officerName,
     inspectionReportedOn: inspectionToday(row.inspectionReportedAt),
     penaltyReportedOn: inspectionToday(row.penaltyReportedAt),
+    customValues: row.customValues,
     shortcomingCount: Number(row.shortcomingCount),
     violationCount: Number(row.violationCount),
     fineMillions: Number(row.fineMillions),
@@ -137,6 +138,7 @@ export function queryPenalties(
     .addSelect('penalty.violationCount', 'violationCount')
     .addSelect('penalty.fineMillions', 'fineMillions')
     .addSelect('penalty.violationDescription', 'violationDescription')
+    .addSelect('penalty.customValues', 'customValues')
     .addSelect('penalty.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')

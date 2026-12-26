@@ -1,0 +1,152 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { TableColumnEntity } from '../../../database/entities/table-column.entity';
+import type {
+  PositionedColumn,
+  TableColumnStore,
+  TableColumnTransaction,
+} from '../application/table-column-port';
+import { defaultColumns } from '../domain/builtin-columns';
+import type {
+  ColumnTable,
+  ColumnUsage,
+  ManagedTableColumn,
+  TableColumn,
+} from '../domain/table-column';
+import { customColumn } from './apply-custom-values';
+import {
+  columnRows,
+  initializeTableColumnLock,
+  lockTableColumns,
+} from './table-column-lock';
+
+const dataTables = {
+  facility: 'facility',
+  report: 'inspection',
+  penalty: 'penalty',
+} satisfies Record<ColumnTable, string>;
+
+function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
+  const overrides = new Map(
+    rows
+      .filter((row) => row.builtinKey !== null)
+      .map((row) => [row.builtinKey, row]),
+  );
+  const builtins = defaultColumns(table).map(
+    (column, index): PositionedColumn => {
+      const row = overrides.get(column.id);
+      return {
+        ...column,
+        label: row?.label ?? column.label,
+        hidden: column.locked ? false : (row?.hidden ?? column.hidden),
+        position: row?.position ?? index,
+      };
+    },
+  );
+  const custom = rows
+    .filter((row) => row.builtinKey === null)
+    .map((row) => ({ ...customColumn(row), position: row.position }));
+  return [...builtins, ...custom].sort((a, b) => a.position - b.position);
+}
+
+function publicColumn(column: PositionedColumn): TableColumn {
+  return {
+    id: column.id,
+    builtin: column.builtin,
+    label: column.label,
+    type: column.type,
+    required: column.required,
+    options: column.options,
+    hidden: column.hidden,
+    locked: column.locked,
+  };
+}
+
+async function columnUsage(
+  manager: EntityManager,
+  table: ColumnTable,
+  column: TableColumn,
+): Promise<ColumnUsage> {
+  if (column.builtin) return { usageCount: 0, usedOptionIds: [] };
+
+  const path = `$.${JSON.stringify(column.id)}`;
+  const counts = column.options.map(
+    (_, index) =>
+      `SUM(JSON_CONTAINS(custom_values, JSON_QUOTE(?), ?)) AS option_${index}`,
+  );
+  const select = ['COUNT(*) AS usageCount', ...counts].join(', ');
+  const [usage] = await manager.query<Record<string, string | number | null>[]>(
+    `SELECT ${select} FROM \`${dataTables[table]}\` WHERE JSON_CONTAINS_PATH(custom_values, 'one', ?) = 1`,
+    [...column.options.flatMap(({ id }) => [id, path]), path],
+  );
+  return {
+    usageCount: Number(usage.usageCount),
+    usedOptionIds: column.options
+      .filter((_, index) => Number(usage[`option_${index}`]) > 0)
+      .map(({ id }) => id),
+  };
+}
+
+@Injectable()
+export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
+  constructor(private readonly dataSource: DataSource) {}
+
+  onModuleInit() {
+    return initializeTableColumnLock(this.dataSource.manager);
+  }
+
+  async list(table: ColumnTable) {
+    const rows = await columnRows(this.dataSource.manager, table).getMany();
+    return effectiveColumns(table, rows).map(publicColumn);
+  }
+
+  manage(table: ColumnTable) {
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      const rows = await columnRows(manager, table).getMany();
+      const columns: ManagedTableColumn[] = [];
+      for (const column of effectiveColumns(table, rows)) {
+        columns.push({
+          ...publicColumn(column),
+          ...(await columnUsage(manager, table, column)),
+        });
+      }
+      return columns;
+    });
+  }
+
+  change(
+    table: ColumnTable,
+    operation: (transaction: TableColumnTransaction) => Promise<void>,
+  ) {
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      await lockTableColumns(manager, 'pessimistic_write');
+      const rows = await columnRows(manager, table)
+        .setLock('pessimistic_write')
+        .getMany();
+      const repository = manager.getRepository(TableColumnEntity);
+      const builtinIds = new Map(rows.map((row) => [row.builtinKey, row.id]));
+      await operation({
+        columns: effectiveColumns(table, rows),
+        usage: (column) => columnUsage(manager, table, column),
+        save: async (columns) => {
+          await repository.save(
+            columns.map((column) => ({
+              id: column.builtin ? builtinIds.get(column.id) : column.id,
+              tableName: table,
+              builtinKey: column.builtin ? column.id : null,
+              label: column.label,
+              type: column.type,
+              required: column.required,
+              options: column.options.length ? column.options : null,
+              position: column.position,
+              hidden: column.hidden,
+            })),
+          );
+        },
+        remove: async (id) => {
+          await repository.delete({ id, tableName: table });
+        },
+      });
+    });
+  }
+}

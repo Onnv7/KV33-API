@@ -12,6 +12,9 @@ import {
   type FacilityAppendix,
 } from '../../../shared/domain/enums';
 import { In } from 'typeorm';
+import { FacilityEntity } from '../../../database/entities/facility.entity';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import type {
   Facility,
   FacilityForDeletion,
@@ -71,8 +74,21 @@ export class TypeOrmFacilityStore implements FacilityStore {
     return this.facilityRepository.create(data);
   }
 
-  async saveCreated(data: NewFacility): Promise<Facility> {
-    return await this.facilityRepository.save(data);
+  async saveCreated(
+    data: NewFacility,
+    customValues?: CustomValueChanges,
+  ): Promise<Facility> {
+    return this.facilityRepository.manager.transaction(async (manager) =>
+      manager.save(FacilityEntity, {
+        ...data,
+        customValues: await applyCustomValues(
+          manager,
+          'facility',
+          null,
+          customValues,
+        ),
+      }),
+    );
   }
 
   async saveList(data: NewFacility[]) {
@@ -131,10 +147,23 @@ export class TypeOrmFacilityStore implements FacilityStore {
     return isInBatch ? facility : null;
   }
 
-  async save(facility: Facility) {
+  async save(facility: Facility, customValues?: CustomValueChanges) {
     // Force a parent update (and its editor subscriber) even for child-only edits.
     facility.updatedAt = new Date();
-    await this.facilityRepository.save(facility);
+    await this.facilityRepository.manager.transaction(async (manager) => {
+      const stored = await manager.findOneOrFail(FacilityEntity, {
+        select: { id: true, customValues: true },
+        where: { id: facility.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      facility.customValues = await applyCustomValues(
+        manager,
+        'facility',
+        stored.customValues,
+        customValues,
+      );
+      await manager.save(FacilityEntity, facility);
+    });
   }
 
   findForDeletion(facilityId: string): Promise<FacilityForDeletion | null> {
