@@ -4,10 +4,20 @@ export type ColumnTable = (typeof columnTables)[number];
 export const columnTypes = [
   'TEXT',
   'LONG_TEXT',
+  'PHONE',
+  'EMAIL',
+  'URL',
+  'INTEGER',
   'NUMBER',
+  'MONEY',
+  'PERCENT',
   'DATE',
+  'TIME',
+  'DATETIME',
   'BOOLEAN',
+  'ENUM',
   'SELECT',
+  'MULTI_DROPLIST',
   'MULTI_SELECT',
 ] as const;
 export type ColumnType = (typeof columnTypes)[number];
@@ -58,5 +68,5 @@ export function normalizeLabel(label: string) {
 }
 
 export function hasOptions(type: ColumnType) {
-  return type === 'SELECT' || type === 'MULTI_SELECT';
+  return ['ENUM', 'SELECT', 'MULTI_DROPLIST', 'MULTI_SELECT'].includes(type);
 }

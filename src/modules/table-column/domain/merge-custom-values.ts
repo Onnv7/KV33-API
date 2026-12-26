@@ -29,6 +29,29 @@ function isCalendarDay(value: unknown) {
   );
 }
 
+const phonePattern = /^\+?\d(?:[ .-]?\d){7,14}$/;
+const emailPattern = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function matches(value: unknown, pattern: RegExp) {
+  return (
+    typeof value === 'string' && value.length <= 255 && pattern.test(value)
+  );
+}
+
+function inNumberRange(value: unknown, min: number, max: number) {
+  return typeof value === 'number' && value >= min && value <= max;
+}
+
+function isWebLink(value: unknown) {
+  return (
+    typeof value === 'string' &&
+    value.length <= 2000 &&
+    /^https?:\/\/\S+$/i.test(value) &&
+    URL.canParse(value)
+  );
+}
+
 function validValue(column: TableColumn, value: unknown, current: unknown) {
   function allowedOption(id: unknown) {
     const option = column.options.find((entry) => entry.id === id);
@@ -47,18 +70,37 @@ function validValue(column: TableColumn, value: unknown, current: unknown) {
         typeof value === 'string' &&
         Array.from(value).length <= (column.type === 'TEXT' ? 255 : 2000)
       );
+    case 'PHONE':
+      return matches(value, phonePattern);
+    case 'EMAIL':
+      return matches(value, emailPattern);
+    case 'URL':
+      return isWebLink(value);
     case 'NUMBER':
-      return (
-        typeof value === 'number' &&
-        Number.isFinite(value) &&
-        Math.abs(value) <= 1e15
-      );
+      return inNumberRange(value, -1e15, 1e15);
+    case 'INTEGER':
+      return Number.isInteger(value) && inNumberRange(value, -1e15, 1e15);
+    case 'MONEY':
+      return Number.isInteger(value) && inNumberRange(value, 0, 1e15);
+    case 'PERCENT':
+      return inNumberRange(value, 0, 100);
     case 'DATE':
       return isCalendarDay(value);
+    case 'TIME':
+      return matches(value, timePattern);
+    case 'DATETIME':
+      return (
+        typeof value === 'string' &&
+        value[10] === 'T' &&
+        isCalendarDay(value.slice(0, 10)) &&
+        timePattern.test(value.slice(11))
+      );
     case 'BOOLEAN':
       return typeof value === 'boolean';
+    case 'ENUM':
     case 'SELECT':
       return typeof value === 'string' && allowedOption(value);
+    case 'MULTI_DROPLIST':
     case 'MULTI_SELECT':
       return (
         Array.isArray(value) &&
