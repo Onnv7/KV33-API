@@ -90,6 +90,7 @@ export class TableColumnService {
         {
           id: randomUUID(),
           builtin: false,
+          role: null,
           label: uniqueLabel(columns, input.label),
           type: input.type,
           required: input.required,

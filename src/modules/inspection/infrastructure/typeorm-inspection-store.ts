@@ -81,8 +81,6 @@ export class TypeOrmInspectionStore implements InspectionStore {
           ? {
               inspectedOn: inspection.inspectedOn ?? null,
               facilityStatus: inspection.facilityStatus,
-              hasInsurance: inspection.hasInsurance ?? false,
-              guidelineCount: inspection.guidelineCount ?? 0,
               note: inspection.note ?? null,
             }
           : null,

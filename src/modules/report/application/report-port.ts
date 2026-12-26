@@ -1,3 +1,4 @@
+import type { SumColumn } from '../../table-column/domain/sum-columns';
 import type { PenaltyInput } from '../../penalty/domain/penalty-rules';
 import type {
   CustomValueChanges,
@@ -21,9 +22,6 @@ export type CatalogItem = { id: string; name: string };
 export type ReportFields = {
   facilityStatus: FacilityStatus;
   insuranceRequired: boolean;
-  hasInsurance: boolean;
-  coordinatingAgencyIds: string[];
-  guidelineCount: number;
   note?: string | null;
   penalty?: PenaltyInput;
   customValues?: CustomValueChanges;
@@ -43,7 +41,7 @@ export type SummaryQuery = FacetFilters & {
 export type ReportFacetTotals = {
   visits: number;
   facilities: number;
-  guidelineCount: number;
+  sums: Record<string, number>;
 };
 export type PendingQuery = {
   page: number;
@@ -81,9 +79,6 @@ export type StoredReport = StoredSchedule & {
   reportedOn: string;
   facilityStatus: FacilityStatus | null;
   insuranceRequired: boolean | null;
-  hasInsurance: boolean | null;
-  coordinatingAgencies: CatalogItem[];
-  guidelineCount: number | null;
   note: string | null;
   hasPenalty: boolean;
   customValues: CustomValues | null;
@@ -106,7 +101,8 @@ export interface ReportStore {
     reports: ReportGroup[];
     schedules: ScheduleGroup[];
     types: CatalogVisits[];
-    agencies: CatalogVisits[];
+    sumColumns: SumColumn[];
+    insuranceAvailable: boolean;
     days: DayVisits[];
     facets: Facets<ReportFacetTotals>;
     columnFacets: ColumnFacetRows<ReportFacetTotals>[];

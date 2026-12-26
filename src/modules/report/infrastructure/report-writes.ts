@@ -7,7 +7,7 @@ import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { changeInspection } from './change-inspection';
 import { writePenalty } from '../../penalty/infrastructure/penalty-persistence';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
-import { replaceAgencies } from './agency-queries';
+import { reportCustomChanges } from '../domain/report-custom-values';
 import { ReportError, type ReportFields } from '../application/report-port';
 import {
   deleteFailure,
@@ -74,15 +74,15 @@ export function saveReport(
         inspectedOn,
         facilityStatus: fields.facilityStatus,
         insuranceRequired: fields.insuranceRequired,
-        hasInsurance: fields.hasInsurance,
-        guidelineCount: fields.guidelineCount,
         note: fields.note ?? null,
         customValues: await applyCustomValues(
           manager,
           'report',
           inspectionId,
           inspection.customValues,
-          fields.customValues,
+          fields.customValues === undefined ? {} : fields.customValues,
+          (columns, changes) =>
+            reportCustomChanges(columns, fields.insuranceRequired, changes),
         ),
         reportedAt: inspection.reportedAt ?? now,
         editedBy: { id: actor.id },
@@ -98,15 +98,10 @@ export function saveReport(
           clock,
           now,
         );
-      await replaceAgencies(
-        manager,
-        inspectionId,
-        fields.coordinatingAgencyIds,
-      );
       if (!(await hasNewerVisit(manager, inspection, inspectedOn)))
         await setFacilityStatus(manager, facility, fields.facilityStatus);
     },
-    fields.customValues !== undefined || fields.penalty !== undefined,
+    true,
   );
 }
 
@@ -154,14 +149,11 @@ export function removeReport(
         inspectedOn: null,
         facilityStatus: FacilityStatus.ACTIVE,
         insuranceRequired: null,
-        hasInsurance: null,
-        guidelineCount: null,
         note: null,
         penalty: null,
         editedBy: { id: actor.id },
         updatedAt: new Date(),
       });
-      await replaceAgencies(manager, inspectionId, []);
       if (penalty) await manager.delete(PenaltyEntity, penalty.id);
 
       const decidedStatus =

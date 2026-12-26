@@ -51,7 +51,7 @@ export async function withColumnFacets<T extends FacetFilters>(
   return { ...filters, columnFacets };
 }
 
-function storedValue({ table, column }: ColumnFacet) {
+export function columnValue({ table, column }: ColumnFacet) {
   return `JSON_UNQUOTE(JSON_EXTRACT(${aliases[table]}.customValues, '${columnPath(column)}'))`;
 }
 
@@ -69,7 +69,7 @@ export async function findSumColumns(
 }
 
 export function columnSum(facet: ColumnFacet) {
-  return `COALESCE(SUM(CAST(${storedValue(facet)} AS DECIMAL(40, 6))), 0)`;
+  return `COALESCE(SUM(CAST(${columnValue(facet)} AS DECIMAL(40, 6))), 0)`;
 }
 
 export function applyColumnFilters(
@@ -88,14 +88,14 @@ export function applyColumnFilters(
     const { table, column } = facet;
     const param = `columnFilter${index}`;
     if (value === 'none') {
-      query.andWhere(`${storedValue(facet)} IS NULL`);
+      query.andWhere(`${columnValue(facet)} IS NULL`);
     } else if (isMultiple(column)) {
       query.andWhere(
         `JSON_CONTAINS(${aliases[table]}.customValues, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
         { [param]: value },
       );
     } else {
-      query.andWhere(`${storedValue(facet)} = :${param}`, { [param]: value });
+      query.andWhere(`${columnValue(facet)} = :${param}`, { [param]: value });
     }
   });
   return query;
@@ -116,7 +116,7 @@ export async function selectColumnFacets<Raw, Totals>(
   for (const facet of facets) {
     const { table, column } = facet;
     const query = totals.clone();
-    let value = storedValue(facet);
+    let value = columnValue(facet);
     if (isMultiple(column)) {
       query.leftJoin(
         `(SELECT stored_row.id AS rowId, choice.optionId FROM \`${dataTables[table]}\` stored_row, JSON_TABLE(stored_row.custom_values, '${columnPath(column)}[*]' COLUMNS (optionId VARCHAR(36) PATH '$')) choice)`,
@@ -143,4 +143,24 @@ export async function selectColumnFacets<Raw, Totals>(
     });
   }
   return results;
+}
+
+export function selectColumnSums(
+  query: Query,
+  table: ColumnTable,
+  columns: TableColumn[],
+) {
+  columns.forEach((column, index) => {
+    query.addSelect(columnSum({ table, column }), `sum${index}`);
+  });
+  return query;
+}
+
+export function columnSumsOf(
+  row: Record<string, unknown>,
+  columns: TableColumn[],
+): Record<string, number> {
+  return Object.fromEntries(
+    columns.map(({ id }, index) => [id, Number(row[`sum${index}`] ?? 0)]),
+  );
 }

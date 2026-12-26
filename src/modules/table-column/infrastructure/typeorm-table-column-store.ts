@@ -54,6 +54,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
   return {
     id: column.id,
     builtin: column.builtin,
+    role: column.role,
     label: column.label,
     type: column.type,
     required: column.required,
@@ -146,6 +147,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
               id: column.builtin ? builtinIds.get(column.id) : column.id,
               tableName: table,
               builtinKey: column.builtin ? column.id : null,
+              role: column.role,
               label: column.label,
               type: column.type,
               required: column.required,

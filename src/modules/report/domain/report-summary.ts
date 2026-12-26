@@ -1,4 +1,15 @@
+import {
+  addSums,
+  emptySums,
+  type SumColumn,
+} from '../../table-column/domain/sum-columns';
 import { FacilityStatus } from '../../../shared/domain/enums';
+
+export type InsuranceTotals = {
+  required: number;
+  bought: number;
+  missing: number;
+};
 
 type Officer = { officerId: string; officerName: string };
 export type ReportGroup = Officer & {
@@ -6,26 +17,33 @@ export type ReportGroup = Officer & {
   facilityStatus: FacilityStatus | null;
   visits: number;
   late: number;
-  guidelines: number;
-  insuranceRequired: number;
-  insuranceBought: number;
-  insuranceMissing: number;
+  sums: Record<string, number>;
+  insurance: InsuranceTotals | null;
 };
 export type CatalogVisits = { id: string; name: string; visits: number };
-export type DayVisits = { day: string; visits: number; late: number };
+export type DayVisits = {
+  day: string;
+  visits: number;
+  late: number;
+  sums: Record<string, number>;
+};
 export type ScheduleGroup = Officer & { postponed: number; pending: number };
 
 function zeroCounts<K extends string>(keys: K[]) {
   return Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
 }
 
-function officerCounts(officerId: string, officerName: string) {
+function officerCounts(
+  officerId: string,
+  officerName: string,
+  sumColumns: SumColumn[],
+) {
   return {
     officerId,
     officerName,
     visits: 0,
     late: 0,
-    guidelines: 0,
+    sums: emptySums(sumColumns),
     postponed: 0,
     pending: 0,
   };
@@ -35,46 +53,49 @@ export function summarizeReports(
   reports: ReportGroup[],
   schedules: ScheduleGroup[],
   byType: CatalogVisits[],
-  byAgency: CatalogVisits[],
   byDay: DayVisits[],
+  sumColumns: SumColumn[],
+  insuranceAvailable: boolean,
 ) {
   const totals = {
     visits: 0,
     group1: 0,
     group2: 0,
-    guidelines: 0,
-    insuranceRequired: 0,
-    insuranceBought: 0,
-    insuranceMissing: 0,
+    sums: emptySums(sumColumns),
+    insurance: insuranceAvailable
+      ? { required: 0, bought: 0, missing: 0 }
+      : null,
     late: 0,
     postponed: 0,
     pending: 0,
     byFacilityStatus: zeroCounts(Object.values(FacilityStatus)),
     byType,
-    byAgency,
     byDay,
+    sumColumns,
   };
   const officers = new Map<string, ReturnType<typeof officerCounts>>();
   function findOfficer({ officerId, officerName }: Officer) {
     const existing = officers.get(officerId);
     if (existing) return existing;
-    const officer = officerCounts(officerId, officerName);
+    const officer = officerCounts(officerId, officerName, sumColumns);
     officers.set(officerId, officer);
     return officer;
   }
 
   for (const row of reports) {
     const officer = findOfficer(row);
-    const { visits, late, guidelines, group, facilityStatus } = row;
+    const { visits, late, sums, group, facilityStatus } = row;
     officer.visits += visits;
     officer.late += late;
-    officer.guidelines += guidelines;
+    addSums(officer.sums, sums);
     totals.visits += visits;
     totals.late += late;
-    totals.guidelines += guidelines;
-    totals.insuranceRequired += row.insuranceRequired;
-    totals.insuranceBought += row.insuranceBought;
-    totals.insuranceMissing += row.insuranceMissing;
+    addSums(totals.sums, sums);
+    if (totals.insurance && row.insurance) {
+      totals.insurance.required += row.insurance.required;
+      totals.insurance.bought += row.insurance.bought;
+      totals.insurance.missing += row.insurance.missing;
+    }
     if (group === 1) totals.group1 += visits;
     if (group === 2) totals.group2 += visits;
     if (facilityStatus !== null)

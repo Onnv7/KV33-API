@@ -1,3 +1,4 @@
+import { SumColumnResponse } from '../../table-column/presentation/sum-column.response';
 import {
   ApiExtraModels,
   ApiProperty,
@@ -21,6 +22,8 @@ class DayVisitsResponse {
   @ApiProperty({ type: String, format: 'date' }) day: string;
   @ApiProperty() visits: number;
   @ApiProperty() late: number;
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  sums: Record<string, number>;
 }
 
 class ReportFacilityResponse {
@@ -68,10 +71,6 @@ class SubmittedReportResponse extends PendingReportResponse {
   facilityStatus: FacilityStatus | null;
   @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
     boolean | null;
-  @ApiProperty({ type: Boolean, nullable: true }) hasInsurance: boolean | null;
-  @ApiProperty({ type: [CatalogItemResponse] })
-  coordinatingAgencies: CatalogItemResponse[];
-  @ApiProperty({ type: Number, nullable: true }) guidelineCount: number | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
   @ApiProperty() hasPenalty: boolean;
   @ApiProperty({ type: ReportPenaltyResponse, nullable: true })
@@ -105,7 +104,8 @@ class OfficerReportSummaryResponse {
   @ApiProperty() officerName: string;
   @ApiProperty() visits: number;
   @ApiProperty() late: number;
-  @ApiProperty() guidelines: number;
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  sums: Record<string, number>;
   @ApiProperty() postponed: number;
   @ApiProperty() pending: number;
 }
@@ -116,12 +116,19 @@ function countProperties(keys: string[]) {
   );
 }
 
+class InsuranceTotalsResponse {
+  @ApiProperty() required: number;
+  @ApiProperty() bought: number;
+  @ApiProperty() missing: number;
+}
+
 class ReportFacetResponse implements ReportFacetTotals {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() visits: number;
   @ApiProperty() facilities: number;
-  @ApiProperty() guidelineCount: number;
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  sums: Record<string, number>;
 }
 
 @ApiExtraModels(ReportFacetResponse)
@@ -134,10 +141,12 @@ export class ReportSummaryResponse {
   @ApiProperty() visits: number;
   @ApiProperty() group1: number;
   @ApiProperty() group2: number;
-  @ApiProperty() guidelines: number;
-  @ApiProperty() insuranceRequired: number;
-  @ApiProperty() insuranceBought: number;
-  @ApiProperty() insuranceMissing: number;
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  sums: Record<string, number>;
+  @ApiProperty({ type: InsuranceTotalsResponse, nullable: true })
+  insurance: InsuranceTotalsResponse | null;
+
+  @ApiProperty({ type: [SumColumnResponse] }) sumColumns: SumColumnResponse[];
   @ApiProperty() late: number;
   @ApiProperty({
     type: 'object',
@@ -149,9 +158,6 @@ export class ReportSummaryResponse {
 
   @ApiProperty({ type: [CatalogVisitsResponse] })
   byType: CatalogVisitsResponse[];
-
-  @ApiProperty({ type: [CatalogVisitsResponse] })
-  byAgency: CatalogVisitsResponse[];
 
   @ApiProperty({ type: [DayVisitsResponse] })
   byDay: DayVisitsResponse[];

@@ -88,21 +88,42 @@ export class ReportService {
     if (query.from === undefined || query.to === undefined)
       throw new ReportError('invalid');
     if (!validRange(query.from, query.to)) throw new ReportError('invalid');
-    const { reports, schedules, types, agencies, days, facets, columnFacets } =
-      await this.store.groups(scope(actor, query), this.vietnamDay(this.now()));
+    const {
+      reports,
+      schedules,
+      types,
+      days,
+      facets,
+      columnFacets,
+      sumColumns,
+      insuranceAvailable,
+    } = await this.store.groups(
+      scope(actor, query),
+      this.vietnamDay(this.now()),
+    );
     return {
-      ...summarizeReports(reports, schedules, types, agencies, days),
+      ...summarizeReports(
+        reports,
+        schedules,
+        types,
+        days,
+        sumColumns,
+        insuranceAvailable,
+      ),
       facets,
       columnFacets,
     };
   }
 
   async save(actor: Actor, inspectionId: string, fields: ReportFields) {
-    const hasInsurance = fields.insuranceRequired && fields.hasInsurance;
     await this.store.save(
       actor,
       inspectionId,
-      { ...fields, hasInsurance },
+      {
+        ...fields,
+        customValues:
+          fields.customValues === undefined ? {} : fields.customValues,
+      },
       await this.clock(),
     );
   }

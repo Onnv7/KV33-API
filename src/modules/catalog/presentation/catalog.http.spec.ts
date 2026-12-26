@@ -48,6 +48,24 @@ describe('Catalog HTTP contract', () => {
   const path = '/api/catalog/inspection-types';
   const api = () => request(app.getHttpServer());
 
+  it('no longer exposes coordinating agencies as a catalog', async () => {
+    role = Role.ADMIN;
+    const endpoint = '/api/catalog/coordinating-agencies';
+    await api().get(endpoint).expect(400);
+    await api().get(`${endpoint}/all`).expect(400);
+    await api().post(endpoint).send({ name: 'Agency' }).expect(400);
+    await api()
+      .put(`${endpoint}/agency-id`)
+      .send({ name: 'Agency' })
+      .expect(400);
+    await api().delete(`${endpoint}/agency-id`).expect(400);
+    expect(store.findVisible).not.toHaveBeenCalled();
+    expect(store.findAll).not.toHaveBeenCalled();
+    expect(store.add).not.toHaveBeenCalled();
+    expect(store.update).not.toHaveBeenCalled();
+    expect(store.remove).not.toHaveBeenCalled();
+  });
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CatalogController],

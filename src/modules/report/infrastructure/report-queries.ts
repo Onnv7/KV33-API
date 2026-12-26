@@ -1,5 +1,4 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
-import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { InspectionRescheduleEntity } from '../../../database/entities/inspection-reschedule.entity';
@@ -15,7 +14,12 @@ import type {
 } from '../application/report-port';
 import type { FacetFilters } from '../application/facets';
 import {
+  columnSumsOf,
+  columnValue,
+  findSumColumns,
+  selectColumnSums,
   selectColumnFacets,
+  type ColumnFacet,
   withColumnFacets,
   type ResolvedFilters,
 } from './column-facets';
@@ -30,8 +34,10 @@ import {
   selectPage,
   vietnamDaySql,
 } from './inspection-visit-query';
-import type { ColumnTable } from '../../table-column/domain/table-column';
-import { findReportAgencies } from './agency-queries';
+import type {
+  TableColumn,
+  ColumnTable,
+} from '../../table-column/domain/table-column';
 import type {
   CatalogVisits,
   DayVisits,
@@ -61,14 +67,11 @@ type RawReport = RawSchedule &
     | 'reportedOn'
     | 'lastUpdate'
     | 'insuranceRequired'
-    | 'hasInsurance'
     | 'hasPenalty'
     | 'penalty'
-    | 'coordinatingAgencies'
   > & {
     reportedAt: Date;
     insuranceRequired: number | null;
-    hasInsurance: number | null;
     hasPenalty: number;
     penaltyReportedAt: Date | null;
     penaltyCustomValues: StoredReport['customValues'];
@@ -108,9 +111,6 @@ function reportOf(row: RawReport): StoredReport {
     reportedOn: inspectionToday(row.reportedAt),
     facilityStatus: row.facilityStatus,
     insuranceRequired: nullableBoolean(row.insuranceRequired),
-    hasInsurance: nullableBoolean(row.hasInsurance),
-    coordinatingAgencies: [],
-    guidelineCount: row.guidelineCount,
     note: row.note,
     hasPenalty: Boolean(row.hasPenalty),
     customValues: row.customValues,
@@ -210,8 +210,6 @@ export async function queryReports(
     .addSelect('i.reportedAt', 'reportedAt')
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('i.insuranceRequired', 'insuranceRequired')
-    .addSelect('i.hasInsurance', 'hasInsurance')
-    .addSelect('i.guidelineCount', 'guidelineCount')
     .addSelect('i.note', 'note')
     .addSelect('i.customValues', 'customValues')
     .addSelect('penalty.customValues', 'penaltyCustomValues')
@@ -224,73 +222,73 @@ export async function queryReports(
     .addOrderBy('i.id', 'DESC');
   if (filters.onlyLate) rows.andWhere(late);
   if (filters.withoutPenalty) rows.andWhere('i.penalty_id IS NULL');
-  const page = await selectPage(rows, filters, reportOf);
-  const agencies = await findReportAgencies(
-    manager,
-    page.items.map(({ id }) => id),
-  );
-  return {
-    ...page,
-    items: page.items.map((report) => ({
-      ...report,
-      coordinatingAgencies: agencies.get(report.id) ?? [],
-    })),
-  };
+  return selectPage(rows, filters, reportOf);
 }
+
+type RawTotals = Record<string, string | number | null>;
 
 async function reportGroups(
   manager: EntityManager,
   filters: ResolvedFilters<SummaryQuery>,
+  columns: TableColumn[],
+  insurance: ColumnFacet | undefined,
 ): Promise<ReportGroup[]> {
-  const rows = await withFacilityGroup(
-    reported(base(manager, filters), filters),
-  )
+  const query = withFacilityGroup(reported(base(manager, filters), filters))
     .addSelect('appendixGroup.facilityGroup', 'legacyGroup')
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('COUNT(*)', 'visits')
     .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
-    .addSelect('COALESCE(SUM(i.guidelineCount), 0)', 'guidelines')
-    .addSelect(
-      'COUNT(CASE WHEN i.insuranceRequired = 1 THEN 1 END)',
-      'insuranceRequired',
-    )
-    .addSelect(
-      'COUNT(CASE WHEN i.hasInsurance = 1 THEN 1 END)',
-      'insuranceBought',
-    )
-    .addSelect(
-      'COUNT(CASE WHEN i.insuranceRequired = 1 AND i.hasInsurance = 0 THEN 1 END)',
-      'insuranceMissing',
-    )
     .groupBy('officer.id')
     .addGroupBy(officerName)
     .addGroupBy('appendixGroup.facilityGroup')
-    .addGroupBy('i.facilityStatus')
-    .getRawMany<
-      Omit<ReportGroup, 'group'> & { legacyGroup: string | number | null }
-    >();
-  return rows.map(({ legacyGroup, ...row }) => ({
-    ...row,
-    group: facilityGroup(legacyGroup),
+    .addGroupBy('i.facilityStatus');
+  selectColumnSums(query, 'report', columns);
+  if (insurance) {
+    const value = columnValue(insurance);
+    query
+      .addSelect(
+        'COUNT(CASE WHEN i.insuranceRequired = 1 THEN 1 END)',
+        'insuranceRequired',
+      )
+      .addSelect(
+        `COUNT(CASE WHEN ${value} = 'true' THEN 1 END)`,
+        'insuranceBought',
+      )
+      .addSelect(
+        `COUNT(CASE WHEN i.insuranceRequired = 1 AND COALESCE(${value}, 'false') <> 'true' THEN 1 END)`,
+        'insuranceMissing',
+      );
+  }
+  const rows = await query.getRawMany<
+    RawTotals &
+      Pick<ReportGroup, 'officerId' | 'officerName' | 'facilityStatus'>
+  >();
+  return rows.map((row) => ({
+    officerId: row.officerId,
+    officerName: row.officerName,
+    facilityStatus: row.facilityStatus,
+    group: facilityGroup(row.legacyGroup),
     visits: Number(row.visits),
     late: Number(row.late),
-    guidelines: Number(row.guidelines),
-    insuranceRequired: Number(row.insuranceRequired),
-    insuranceBought: Number(row.insuranceBought),
-    insuranceMissing: Number(row.insuranceMissing),
+    sums: columnSumsOf(row, columns),
+    insurance: insurance
+      ? {
+          required: Number(row.insuranceRequired),
+          bought: Number(row.insuranceBought),
+          missing: Number(row.insuranceMissing),
+        }
+      : null,
   }));
 }
 
 async function catalogVisits(
   manager: EntityManager,
   filters: ResolvedFilters<SummaryQuery>,
-  relation: 'type' | 'coordinatingAgencies',
-  entity: typeof InspectionTypeEntity | typeof CoordinatingAgencyEntity,
 ): Promise<CatalogVisits[]> {
   const [active, used] = await Promise.all([
-    manager.findBy(entity, { isActive: true }),
+    manager.findBy(InspectionTypeEntity, { isActive: true }),
     reported(base(manager, filters), filters)
-      .innerJoin(`i.${relation}`, 'item')
+      .innerJoin('i.type', 'item')
       .select('item.id', 'id')
       .addSelect('item.name', 'name')
       .addSelect('COUNT(*)', 'visits')
@@ -311,18 +309,22 @@ async function catalogVisits(
 async function dayVisits(
   manager: EntityManager,
   filters: ResolvedFilters<SummaryQuery>,
+  columns: TableColumn[],
 ): Promise<DayVisits[]> {
-  const rows = await reported(base(manager, filters), filters)
+  const query = reported(base(manager, filters), filters)
     .select(`DATE_FORMAT(${reportedDay}, '%Y-%m-%d')`, 'day')
     .addSelect('COUNT(*)', 'visits')
     .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
     .groupBy('day')
-    .orderBy('day', 'ASC')
-    .getRawMany<DayVisits>();
+    .orderBy('day', 'ASC');
+  const rows = await selectColumnSums(query, 'report', columns).getRawMany<
+    RawTotals & { day: string }
+  >();
   return rows.map((row) => ({
     day: row.day,
     visits: Number(row.visits),
     late: Number(row.late),
+    sums: columnSumsOf(row, columns),
   }));
 }
 
@@ -351,32 +353,29 @@ export async function queryReportGroups(
   today: string,
 ) {
   const filters = await withColumnFacets(manager, reportTables, query);
+  const columns = await findSumColumns(manager, 'report');
+  const insurance = filters.columnFacets.find(
+    ({ table, column }) =>
+      table === 'report' &&
+      column.role === 'insurance' &&
+      column.type === 'BOOLEAN',
+  );
   const facetTotals = reported(inspectionVisitQuery(manager, filters), filters)
     .select('COUNT(*)', 'visits')
-    .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
-    .addSelect('SUM(i.guidelineCount)', 'guidelineCount');
+    .addSelect('COUNT(DISTINCT facility.id)', 'facilities');
+  selectColumnSums(facetTotals, 'report', columns);
   applyFacetFilters(facetTotals, filters);
-  const mapTotals = ({
-    visits,
-    facilities,
-    guidelineCount,
-  }: Record<keyof ReportFacetTotals, string | number | null>) => ({
-    visits: Number(visits),
-    facilities: Number(facilities),
-    guidelineCount: Number(guidelineCount),
+  const mapTotals = (row: RawTotals): ReportFacetTotals => ({
+    visits: Number(row.visits),
+    facilities: Number(row.facilities),
+    sums: columnSumsOf(row, columns),
   });
-  const [reports, schedules, types, agencies, days, facets, columnFacets] =
+  const [reports, schedules, types, days, facets, columnFacets] =
     await Promise.all([
-      reportGroups(manager, filters),
+      reportGroups(manager, filters, columns, insurance),
       scheduleGroups(manager, filters, today),
-      catalogVisits(manager, filters, 'type', InspectionTypeEntity),
-      catalogVisits(
-        manager,
-        filters,
-        'coordinatingAgencies',
-        CoordinatingAgencyEntity,
-      ),
-      dayVisits(manager, filters),
+      catalogVisits(manager, filters),
+      dayVisits(manager, filters, columns),
       selectFacets(facetTotals, 'visits', mapTotals),
       selectColumnFacets(
         facetTotals,
@@ -385,5 +384,14 @@ export async function queryReportGroups(
         mapTotals,
       ),
     ]);
-  return { reports, schedules, types, agencies, days, facets, columnFacets };
+  return {
+    reports,
+    schedules,
+    types,
+    days,
+    facets,
+    columnFacets,
+    sumColumns: columns.map(({ id, label, type }) => ({ id, label, type })),
+    insuranceAvailable: Boolean(insurance),
+  };
 }

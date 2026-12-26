@@ -82,8 +82,6 @@ export function isLateReport({
 export type InspectionResult = {
   inspectedOn: string | null;
   facilityStatus: FacilityStatus;
-  hasInsurance: boolean;
-  guidelineCount: number;
   note: string | null;
 };
 

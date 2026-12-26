@@ -8,11 +8,7 @@ import {
   FacilityStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
-import {
-  columnTypes,
-  type ColumnType,
-} from '../../table-column/domain/table-column';
-import type { SumColumn } from '../application/penalty-port';
+import { SumColumnResponse } from '../../table-column/presentation/sum-column.response';
 import type { ColumnFacetRows, Facets } from '../../report/application/facets';
 import {
   columnFacetSchema,
@@ -40,12 +36,6 @@ class PenaltyFacilityResponse {
   @ApiProperty() ward: string;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
   @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
-}
-
-class SumColumnResponse implements SumColumn {
-  @ApiProperty() id: string;
-  @ApiProperty() label: string;
-  @ApiProperty({ enum: columnTypes }) type: ColumnType;
 }
 
 class PenaltyResponse {

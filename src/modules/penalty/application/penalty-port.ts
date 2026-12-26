@@ -1,3 +1,4 @@
+import type { SumColumn } from '../../table-column/domain/sum-columns';
 import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
@@ -13,10 +14,7 @@ import type {
   SummaryQuery,
 } from '../../report/application/report-port';
 import type { ReportClock } from '../../report/domain/report-rules';
-import type {
-  ColumnType,
-  CustomValues,
-} from '../../table-column/domain/table-column';
+import type { CustomValues } from '../../table-column/domain/table-column';
 import type { PenaltyFailure, PenaltyInput } from '../domain/penalty-rules';
 
 export class PenaltyError extends Error {
@@ -51,8 +49,6 @@ export type PenaltyTotals = {
   facilities: number;
   sums: Record<string, number>;
 };
-
-export type SumColumn = { id: string; label: string; type: ColumnType };
 
 export type PenaltySummary = PenaltyTotals & {
   byDay: (PenaltyTotals & { day: string })[];

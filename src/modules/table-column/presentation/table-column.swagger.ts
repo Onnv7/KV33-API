@@ -39,6 +39,9 @@ export class TableColumnResponse implements TableColumn {
   @ApiProperty()
   builtin: boolean;
 
+  @ApiProperty({ enum: ['insurance'], nullable: true })
+  role: 'insurance' | null;
+
   @ApiProperty()
   label: string;
 

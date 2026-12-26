@@ -1,7 +1,4 @@
-export const catalogNames = [
-  'inspection-types',
-  'coordinating-agencies',
-] as const;
+export const catalogNames = ['inspection-types'] as const;
 export type CatalogName = (typeof catalogNames)[number];
 
 export type CatalogItem = { id: string; name: string };

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
-import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import {
@@ -13,10 +12,6 @@ import type { CatalogName } from '../domain/catalog-item';
 
 const catalogs = {
   'inspection-types': { entity: InspectionTypeEntity, relation: 'type' },
-  'coordinating-agencies': {
-    entity: CoordinatingAgencyEntity,
-    relation: 'coordinatingAgencies',
-  },
 } as const;
 
 async function usedIds(manager: EntityManager, catalog: CatalogName) {

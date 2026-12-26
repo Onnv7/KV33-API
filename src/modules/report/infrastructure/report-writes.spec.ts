@@ -5,6 +5,8 @@ import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import { FacilityStatus, Role } from '../../../shared/domain/enums';
 import { TableColumnError } from '../../table-column/domain/table-column';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
+import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
 import { removeReport, saveReport } from './report-writes';
 
 jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
@@ -31,9 +33,6 @@ const penalty = { customValues: { fine: 125_000 } };
 const report = {
   facilityStatus: FacilityStatus.ACTIVE,
   insuranceRequired: false,
-  hasInsurance: false,
-  guidelineCount: 0,
-  coordinatingAgencyIds: [],
 };
 
 function persistence() {
@@ -157,4 +156,32 @@ it('clears custom values when removing a report', async () => {
     inspection.id,
     expect.objectContaining({ customValues: null }),
   );
+  expect(transaction.createQueryBuilder).not.toHaveBeenCalled();
+});
+
+it('locks columns and checks required values even when customValues is omitted', async () => {
+  const { manager, transaction, inspection } = persistence();
+  jest.mocked(lockTableColumns).mockClear();
+  jest
+    .mocked(applyCustomValues)
+    .mockRejectedValueOnce(new TableColumnError('required-value'));
+  await expect(
+    saveReport(manager, actor, inspection.id, report, clock),
+  ).rejects.toMatchObject({ reason: 'required-value' });
+  expect(lockTableColumns).toHaveBeenCalledWith(
+    transaction,
+    'pessimistic_write',
+  );
+  expect(
+    jest.mocked(lockTableColumns).mock.invocationCallOrder[0],
+  ).toBeLessThan(transaction.findOne.mock.invocationCallOrder[0]);
+  expect(applyCustomValues).toHaveBeenLastCalledWith(
+    transaction,
+    'report',
+    inspection.id,
+    undefined,
+    {},
+    expect.any(Function),
+  );
+  expect(transaction.update).not.toHaveBeenCalled();
 });

@@ -53,14 +53,6 @@ export const SwaggerBody = {
     example: '19b6a5bc-7986-4652-a648-d1aa556c2cca',
     name: 'inspectionId',
   },
-  HAS_INSURANCE: {
-    example: false,
-    name: 'hasInsurance',
-  },
-  GUIDELINE_COUNT: {
-    name: 'guidelineCount',
-    example: 7,
-  },
   NOTE: {
     name: 'note',
     example: 'This is a note',

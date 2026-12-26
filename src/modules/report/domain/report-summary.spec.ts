@@ -8,11 +8,13 @@ const report: ReportGroup = {
   facilityStatus: FacilityStatus.ACTIVE,
   visits: 2,
   late: 1,
-  guidelines: 3,
-  insuranceRequired: 2,
-  insuranceBought: 1,
-  insuranceMissing: 1,
+  sums: { guidelines: 3 },
+  insurance: { required: 2, bought: 1, missing: 1 },
 };
+
+const sumColumns = [
+  { id: 'guidelines', label: 'Số hướng dẫn', type: 'INTEGER' as const },
+];
 
 function countDefaults(keys: string[]) {
   return Object.fromEntries(keys.map((key) => [key, 0]));
@@ -20,31 +22,46 @@ function countDefaults(keys: string[]) {
 
 describe('summarizeReports', () => {
   it('returns zero for every enum key and count when there are no rows', () => {
-    expect(summarizeReports([], [], [], [], [])).toEqual({
+    expect(summarizeReports([], [], [], [], [], true)).toEqual({
       visits: 0,
       group1: 0,
       group2: 0,
-      guidelines: 0,
-      insuranceRequired: 0,
-      insuranceBought: 0,
-      insuranceMissing: 0,
+      sums: {},
+      sumColumns: [],
+      insurance: { required: 0, bought: 0, missing: 0 },
       late: 0,
       postponed: 0,
       pending: 0,
       officers: [],
       byFacilityStatus: countDefaults(Object.values(FacilityStatus)),
       byType: [],
-      byAgency: [],
       byDay: [],
     });
   });
 
+  it('returns null insurance when the visible insurance BOOLEAN column does not exist', () => {
+    const totals = summarizeReports(
+      [{ ...report, insurance: null }],
+      [],
+      [],
+      [],
+      sumColumns,
+      false,
+    );
+    expect(totals.insurance).toBeNull();
+    expect(totals.sums).toEqual({ guidelines: 3 });
+    expect(totals).not.toHaveProperty('insuranceRequired');
+    expect(totals).not.toHaveProperty('insuranceBought');
+    expect(totals).not.toHaveProperty('insuranceMissing');
+    expect(totals).not.toHaveProperty('guidelines');
+    expect(totals).not.toHaveProperty('byAgency');
+  });
+
   it('merges all groups per officer and counts legacy rows without assigning missing categories', () => {
     const byType = [{ id: 'PERIODIC', name: 'Periodic', visits: 4 }];
-    const byAgency = [{ id: 'agency-1', name: 'Agency One', visits: 3 }];
     const byDay = [
-      { day: '2026-12-23', visits: 2, late: 1 },
-      { day: '2026-12-25', visits: 2, late: 1 },
+      { day: '2026-12-23', visits: 2, late: 1, sums: { guidelines: 3 } },
+      { day: '2026-12-25', visits: 2, late: 1, sums: { guidelines: 2 } },
     ];
     const totals = summarizeReports(
       [
@@ -55,10 +72,8 @@ describe('summarizeReports', () => {
           facilityStatus: FacilityStatus.INACTIVE,
           visits: 1,
           late: 0,
-          guidelines: 2,
-          insuranceRequired: 0,
-          insuranceBought: 0,
-          insuranceMissing: 0,
+          sums: { guidelines: 2 },
+          insurance: { required: 0, bought: 0, missing: 0 },
         },
         {
           officerId: '2',
@@ -67,10 +82,8 @@ describe('summarizeReports', () => {
           facilityStatus: null,
           visits: 1,
           late: 1,
-          guidelines: 0,
-          insuranceRequired: 0,
-          insuranceBought: 0,
-          insuranceMissing: 0,
+          sums: { guidelines: 0 },
+          insurance: { required: 0, bought: 0, missing: 0 },
         },
       ],
       [
@@ -78,17 +91,17 @@ describe('summarizeReports', () => {
         { officerId: '1', officerName: 'A', postponed: 1, pending: 3 },
       ],
       byType,
-      byAgency,
       byDay,
+      sumColumns,
+      true,
     );
     expect(totals).toEqual({
       visits: 4,
       group1: 2,
       group2: 1,
-      guidelines: 5,
-      insuranceRequired: 2,
-      insuranceBought: 1,
-      insuranceMissing: 1,
+      sums: { guidelines: 5 },
+      sumColumns,
+      insurance: { required: 2, bought: 1, missing: 1 },
       late: 2,
       postponed: 3,
       pending: 4,
@@ -98,7 +111,6 @@ describe('summarizeReports', () => {
         [FacilityStatus.INACTIVE]: 1,
       },
       byType,
-      byAgency,
       byDay,
       officers: [
         {
@@ -106,7 +118,7 @@ describe('summarizeReports', () => {
           officerName: 'A',
           visits: 3,
           late: 1,
-          guidelines: 5,
+          sums: { guidelines: 5 },
           postponed: 1,
           pending: 3,
         },
@@ -115,7 +127,7 @@ describe('summarizeReports', () => {
           officerName: 'B',
           visits: 1,
           late: 1,
-          guidelines: 0,
+          sums: { guidelines: 0 },
           postponed: 0,
           pending: 0,
         },
@@ -124,7 +136,7 @@ describe('summarizeReports', () => {
           officerName: 'C',
           visits: 0,
           late: 0,
-          guidelines: 0,
+          sums: { guidelines: 0 },
           postponed: 2,
           pending: 1,
         },

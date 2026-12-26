@@ -33,7 +33,7 @@ export class InspectionEntity {
   facility: FacilityEntity;
 
   @Column({ name: 'has_insurance', type: 'boolean', nullable: true })
-  hasInsurance?: boolean | null;
+  legacyHasInsurance?: boolean | null;
 
   @Column({ name: 'insurance_required', type: 'boolean', nullable: true })
   insuranceRequired?: boolean | null;
@@ -44,7 +44,7 @@ export class InspectionEntity {
     joinColumn: { name: 'inspection_id' },
     inverseJoinColumn: { name: 'agency_id' },
   })
-  coordinatingAgencies: CoordinatingAgencyEntity[];
+  legacyCoordinatingAgencies: CoordinatingAgencyEntity[];
 
   @ManyToOne(() => InspectionTypeEntity, {
     nullable: false,
@@ -62,7 +62,7 @@ export class InspectionEntity {
   facilityStatus?: FacilityStatus;
 
   @Column({ name: 'guideline_count', type: 'int', nullable: true })
-  guidelineCount?: number | null;
+  legacyGuidelineCount?: number | null;
 
   @Column({ name: 'note', type: 'text', nullable: true })
   note?: string | null;

@@ -29,9 +29,6 @@ export const builtinColumns = {
     builtin('penalty', 'Xử phạt'),
     builtin('postponed', 'Dời lịch'),
     builtin('status', 'Trạng thái cơ sở'),
-    builtin('insurance', 'Đã mua bảo hiểm'),
-    builtin('agency', 'Cơ quan phối hợp'),
-    builtin('guidelines', 'Số hướng dẫn'),
   ],
   penalty: [
     builtin('facility', 'Cơ sở', true),
@@ -47,6 +44,7 @@ export function defaultColumns(table: ColumnTable): TableColumn[] {
   return builtinColumns[table].map(({ key, label, locked }) => ({
     id: key,
     builtin: true,
+    role: null,
     label,
     type: null,
     required: false,

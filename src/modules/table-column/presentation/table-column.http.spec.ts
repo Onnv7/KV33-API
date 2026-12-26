@@ -153,6 +153,41 @@ describe('Table column HTTP contract', () => {
     await api().get(path).expect(401);
   });
 
+  it('returns the insurance role and keeps it through rename, hide and reorder', async () => {
+    await api()
+      .post(path)
+      .send({ ...input, type: 'BOOLEAN', role: 'insurance' })
+      .expect(201);
+    expect(custom().role).toBeNull();
+    const id = custom().id;
+    custom().role = 'insurance';
+    await api()
+      .put(`${path}/${id}`)
+      .send({ label: 'Bảo hiểm', role: null })
+      .expect(200);
+    await api().put(`${path}/${id}`).send({ hidden: true }).expect(200);
+    await api()
+      .put(`${path}/order`)
+      .send({
+        ids: sorted()
+          .reverse()
+          .map((column) => column.id),
+      })
+      .expect(200);
+    const response = await api().get(path).expect(200);
+    const body = response.body as { data: TableColumn[] };
+    expect(body.data).toContainEqual(
+      expect.objectContaining({
+        id,
+        label: 'Bảo hiểm',
+        role: 'insurance',
+        hidden: true,
+      }),
+    );
+    await api().put(`${path}/${id}`).send({ hidden: false }).expect(200);
+    expect(custom().role).toBe('insurance');
+  });
+
   it.each([
     ['get', '/manage'],
     ['post', ''],

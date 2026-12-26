@@ -7,17 +7,11 @@ import {
 import { Transform } from 'class-transformer';
 import {
   Allow,
-  ArrayMaxSize,
-  IsArray,
-  IsUUID,
   IsBoolean,
   IsEnum,
-  IsInt,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
 import { FacilityStatus } from '../../../shared/domain/enums';
@@ -102,22 +96,6 @@ export class SaveReportRequest {
   @ApiProperty()
   @IsBoolean()
   insuranceRequired: boolean;
-
-  @ApiProperty()
-  @IsBoolean()
-  hasInsurance: boolean;
-
-  @ApiProperty({ type: [String] })
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  coordinatingAgencyIds: string[];
-
-  @ApiProperty({ minimum: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000)
-  guidelineCount: number;
 
   @ApiPropertyOptional({ maxLength: 1000, nullable: true })
   @IsOptional()

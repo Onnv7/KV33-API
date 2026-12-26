@@ -206,8 +206,6 @@ describe('Inspection HTTP contract', () => {
       const report = {
         inspectedOn: yesterday,
         facilityStatus: 'ACTIVE',
-        hasInsurance: true,
-        guidelineCount: 2,
         note: 'Report',
       };
       repository.getInspectionScheduleList.mockResolvedValue([

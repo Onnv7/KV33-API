@@ -18,6 +18,9 @@ export class TableColumnEntity {
   @Column({ name: 'builtin_key', type: 'varchar', length: 100, nullable: true })
   builtinKey: string | null;
 
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  role: 'insurance' | null;
+
   @Column({ type: 'varchar', length: 100 })
   label: string;
 

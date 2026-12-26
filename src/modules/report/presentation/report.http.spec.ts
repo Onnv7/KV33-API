@@ -70,9 +70,6 @@ const report: StoredReport = {
   reportedOn: '2026-12-25',
   facilityStatus: null,
   insuranceRequired: null,
-  hasInsurance: null,
-  coordinatingAgencies: [],
-  guidelineCount: null,
   note: null,
   hasPenalty: true,
   penalty: {
@@ -85,9 +82,6 @@ const report: StoredReport = {
 const reportBody = {
   facilityStatus: FacilityStatus.ACTIVE,
   insuranceRequired: false,
-  hasInsurance: true,
-  guidelineCount: 2,
-  coordinatingAgencyIds: [],
 };
 
 describe('Report HTTP contract', () => {
@@ -184,7 +178,8 @@ describe('Report HTTP contract', () => {
       reports: [],
       schedules: [],
       types: [],
-      agencies: [],
+      sumColumns: [],
+      insuranceAvailable: false,
       days: [],
       facets: emptyFacets,
       columnFacets: [],
@@ -261,7 +256,6 @@ describe('Report HTTP contract', () => {
       'inspection-1',
       {
         ...reportBody,
-        hasInsurance: false,
         note: undefined,
         penalty,
         customValues,
@@ -359,38 +353,36 @@ describe('Report HTTP contract', () => {
     },
   );
 
-  it('clears hasInsurance when insurance is not required', async () => {
+  it('processes omitted custom values as an empty change set', async () => {
     await api().put(itemPath).send(reportBody).expect(200);
     expect(store.save).toHaveBeenCalledWith(
       { id: actorId, role },
       schedule.id,
-      { ...reportBody, hasInsurance: false },
+      { ...reportBody, customValues: {} },
       { today: '2026-12-25', isOpen: true },
     );
   });
 
-  it.each([
-    { coordinatingAgencyIds: undefined },
-    { coordinatingAgencyIds: '00000000-0000-4000-8000-000000000001' },
-    { coordinatingAgencyIds: ['not-a-uuid'] },
-  ])('rejects invalid coordinatingAgencyIds %j', async (extra) => {
+  it('accepts the converted fields only through customValues', async () => {
+    const customValues = {
+      insurance: true,
+      agency: ['agency-id'],
+      guidelines: 2,
+    };
     await api()
       .put(itemPath)
-      .send({ ...reportBody, ...extra })
-      .expect(400);
-    expect(store.save).not.toHaveBeenCalled();
-  });
-
-  it('passes valid coordinating agency ids to store.save', async () => {
-    const coordinatingAgencyIds = ['00000000-0000-4000-8000-000000000001'];
-    await api()
-      .put(itemPath)
-      .send({ ...reportBody, coordinatingAgencyIds })
+      .send({
+        ...reportBody,
+        customValues,
+        hasInsurance: true,
+        coordinatingAgencyIds: ['legacy-agency'],
+        guidelineCount: 9,
+      })
       .expect(200);
     expect(store.save).toHaveBeenCalledWith(
       { id: actorId, role },
       schedule.id,
-      { ...reportBody, coordinatingAgencyIds, hasInsurance: false },
+      { ...reportBody, customValues },
       { today: '2026-12-25', isOpen: true },
     );
   });
@@ -490,7 +482,7 @@ describe('Report HTTP contract', () => {
           name: FacilityAppendix.APPENDIX_3,
           visits: 1,
           facilities: 1,
-          guidelineCount: 0,
+          sums: {},
         },
       ],
     };
@@ -502,16 +494,15 @@ describe('Report HTTP contract', () => {
           facilityStatus: null,
           visits: 1,
           late: 1,
-          guidelines: 0,
-          insuranceRequired: 0,
-          insuranceBought: 0,
-          insuranceMissing: 0,
+          sums: {},
+          insurance: null,
         },
       ],
       schedules: [{ ...counts, postponed: 1, pending: 1 }],
       types: [],
-      agencies: [],
-      days: [{ day: '2026-12-25', visits: 1, late: 1 }],
+      sumColumns: [],
+      insuranceAvailable: false,
+      days: [{ day: '2026-12-25', visits: 1, late: 1, sums: {} }],
       facets,
       columnFacets: [],
     });
@@ -523,6 +514,9 @@ describe('Report HTTP contract', () => {
         expect(body).toMatchObject({
           data: {
             visits: 1,
+            insurance: null,
+            sums: {},
+            sumColumns: [],
             facets,
             columnFacets: [],
             group1: 1,
@@ -535,7 +529,7 @@ describe('Report HTTP contract', () => {
                 ...counts,
                 visits: 1,
                 late: 1,
-                guidelines: 0,
+                sums: {},
                 postponed: 1,
                 pending: 1,
               },

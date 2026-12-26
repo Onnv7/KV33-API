@@ -8,7 +8,8 @@ import type {
   TableColumn,
 } from '../../table-column/domain/table-column';
 import {
-  columnSum,
+  columnSumsOf,
+  selectColumnSums,
   findSumColumns,
   selectColumnFacets,
   withColumnFacets,
@@ -157,9 +158,7 @@ function totalsOf(row: RawTotals, columns: TableColumn[]): PenaltyTotals {
   return {
     penalties: Number(row.penalties),
     facilities: Number(row.facilities),
-    sums: Object.fromEntries(
-      columns.map(({ id }, index) => [id, Number(row[`sum${index}`])]),
-    ),
+    sums: columnSumsOf(row, columns),
   };
 }
 
@@ -167,10 +166,7 @@ function selectTotals(query: ReturnType<typeof base>, columns: TableColumn[]) {
   query
     .addSelect('COUNT(*)', 'penalties')
     .addSelect('COUNT(DISTINCT facility.id)', 'facilities');
-  columns.forEach((column, index) =>
-    query.addSelect(columnSum({ table: 'penalty', column }), `sum${index}`),
-  );
-  return query;
+  return selectColumnSums(query, 'penalty', columns);
 }
 
 export async function queryPenaltySummary(
