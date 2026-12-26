@@ -3,8 +3,13 @@ import { FacilityAppendix } from '../../../shared/domain/enums';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { SummaryQuery } from '../../report/application/report-port';
-import type { ColumnTable } from '../../table-column/domain/table-column';
+import type {
+  ColumnTable,
+  TableColumn,
+} from '../../table-column/domain/table-column';
 import {
+  columnSum,
+  findSumColumns,
   selectColumnFacets,
   withColumnFacets,
   type ResolvedFilters,
@@ -34,22 +39,18 @@ const penaltyDay = vietnamDaySql('penalty.reportedAt');
 type RawPenalty = Omit<
   StoredPenalty,
   | 'inspectionType'
-  | 'violationDescription'
   | 'facility'
   | 'lastUpdate'
   | 'inspectionReportedOn'
   | 'penaltyReportedOn'
-  | 'fineMillions'
 > &
   Omit<StoredPenalty['facility'], 'id' | 'appendices'> & {
     facilityId: string;
     appendixNames: string | null;
     typeId: string;
     typeName: string;
-    violationDescription: string | null;
     inspectionReportedAt: Date;
     penaltyReportedAt: Date;
-    fineMillions: string;
     updatedAt: Date | null;
     editorFirstName: string | null;
     editorLastName: string | null;
@@ -74,15 +75,11 @@ function penaltyOf(row: RawPenalty): StoredPenalty {
       status: row.status,
     },
     inspectionType: { id: row.typeId, name: row.typeName },
-    violationDescription: row.violationDescription ?? '',
     officerId: row.officerId,
     officerName: row.officerName,
     inspectionReportedOn: inspectionToday(row.inspectionReportedAt),
     penaltyReportedOn: inspectionToday(row.penaltyReportedAt),
     customValues: row.customValues,
-    shortcomingCount: Number(row.shortcomingCount),
-    violationCount: Number(row.violationCount),
-    fineMillions: Number(row.fineMillions),
     lastUpdate:
       row.updatedAt &&
       lastUpdateOf({
@@ -145,10 +142,6 @@ export async function queryPenalties(
     .addSelect('type.name', 'typeName')
     .addSelect('i.reportedAt', 'inspectionReportedAt')
     .addSelect('penalty.reportedAt', 'penaltyReportedAt')
-    .addSelect('penalty.shortcomingCount', 'shortcomingCount')
-    .addSelect('penalty.violationCount', 'violationCount')
-    .addSelect('penalty.fineMillions', 'fineMillions')
-    .addSelect('penalty.violationDescription', 'violationDescription')
     .addSelect('penalty.customValues', 'customValues')
     .addSelect('penalty.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
@@ -158,33 +151,26 @@ export async function queryPenalties(
   return selectPage(query, filters, penaltyOf);
 }
 
-type RawTotals = Record<keyof PenaltyTotals, number | string | null>;
+type RawTotals = Record<string, number | string | null>;
 
-function totalsOf<T extends RawTotals>({
-  penalties,
-  facilities,
-  shortcomingCount,
-  violationCount,
-  fineMillions,
-  ...group
-}: T) {
+function totalsOf(row: RawTotals, columns: TableColumn[]): PenaltyTotals {
   return {
-    ...group,
-    penalties: Number(penalties),
-    facilities: Number(facilities),
-    shortcomingCount: Number(shortcomingCount),
-    violationCount: Number(violationCount),
-    fineMillions: Number(fineMillions),
+    penalties: Number(row.penalties),
+    facilities: Number(row.facilities),
+    sums: Object.fromEntries(
+      columns.map(({ id }, index) => [id, Number(row[`sum${index}`])]),
+    ),
   };
 }
 
-function selectTotals(query: ReturnType<typeof base>) {
-  return query
+function selectTotals(query: ReturnType<typeof base>, columns: TableColumn[]) {
+  query
     .addSelect('COUNT(*)', 'penalties')
-    .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
-    .addSelect('SUM(penalty.shortcomingCount)', 'shortcomingCount')
-    .addSelect('SUM(penalty.violationCount)', 'violationCount')
-    .addSelect('ROUND(SUM(penalty.fineMillions), 3)', 'fineMillions');
+    .addSelect('COUNT(DISTINCT facility.id)', 'facilities');
+  columns.forEach((column, index) =>
+    query.addSelect(columnSum({ table: 'penalty', column }), `sum${index}`),
+  );
+  return query;
 }
 
 export async function queryPenaltySummary(
@@ -192,7 +178,9 @@ export async function queryPenaltySummary(
   query: SummaryQuery,
 ): Promise<PenaltySummary> {
   const filters = await withColumnFacets(manager, penaltyTables, query);
-  const grouped = selectTotals(base(manager, filters).select([]));
+  const columns = await findSumColumns(manager, 'penalty');
+  const totals = (row: RawTotals) => totalsOf(row, columns);
+  const grouped = selectTotals(base(manager, filters).select([]), columns);
   const [total, days, facets, columnFacets] = await Promise.all([
     grouped.clone().getRawOne<RawTotals>(),
     grouped
@@ -201,26 +189,14 @@ export async function queryPenaltySummary(
       .groupBy('day')
       .orderBy('day', 'ASC')
       .getRawMany<RawTotals & { day: string }>(),
-    selectFacets(grouped, 'penalties', (row: RawTotals) => totalsOf(row)),
-    selectColumnFacets(
-      grouped,
-      'penalties',
-      filters.columnFacets,
-      (row: RawTotals) => totalsOf(row),
-    ),
+    selectFacets(grouped, 'penalties', totals),
+    selectColumnFacets(grouped, 'penalties', filters.columnFacets, totals),
   ]);
   return {
-    ...(total
-      ? totalsOf(total)
-      : {
-          penalties: 0,
-          facilities: 0,
-          shortcomingCount: 0,
-          violationCount: 0,
-          fineMillions: 0,
-        }),
-    byDay: days.map(totalsOf),
+    ...totals(total ?? {}),
+    byDay: days.map((row) => ({ day: row.day, ...totals(row) })),
     facets,
     columnFacets,
+    sumColumns: columns.map(({ id, label, type }) => ({ id, label, type })),
   };
 }

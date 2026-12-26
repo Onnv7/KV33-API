@@ -55,6 +55,23 @@ function storedValue({ table, column }: ColumnFacet) {
   return `JSON_UNQUOTE(JSON_EXTRACT(${aliases[table]}.customValues, '${columnPath(column)}'))`;
 }
 
+export async function findSumColumns(
+  manager: EntityManager,
+  table: ColumnTable,
+) {
+  const rows = await columnRows(manager, table)
+    .andWhere('column.builtinKey IS NULL')
+    .andWhere('column.hidden = 0')
+    .andWhere("column.type IN ('INTEGER', 'NUMBER', 'MONEY')")
+    .orderBy('column.position', 'ASC')
+    .getMany();
+  return rows.map(customColumn);
+}
+
+export function columnSum(facet: ColumnFacet) {
+  return `COALESCE(SUM(CAST(${storedValue(facet)} AS DECIMAL(40, 6))), 0)`;
+}
+
 export function applyColumnFilters(
   query: Query,
   { columns = [], columnFacets }: ResolvedFilters<FacetFilters>,

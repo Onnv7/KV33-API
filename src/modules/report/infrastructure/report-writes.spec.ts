@@ -4,11 +4,30 @@ import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import { FacilityStatus, Role } from '../../../shared/domain/enums';
+import { TableColumnError } from '../../table-column/domain/table-column';
 import { removeReport, saveReport } from './report-writes';
+
+jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
+  applyCustomValues: jest.fn(
+    (
+      _manager: unknown,
+      _table: unknown,
+      _rowId: unknown,
+      current: unknown,
+      changes: { rejected?: boolean } | undefined,
+    ) =>
+      changes?.rejected
+        ? Promise.reject(new TableColumnError('invalid-value'))
+        : Promise.resolve(changes ?? current),
+  ),
+}));
+jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
+  lockTableColumns: jest.fn(),
+}));
 
 const actor = { id: 'officer-1', role: Role.INSPECTION_OFFICER };
 const clock = { today: '2026-12-26', isOpen: true };
-const penalty = { shortcomingCount: 1, violationCount: 1, fineMillions: 0.125 };
+const penalty = { customValues: { fine: 125_000 } };
 const report = {
   facilityStatus: FacilityStatus.ACTIVE,
   insuranceRequired: false,
@@ -104,11 +123,11 @@ it('propagates a nested penalty failure from the report transaction', async () =
       inspection.id,
       {
         ...report,
-        penalty: { ...penalty, violationCount: 0 },
+        penalty: { customValues: { rejected: true } },
       },
       clock,
     ),
-  ).rejects.toMatchObject({ reason: 'invalid' });
+  ).rejects.toMatchObject({ reason: 'invalid-value' });
   expect(transaction.save).not.toHaveBeenCalled();
 });
 
@@ -121,7 +140,7 @@ it('applies the report rule before checking the nested penalty', async () => {
       inspection.id,
       {
         ...report,
-        penalty: { ...penalty, violationCount: 0 },
+        penalty: { customValues: { rejected: true } },
       },
       { ...clock, isOpen: false },
     ),

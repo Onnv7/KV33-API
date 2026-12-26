@@ -76,10 +76,6 @@ const report: StoredReport = {
   note: null,
   hasPenalty: true,
   penalty: {
-    shortcomingCount: 1,
-    violationCount: 1,
-    fineMillions: 0.125,
-    violationDescription: '',
     reportedOn: '2026-12-25',
     customValues: null,
   },
@@ -253,9 +249,6 @@ describe('Report HTTP contract', () => {
 
   it('passes a nested penalty to the report writer', async () => {
     const penalty = {
-      shortcomingCount: 1,
-      violationCount: 1,
-      fineMillions: 0.125,
       customValues: { first: ['a', 'b'] },
     };
     const customValues = { second: 0, third: null };

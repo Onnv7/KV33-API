@@ -17,10 +17,26 @@ import {
 import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { PenaltyService } from '../application/penalty-service';
 import type { StoredPenalty } from '../application/penalty-port';
 import { TypeOrmPenaltyStore } from '../infrastructure/typeorm-penalty-store';
 import { PenaltyController } from './penalty.controller';
+
+jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
+  applyCustomValues: jest.fn(
+    (
+      _manager: unknown,
+      _table: unknown,
+      _rowId: unknown,
+      _current: unknown,
+      changes: unknown,
+    ) => Promise.resolve(changes),
+  ),
+}));
+jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
+  lockTableColumns: jest.fn(),
+}));
 
 const path = '/penalty';
 const inspectionId = 'inspection-1';
@@ -28,13 +44,14 @@ const itemPath = `${path}/${inspectionId}`;
 const officerId = 'officer-1';
 const editorId = 'admin-1';
 const range = { from: '2026-12-25', to: '2026-12-26' };
-const fields = { shortcomingCount: 2, violationCount: 1, fineMillions: 0.125 };
-const totals = { ...fields, penalties: 1 };
+const fields = { customValues: { fine: 125_000 } };
+const totals = { sums: { fine: 125_000 }, penalties: 1 };
 const summary = {
   ...totals,
   facilities: 1,
   byDay: [],
   columnFacets: [],
+  sumColumns: [{ id: 'fine', label: 'Tiền phạt', type: 'MONEY' as const }],
   facets: {
     appendix: [
       {
@@ -69,12 +86,10 @@ const row: StoredPenalty = {
     status: FacilityStatus.ACTIVE,
   },
   inspectionType: { id: 'type-1', name: 'Type' },
-  violationDescription: '',
   officerId,
   officerName: 'Officer One',
   inspectionReportedOn: range.from,
   penaltyReportedOn: range.to,
-  customValues: null,
   lastUpdate: { by: 'Officer One', at: '2026-12-26T03:00:00.000Z' },
 };
 
@@ -169,8 +184,6 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.save).toHaveBeenCalledWith(PenaltyEntity, {
       ...fields,
-      violationDescription: null,
-      customValues: null,
       reportedAt: expect.any(Date) as unknown,
       reportedBy: { id: officerId },
       updatedAt: expect.any(Date) as unknown,
@@ -209,8 +222,6 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.update).toHaveBeenCalledWith(PenaltyEntity, 'penalty-1', {
       ...fields,
-      violationDescription: null,
-      customValues: null,
       updatedAt: expect.any(Date) as unknown,
       editedBy: { id: editorId },
     });
@@ -237,43 +248,14 @@ describe('Penalty HTTP contract', () => {
     expect(manager.save).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { ...fields, shortcomingCount: 0, violationCount: 0, fineMillions: 0 },
-    { ...fields, shortcomingCount: 0 },
-    { ...fields, violationCount: 0 },
-    { ...fields, fineMillions: 0 },
-    { ...fields, violationDescription: null },
-    { ...fields, violationDescription: 'a'.repeat(2001) },
-    { ...fields, fineMillions: 0.0001 },
-    { ...fields, shortcomingCount: '1' },
-    {},
-  ])('rejects invalid fields %j', async (invalid) => {
-    await api()
-      .put(itemPath)
-      .send(invalid)
-      .expect(400)
-      .expect(({ body }) =>
-        expect(body).toMatchObject({ error: { subErrorCode: 739 } }),
-      );
-    expect(manager.save).not.toHaveBeenCalled();
-  });
-
-  it('trims descriptions and stores blank as null', async () => {
-    await api()
-      .put(itemPath)
-      .send({ ...fields, violationDescription: '  Lỗi  ' })
-      .expect(200);
-    expect(manager.save).toHaveBeenCalledWith(
-      PenaltyEntity,
-      expect.objectContaining({ violationDescription: 'Lỗi' }),
-    );
-    await api()
-      .put(itemPath)
-      .send({ ...fields, violationDescription: '  ' })
-      .expect(200);
-    expect(manager.save).toHaveBeenLastCalledWith(
-      PenaltyEntity,
-      expect.objectContaining({ violationDescription: null }),
+  it('checks required columns even without custom values', async () => {
+    await api().put(itemPath).send({}).expect(200);
+    expect(applyCustomValues).toHaveBeenCalledWith(
+      entityManager,
+      'penalty',
+      null,
+      null,
+      {},
     );
   });
 

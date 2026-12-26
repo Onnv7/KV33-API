@@ -39,10 +39,6 @@ export const builtinColumns = {
     builtin('appendix', 'Phụ lục'),
     builtin('officer', 'Cán bộ'),
     builtin('date', 'Ngày báo cáo'),
-    builtin('shortcomings', 'Tồn tại thiếu sót'),
-    builtin('violations', 'Hành vi VPHC'),
-    builtin('fine', 'Tiền phạt'),
-    builtin('description', 'Mô tả lỗi'),
     builtin('updated', 'Cập nhật cuối'),
   ],
 } satisfies Record<ColumnTable, ReturnType<typeof builtin>[]>;

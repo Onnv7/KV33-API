@@ -54,10 +54,6 @@ export class ReportLastUpdateResponse {
 }
 
 class ReportPenaltyResponse {
-  @ApiProperty() violationDescription: string;
-  @ApiProperty() shortcomingCount: number;
-  @ApiProperty() violationCount: number;
-  @ApiProperty({ description: 'Triệu đồng' }) fineMillions: number;
   @ApiProperty({ format: 'date' }) reportedOn: string;
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;

@@ -8,6 +8,11 @@ import {
   FacilityStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
+import {
+  columnTypes,
+  type ColumnType,
+} from '../../table-column/domain/table-column';
+import type { SumColumn } from '../application/penalty-port';
 import type { ColumnFacetRows, Facets } from '../../report/application/facets';
 import {
   columnFacetSchema,
@@ -37,14 +42,13 @@ class PenaltyFacilityResponse {
   @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
 }
 
-class PenaltyFieldsResponse {
-  @ApiProperty() shortcomingCount: number;
-  @ApiProperty() violationCount: number;
-  @ApiProperty({ description: 'Triệu đồng' }) fineMillions: number;
+class SumColumnResponse implements SumColumn {
+  @ApiProperty() id: string;
+  @ApiProperty() label: string;
+  @ApiProperty({ enum: columnTypes }) type: ColumnType;
 }
 
-class PenaltyResponse extends PenaltyFieldsResponse {
-  @ApiProperty() violationDescription: string;
+class PenaltyResponse {
   @ApiProperty({ type: () => InspectionTypeResponse })
   inspectionType: InspectionTypeResponse;
   @ApiProperty() inspectionId: string;
@@ -66,7 +70,10 @@ export class PenaltyPageResponse extends PaginationResponse {
   @ApiProperty({ type: [PenaltyResponse] }) items: PenaltyResponse[];
 }
 
-class PenaltyTotalsResponse extends PenaltyFieldsResponse {
+class PenaltyTotalsResponse {
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  sums: Record<string, number>;
+
   @ApiProperty() penalties: number;
   @ApiProperty() facilities: number;
 }
@@ -88,4 +95,6 @@ export class PenaltySummaryResponse extends PenaltyTotalsResponse {
 
   @ApiProperty(columnFacetSchema(PenaltyFacetResponse))
   columnFacets: ColumnFacetRows<PenaltyTotalsResponse>[];
+
+  @ApiProperty({ type: [SumColumnResponse] }) sumColumns: SumColumnResponse[];
 }

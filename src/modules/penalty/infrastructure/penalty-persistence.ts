@@ -8,7 +8,6 @@ import { applyCustomValues } from '../../table-column/infrastructure/apply-custo
 import { PenaltyError } from '../application/penalty-port';
 import {
   deletePenaltyFailure,
-  penaltyFieldsFailure,
   savePenaltyFailure,
   type PenaltyInput,
 } from '../domain/penalty-rules';
@@ -35,23 +34,21 @@ export async function writePenalty(
   clock: ReportClock,
   now: Date,
 ) {
-  const failure =
-    savePenaltyFailure(actor, penaltyState(inspection, reportedDay), clock) ??
-    penaltyFieldsFailure(fields);
+  if (!fields || typeof fields !== 'object') throw new PenaltyError('invalid');
+  const failure = savePenaltyFailure(
+    actor,
+    penaltyState(inspection, reportedDay),
+    clock,
+  );
   if (failure) throw new PenaltyError(failure);
 
-  const { shortcomingCount, violationCount, fineMillions } = fields;
   const values = {
-    shortcomingCount,
-    violationCount,
-    fineMillions,
-    violationDescription: fields.violationDescription?.trim() || null,
     customValues: await applyCustomValues(
       manager,
       'penalty',
       inspection.penalty?.id ?? null,
       inspection.penalty?.customValues ?? null,
-      fields.customValues,
+      fields.customValues ?? {},
     ),
     editedBy: { id: actor.id },
     updatedAt: now,

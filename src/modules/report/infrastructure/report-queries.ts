@@ -71,10 +71,6 @@ type RawReport = RawSchedule &
     hasInsurance: number | null;
     hasPenalty: number;
     penaltyReportedAt: Date | null;
-    shortcomingCount: number | null;
-    violationCount: number | null;
-    fineMillions: string | null;
-    violationDescription: string | null;
     penaltyCustomValues: StoredReport['customValues'];
     updatedAt: Date;
     editorFirstName: string | null;
@@ -122,10 +118,6 @@ function reportOf(row: RawReport): StoredReport {
       row.penaltyReportedAt === null
         ? null
         : {
-            shortcomingCount: Number(row.shortcomingCount),
-            violationCount: Number(row.violationCount),
-            fineMillions: Number(row.fineMillions),
-            violationDescription: row.violationDescription ?? '',
             reportedOn: inspectionToday(row.penaltyReportedAt),
             customValues: row.penaltyCustomValues,
           },
@@ -225,10 +217,6 @@ export async function queryReports(
     .addSelect('penalty.customValues', 'penaltyCustomValues')
     .addSelect('i.penalty_id IS NOT NULL', 'hasPenalty')
     .addSelect('penalty.reportedAt', 'penaltyReportedAt')
-    .addSelect('penalty.shortcomingCount', 'shortcomingCount')
-    .addSelect('penalty.violationCount', 'violationCount')
-    .addSelect('penalty.fineMillions', 'fineMillions')
-    .addSelect('penalty.violationDescription', 'violationDescription')
     .addSelect('i.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')

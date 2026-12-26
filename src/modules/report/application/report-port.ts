@@ -1,7 +1,4 @@
-import type {
-  PenaltyFields,
-  PenaltyInput,
-} from '../../penalty/domain/penalty-rules';
+import type { PenaltyInput } from '../../penalty/domain/penalty-rules';
 import type {
   CustomValueChanges,
   CustomValues,
@@ -90,13 +87,7 @@ export type StoredReport = StoredSchedule & {
   note: string | null;
   hasPenalty: boolean;
   customValues: CustomValues | null;
-  penalty:
-    | (PenaltyFields & {
-        reportedOn: string;
-        violationDescription: string;
-        customValues: CustomValues | null;
-      })
-    | null;
+  penalty: { reportedOn: string; customValues: CustomValues | null } | null;
   lastUpdate: LastUpdate;
 };
 

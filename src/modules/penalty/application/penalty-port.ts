@@ -13,12 +13,11 @@ import type {
   SummaryQuery,
 } from '../../report/application/report-port';
 import type { ReportClock } from '../../report/domain/report-rules';
-import type { CustomValues } from '../../table-column/domain/table-column';
 import type {
-  PenaltyFailure,
-  PenaltyFields,
-  PenaltyInput,
-} from '../domain/penalty-rules';
+  ColumnType,
+  CustomValues,
+} from '../../table-column/domain/table-column';
+import type { PenaltyFailure, PenaltyInput } from '../domain/penalty-rules';
 
 export class PenaltyError extends Error {
   constructor(readonly reason: PenaltyFailure) {
@@ -30,7 +29,7 @@ export type PenaltyListQuery = PendingQuery &
   FacetFilters &
   Partial<Pick<SummaryQuery, 'from' | 'to'>>;
 
-export type StoredPenalty = PenaltyFields & {
+export type StoredPenalty = {
   inspectionId: string;
   facility: Omit<StoredSchedule['facility'], 'group' | 'inAppendix7'> & {
     appendices: string[];
@@ -39,7 +38,6 @@ export type StoredPenalty = PenaltyFields & {
     status: FacilityStatus | null;
   };
   inspectionType: StoredSchedule['type'];
-  violationDescription: string;
   officerId: string;
   officerName: string;
   inspectionReportedOn: string;
@@ -48,15 +46,19 @@ export type StoredPenalty = PenaltyFields & {
   lastUpdate: LastUpdate | null;
 };
 
-export type PenaltyTotals = Omit<PenaltyFields, 'violationDescription'> & {
+export type PenaltyTotals = {
   penalties: number;
   facilities: number;
+  sums: Record<string, number>;
 };
+
+export type SumColumn = { id: string; label: string; type: ColumnType };
 
 export type PenaltySummary = PenaltyTotals & {
   byDay: (PenaltyTotals & { day: string })[];
   facets: Facets<PenaltyTotals>;
   columnFacets: ColumnFacetRows<PenaltyTotals>[];
+  sumColumns: SumColumn[];
 };
 
 export interface PenaltyStore {

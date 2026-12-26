@@ -16,23 +16,23 @@ export class PenaltyEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'shortcoming_count', type: 'int' })
-  shortcomingCount: number;
+  @Column({ name: 'shortcoming_count', type: 'int', nullable: true })
+  legacyShortcomingCount: number | null;
 
-  @Column({ name: 'violation_count', type: 'int' })
-  violationCount: number;
+  @Column({ name: 'violation_count', type: 'int', nullable: true })
+  legacyViolationCount: number | null;
 
   @Column({
     name: 'fine_millions',
     type: 'decimal',
     precision: 12,
     scale: 3,
-    transformer: { to: (value: number) => value, from: Number },
+    nullable: true,
   })
-  fineMillions: number;
+  legacyFineMillions: string | null;
 
   @Column({ name: 'violation_description', type: 'text', nullable: true })
-  violationDescription: string | null;
+  legacyViolationDescription: string | null;
 
   @Column({ name: 'reported_at', type: 'datetime' })
   reportedAt: Date;
