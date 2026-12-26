@@ -26,8 +26,6 @@ import {
   FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
   Role,
 } from '../../../shared/domain/enums';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
@@ -73,28 +71,26 @@ const facilityBody = {
   name: 'Test facility',
   facilityStatus: FacilityStatus.ACTIVE,
   facilityRecordStatus: FacilityRecordStatus.NEW,
-  ownerType: OwnerType.ORGANIZATION,
+
   pc07RecordCode: 'PC07',
   commandCenter,
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
-  facilityAppendixList: [appendix.name],
+
   industryId: industry.id,
 };
 const created = {
   customValues: null,
   id: 'facility-1',
   name: 'Test facility',
-  ownerType: 'ORGANIZATION',
+
   pc07RecordCode: 'PC07',
   commandCenter,
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  fireSafetyApprovalStatus: 'APPROVED_AND_ACCEPTED',
-  facilityAppendixList: ['APPENDIX_3'],
+
   industry: { id: 'industry-1', name: 'Industry' },
   field: { id: 'field-1', name: 'Field' },
 };
@@ -114,7 +110,7 @@ function facilityEntity() {
     ...created,
     facilityStatus: facilityBody.facilityStatus,
     industry,
-    facilityAppendixList: [appendix],
+
     managementHistoryList: [
       { batch, account, facilityRecordStatus: FacilityRecordStatus.NEW },
     ],
@@ -317,13 +313,6 @@ describe('Facility HTTP contract', () => {
         error: batchNotFound,
         value: null,
       },
-      {
-        reason: 'appendix lookup',
-        repository: appendices.findByNames,
-        status: 404,
-        error: notFound(104, 'Appendix facility not found'),
-        value: [],
-      },
     ])(
       'rejects a missing $reason',
       async ({ repository, status, error, value }) => {
@@ -334,24 +323,6 @@ describe('Facility HTTP contract', () => {
         expect(facilities.save).not.toHaveBeenCalled();
       },
     );
-
-    it.each([
-      { reason: 'duplicate', names: [appendix.name, appendix.name] },
-      {
-        reason: 'conflicting',
-        names: [
-          FacilityAppendix.APPENDIX_2_GROUP_1,
-          FacilityAppendix.APPENDIX_2_GROUP_2,
-        ],
-      },
-    ])('rejects $reason appendices', async ({ names }) => {
-      const response = await api()
-        .post(route)
-        .send(payload({ ...facilityBody, facilityAppendixList: names }));
-      expect(response.status).toBe(400);
-      expect(response.body).toEqual(failure(invalidData));
-      expect(facilities.save).not.toHaveBeenCalled();
-    });
   });
 
   it('keeps the timestamp for admins when the editor profile is missing', async () => {
@@ -454,12 +425,6 @@ describe('Facility HTTP contract', () => {
       error: industryNotFound,
       value: null,
     },
-    {
-      reason: 'appendix',
-      repository: appendices.find,
-      error: notFound(104, 'Appendix facility not found'),
-      value: [],
-    },
   ])(
     'rejects an update with a missing $reason',
     async ({ repository, error, value }) => {
@@ -516,22 +481,6 @@ describe('Facility HTTP contract', () => {
     );
   });
 
-  it('rejects an update with conflicting appendices', async () => {
-    const response = await api()
-      .put(itemPath)
-      .query({ batchId: batch.id })
-      .send({
-        ...facilityBody,
-        facilityAppendixList: [
-          FacilityAppendix.APPENDIX_2_GROUP_1,
-          FacilityAppendix.APPENDIX_2_GROUP_2,
-        ],
-      });
-    expect(response.status).toBe(400);
-    expect(response.body).toEqual(failure(invalidData));
-    expect(facilities.save).not.toHaveBeenCalled();
-  });
-
   const page = { facilityList: [detail], totalItems: 5, totalPages: 3 };
 
   it('lists all facilities with pagination and forwards filters', async () => {
@@ -578,6 +527,39 @@ describe('Facility HTTP contract', () => {
     expect(response.body).toEqual(failure(forbidden));
     expect(facilities.findAllByAccount).not.toHaveBeenCalled();
   });
+
+  it.each([false, true])(
+    'forwards repeated custom column filters on the account list: %s',
+    async (scoped) => {
+      const columns = [
+        '00000000-0000-4000-8000-000000000001:ORGANIZATION',
+        '00000000-0000-4000-8000-000000000002:APPENDIX_3',
+      ];
+      const list = scoped
+        ? facilities.findAllByAccount
+        : facilities.findAllWithFilters;
+      list.mockResolvedValue([[facilityEntity()], 1]);
+      await api()
+        .get(scoped ? accountPath : path)
+        .query({
+          ...query,
+          columns,
+          ownerType: 'INDIVIDUAL',
+          facilityAppendixList: 'APPENDIX_7',
+          fireSafetyApprovalStatus: 'APPROVED_AND_ACCEPTED',
+        })
+        .expect(200);
+      expect(list).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: expect.objectContaining({ columns }) as unknown,
+        }),
+      );
+      const [options] = list.mock.calls[0] as [{ filters: object }];
+      expect(options.filters).not.toHaveProperty('ownerType');
+      expect(options.filters).not.toHaveProperty('facilityAppendixList');
+      expect(options.filters).not.toHaveProperty('fireSafetyApprovalStatus');
+    },
+  );
 
   it('imports a multipart Excel file', async () => {
     const rows = [facilityEntity()];
@@ -808,52 +790,30 @@ describe('Facility HTTP contract', () => {
   ])('GET $route', ({ route, accountId }) => {
     const emptyStatistics = {
       totalFacilities: { total: 0, active: 0, new: 0, ended: 0 },
-      facilityAppendixStatistics: {
-        appendix2Group1: 0,
-        appendix2Group2: 0,
-        appendix3: 0,
-        appendix4: 0,
-      },
-      fireSafetyApprovalStatistics: {
-        notSubjectToApproval: 0,
-        approvedAndAccepted: 0,
-        approvedNotAccepted: 0,
-        notApprovedNotAccepted: 0,
-      },
-      ownerTypeStatistics: { individual: 0, organization: 0 },
+      columns: [],
     };
-
-    it('returns the exact statistics keys and counts', async () => {
+    it('returns dynamic column statistics with total facilities', async () => {
+      const columns = [
+        {
+          id: 'column',
+          label: 'Choice',
+          multiple: true,
+          role: 'appendix',
+          rows: [{ id: 'none', name: '', count: 2 }],
+        },
+      ];
       facilities.getStatisticsRaw.mockResolvedValue({
         totalFacilities: { total: '5' },
         facilityStatusCounts: [
           { facilityRecordStatus: FacilityRecordStatus.NEW, count: '5' },
         ],
-        appendixCounts: [{ appendix: FacilityAppendix.APPENDIX_7, count: '2' }],
-        approvalStatusCounts: [{ status: null, count: '3' }],
-        ownerTypeCounts: [{ ownerType: OwnerType.INDIVIDUAL, count: '4' }],
+        columns,
       });
-      const response = await api().get(route);
-      expect(response.status).toBe(200);
+      const response = await api().get(route).expect(200);
       expect(response.body).toEqual(
         success('Get successfully', {
-          totalFacilities: {
-            ...emptyStatistics.totalFacilities,
-            total: 5,
-            new: 5,
-          },
-          facilityAppendixStatistics: {
-            ...emptyStatistics.facilityAppendixStatistics,
-            appendix4: 2,
-          },
-          fireSafetyApprovalStatistics: {
-            ...emptyStatistics.fireSafetyApprovalStatistics,
-            notSubjectToApproval: 3,
-          },
-          ownerTypeStatistics: {
-            ...emptyStatistics.ownerTypeStatistics,
-            individual: 4,
-          },
+          totalFacilities: { total: 5, active: 0, new: 5, ended: 0 },
+          columns,
         }),
       );
       expect(facilities.getStatisticsRaw).toHaveBeenCalledWith(
@@ -861,17 +821,13 @@ describe('Facility HTTP contract', () => {
         accountId,
       );
     });
-
     it('returns zero counts for an empty result', async () => {
       facilities.getStatisticsRaw.mockResolvedValue({
         totalFacilities: { total: '0' },
         facilityStatusCounts: [],
-        appendixCounts: [],
-        approvalStatusCounts: [],
-        ownerTypeCounts: [],
+        columns: [],
       });
-      const response = await api().get(route);
-      expect(response.status).toBe(200);
+      const response = await api().get(route).expect(200);
       expect(response.body).toEqual(
         success('Get successfully', emptyStatistics),
       );

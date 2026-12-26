@@ -1,12 +1,10 @@
 import { FacilityRecordStatus, Role } from '../../../shared/domain/enums';
 import {
-  approvalStatusFor,
   canChangeRecordStatus,
   canEditBatch,
   isCarriedOver,
   canDeleteFacility,
   canManageFacility,
-  isValidAppendixList,
 } from '../domain/facility-rules';
 import {
   FacilityError,
@@ -59,7 +57,7 @@ export class FacilityService {
     const industry = await this.industry(body.industryId, true);
     const batch = await this.openBatch(body.batchId);
     return this.store.saveCreated(
-      await this.buildFacility(body, industry, {
+      this.buildFacility(body, industry, {
         account,
         batch,
         facilityRecordStatus: FacilityRecordStatus.NEW,
@@ -82,7 +80,7 @@ export class FacilityService {
     for (const item of body.facilityList) {
       const industry = await this.industry(item.industryId, true);
       facilities.push(
-        await this.buildFacility(item, industry, {
+        this.buildFacility(item, industry, {
           account,
           batch,
           facilityRecordStatus: FacilityRecordStatus.NEW,
@@ -95,30 +93,19 @@ export class FacilityService {
     );
   }
 
-  private async buildFacility(
+  private buildFacility(
     body: FacilityInput,
     industry: NewFacility['industry'],
     history: NewFacility['managementHistoryList'][number],
-  ): Promise<NewFacility> {
-    const names = body.facilityAppendixList;
-    if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
-    const facilityAppendixList = await this.store.findByNames(names);
-    if (!facilityAppendixList?.length || facilityAppendixList.includes(null))
-      throw new FacilityError('appendix-not-found');
+  ): NewFacility {
     return this.store.create({
       name: body.name,
       facilityStatus: body.facilityStatus,
-      ownerType: body.ownerType,
       pc07RecordCode: body.pc07RecordCode,
       commandCenter: { code: body.commandCenter?.code },
       streetName: body.streetName,
       neighborhood: body.neighborhood,
       ward: body.ward,
-      fireSafetyApprovalStatus: approvalStatusFor(
-        names,
-        body.fireSafetyApprovalStatus,
-      ),
-      facilityAppendixList,
       industry,
       managementHistoryList: [history],
     });
@@ -160,16 +147,10 @@ export class FacilityService {
     )
       throw new FacilityError('record-carried-over');
     const industry = await this.industry(body.industryId, false);
-    const names = body.facilityAppendixList;
-    if (!isValidAppendixList(names)) throw new FacilityError('invalid-data');
-    const appendixList = await this.store.findMatchingAppendices(names);
-    if (!appendixList?.length || appendixList.length !== names.length)
-      throw new FacilityError('appendix-not-found');
     facility.industry = industry;
     facility.name = body.name;
     facility.facilityStatus = body.facilityStatus;
     history.facilityRecordStatus = body.facilityRecordStatus;
-    facility.ownerType = body.ownerType;
     facility.pc07RecordCode = body.pc07RecordCode;
     facility.commandCenter = {
       ...facility.commandCenter,
@@ -178,11 +159,6 @@ export class FacilityService {
     facility.streetName = body.streetName;
     facility.neighborhood = body.neighborhood;
     facility.ward = body.ward;
-    facility.fireSafetyApprovalStatus = approvalStatusFor(
-      names,
-      body.fireSafetyApprovalStatus,
-    );
-    facility.facilityAppendixList = appendixList;
 
     await this.store.save(facility, body.customValues ?? {});
   }

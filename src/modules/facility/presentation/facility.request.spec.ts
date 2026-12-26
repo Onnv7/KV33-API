@@ -61,6 +61,9 @@ describe('facility request validation', () => {
       expect(body.customValues).toEqual(customValues);
       expect(body.commandCenter).toEqual(commandCenter);
       for (const field of [
+        'ownerType',
+        'facilityAppendixList',
+        'fireSafetyApprovalStatus',
         'establishedYear',
         'numberOfFloors',
         'totalArea',

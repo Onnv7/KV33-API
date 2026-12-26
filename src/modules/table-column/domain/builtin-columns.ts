@@ -11,8 +11,6 @@ export const builtinColumns = {
     builtin('facilityStatus', 'Trạng thái cơ sở'),
     builtin('facilityCodes', 'Mã PC07 / Mã Trung tâm chỉ huy'),
     builtin('address', 'Địa chỉ'),
-    builtin('fireSafetyApprovalStatus', 'Tình trạng PCCC'),
-    builtin('facilityAppendixList', 'Phân loại cơ sở'),
     builtin('industry', 'Ngành nghề'),
     builtin('managementOfficer', 'Cán bộ quản lý'),
   ],
@@ -40,6 +38,14 @@ export function defaultColumns(table: ColumnTable): TableColumn[] {
     id: key,
     builtin: true,
     role: null,
+    linkedRole:
+      table === 'penalty'
+        ? key === 'owner'
+          ? 'ownerType'
+          : key === 'appendix'
+            ? 'appendix'
+            : null
+        : null,
     label,
     type: null,
     required: false,

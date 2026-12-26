@@ -36,8 +36,14 @@ export class FacilityEntity {
   @Column({ name: 'name' })
   name: string;
 
-  @Column({ name: 'owner_type', enum: OwnerType, type: 'enum' })
-  ownerType: OwnerType;
+  @Column({
+    name: 'owner_type',
+    enum: OwnerType,
+    type: 'enum',
+    nullable: true,
+    select: false,
+  })
+  legacyOwnerType?: OwnerType | null;
 
   @Column({ name: 'pc07_record_code', unique: true, nullable: true })
   pc07RecordCode: string;
@@ -64,8 +70,9 @@ export class FacilityEntity {
     enum: FireSafetyApprovalStatus,
     type: 'enum',
     nullable: true,
+    select: false,
   })
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
+  legacyFireSafetyApprovalStatus?: FireSafetyApprovalStatus | null;
 
   @OneToOne(
     () => FacilityScaleEntity,
@@ -114,7 +121,7 @@ export class FacilityEntity {
       referencedColumnName: 'id',
     },
   })
-  facilityAppendixList: FacilityAppendixEntity[];
+  legacyFacilityAppendixList: FacilityAppendixEntity[];
 
   @Column({
     name: 'facility_status',

@@ -4,18 +4,12 @@ import { FacilityRepository } from './facility.repository';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
 import { IndustryRepository } from '../../industry/infrastructure/industry.repository';
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
-import { FacilityAppendixRepository } from './facility-appendix.repository';
-import {
-  AccountStatus,
-  BatchStatus,
-  Role,
-  type FacilityAppendix,
-} from '../../../shared/domain/enums';
-import { In } from 'typeorm';
+import { AccountStatus, BatchStatus, Role } from '../../../shared/domain/enums';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
+import { facilityClassification } from '../domain/facility-classification';
 import { facilityCustomValues } from '../domain/facility-custom-values';
 import type {
   Facility,
@@ -33,7 +27,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
     private readonly accountRepository: AccountRepository,
     private readonly industryRepository: IndustryRepository,
     private readonly batchRepository: BatchRepository,
-    private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly facilityExcelReader: FacilityExcelReader,
   ) {}
 
@@ -62,16 +55,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
     });
   }
 
-  async findByNames(names: FacilityAppendix[]) {
-    return await this.facilityAppendixRepository.findByNames(names);
-  }
-
-  async findMatchingAppendices(names: FacilityAppendix[]) {
-    return await this.facilityAppendixRepository.find({
-      where: { name: In(names) },
-    });
-  }
-
   create(data: NewFacility): NewFacility {
     return this.facilityRepository.create(data);
   }
@@ -90,6 +73,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
           null,
           customValues ?? {},
           facilityCustomValues,
+          facilityClassification,
         ),
       }),
     );
@@ -110,6 +94,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
             null,
             customValues[index] ?? {},
             facilityCustomValues,
+            facilityClassification,
           ),
         });
       }
@@ -138,7 +123,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
         editedBy: {
           profile: true,
         },
-        facilityAppendixList: true,
       },
     });
     return facility;
@@ -156,7 +140,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
           batch: true,
           account: true,
         },
-        facilityAppendixList: true,
         commandCenter: true,
       },
     });
@@ -183,6 +166,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
         stored.customValues,
         customValues ?? {},
         facilityCustomValues,
+        facilityClassification,
       );
       await manager.save(FacilityEntity, facility);
     });

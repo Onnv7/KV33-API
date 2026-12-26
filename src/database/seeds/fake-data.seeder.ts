@@ -4,7 +4,6 @@ import { AuthContextProvider } from '../../shared/auth-context/auth-context.prov
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
 import { IndustryRepository } from '../../modules/industry/infrastructure/industry.repository';
-import { FacilityAppendixRepository } from '../../modules/facility/infrastructure/facility-appendix.repository';
 import {
   readSeed,
   seedFacilityCustomValues,
@@ -21,7 +20,6 @@ import {
   AccountStatus,
   BatchStatus,
   FacilityRecordStatus,
-  FacilityAppendix,
   Role,
 } from '../../shared/domain/enums';
 import { BatchRepository } from '../../modules/batch/infrastructure/batch.repository';
@@ -35,7 +33,6 @@ export class FakeDataProvider implements OnApplicationBootstrap {
     private readonly industryRepository: IndustryRepository,
     private readonly facilityRepository: FacilityRepository,
     private readonly batchRepository: BatchRepository,
-    private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly authContextProvider: AuthContextProvider,
     private readonly inspectionRepository: InspectionRepository,
   ) {}
@@ -115,35 +112,8 @@ export class FakeDataProvider implements OnApplicationBootstrap {
             }
             return result;
           });
-        const appendixList = facility.facilityAppendixList;
-
-        if (
-          new Set(appendixList).size !== appendixList.length ||
-          (appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
-            appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2))
-        ) {
-          console.log(
-            'Invalid facility appendices',
-            appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
-              appendixList.includes(FacilityAppendix.APPENDIX_2_GROUP_2),
-            new Set(appendixList).size !== appendixList.length,
-          );
-          throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-        }
-
-        console.log('Create facility:', facility.name);
-
-        const facilityAppendixList = await this.facilityAppendixRepository
-          .findByNames(facility.facilityAppendixList)
-          .then((result) => {
-            if (!result || result.length === 0 || result.includes(null)) {
-              throw new AppError(ErrorResponseData.APPENDIX_FACILITY_NOT_FOUND);
-            }
-            return result;
-          });
         const facilityEntity = this.facilityRepository.create({
           name: facility.name,
-          ownerType: facility.ownerType,
           pc07RecordCode: facility.pc07RecordCode,
           commandCenter: {
             code: facility.commandCenter.code,
@@ -152,8 +122,6 @@ export class FakeDataProvider implements OnApplicationBootstrap {
           neighborhood: facility.neighborhood,
           ward: facility.ward,
           customValues: seedFacilityCustomValues(facility, columns),
-          fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus,
-          facilityAppendixList: facilityAppendixList,
           industry:
             industryList[Math.floor(Math.random() * industryList.length)],
           managementHistoryList: [

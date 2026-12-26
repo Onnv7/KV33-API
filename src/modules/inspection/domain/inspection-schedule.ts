@@ -1,3 +1,4 @@
+import type { CustomValues } from '../../table-column/domain/table-column';
 import {
   Role,
   type FacilityStatus,
@@ -93,6 +94,7 @@ export type StoredInspectionSchedule = ScheduleState & {
   postponed: boolean;
   id: string;
   facility: InspectionFacility;
+  facilityValues: CustomValues | null;
   type: { id: string; name: string };
   registrationNote: string | null;
   inspectionDate?: Date;

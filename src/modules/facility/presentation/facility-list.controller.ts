@@ -65,9 +65,7 @@ export class FacilityListController extends AppController {
     ...SwaggerQuery.PAGING,
     SwaggerQuery.BATCH_ID,
     LocalSwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
-    LocalSwaggerQuery.OWNER_TYPE_FACILITY_FILTER,
-    LocalSwaggerQuery.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
-    LocalSwaggerQuery.APPENDIX_FACILITY_FILTER,
+    LocalSwaggerQuery.FACILITY_COLUMNS_FILTER,
     LocalSwaggerQuery.FACILITY_INDUSTRY_FILTER,
   ])
   @Get('')
@@ -109,9 +107,7 @@ export class FacilityListController extends AppController {
     SwaggerQuery.ACCOUNT_ID,
     SwaggerQuery.KEY,
     LocalSwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
-    LocalSwaggerQuery.OWNER_TYPE_FACILITY_FILTER,
-    LocalSwaggerQuery.FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER,
-    LocalSwaggerQuery.APPENDIX_FACILITY_FILTER,
+    LocalSwaggerQuery.FACILITY_COLUMNS_FILTER,
     LocalSwaggerQuery.FACILITY_INDUSTRY_FILTER,
   ])
   @ApiParam(SwaggerConstant.ACCOUNT_ID)

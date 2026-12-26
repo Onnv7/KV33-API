@@ -16,7 +16,7 @@ const INDUSTRY = {
     status: HttpStatusCode.OK,
   },
   GET_INDUSTRY_STATISTIC_LIST: {
-    dataType: [GetFieldStatisticResponse],
+    dataType: GetFieldStatisticResponse,
     summary: 'Get industry statistic list',
     status: HttpStatusCode.OK,
   },

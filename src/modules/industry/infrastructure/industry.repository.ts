@@ -2,8 +2,12 @@ import { Repository, DataSource } from 'typeorm';
 import { IndustryEntity } from '../../../database/entities/industry.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { FieldStatistic } from '../application/industry-port';
-import { FacilityAppendix } from '../../../shared/domain/enums';
+import {
+  FieldStatistic,
+  IndustryStatistics,
+} from '../application/industry-port';
+import { visibleColumns } from '../../table-column/infrastructure/column-filters';
+import { columnPath } from '../../table-column/infrastructure/column-rows';
 
 @Injectable()
 export class IndustryRepository extends Repository<IndustryEntity> {
@@ -14,7 +18,11 @@ export class IndustryRepository extends Repository<IndustryEntity> {
   async getFieldStatistics(
     batchId: string,
     accountId?: string,
-  ): Promise<FieldStatistic[]> {
+  ): Promise<IndustryStatistics> {
+    const column = (await visibleColumns(this.manager, 'facility')).find(
+      (column) => column.role === 'appendix',
+    );
+    const options = column?.options ?? [];
     const query = this.createQueryBuilder('industry')
       .leftJoin('industry.field', 'field')
       .leftJoin(
@@ -33,44 +41,15 @@ export class IndustryRepository extends Repository<IndustryEntity> {
           ...(accountId ? { accountId } : {}),
         },
       )
-      .leftJoin('facility.facilityAppendixList', 'facilityAppendix')
       .select('field.id', 'fieldId')
       .addSelect('field.name', 'fieldName')
       .addSelect('industry.id', 'industryId')
       .addSelect('industry.name', 'industryName')
 
-      // Total facilities
       .addSelect(
-        `COUNT(DISTINCT CASE
-        WHEN managementHistory.id IS NOT NULL
-        THEN facility.id
-      END)`,
+        'COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL THEN facility.id END)',
         'quantity',
       )
-
-      // Appendix II - Group 1
-      .addSelect(
-        `COUNT(DISTINCT CASE
-        WHEN managementHistory.id IS NOT NULL
-        AND facilityAppendix.name = :appendix2Group1
-        THEN facility.id
-      END)`,
-        'appendix2Group1Count',
-      )
-
-      // Appendix II - Group 2
-      .addSelect(
-        `COUNT(DISTINCT CASE
-        WHEN managementHistory.id IS NOT NULL
-        AND facilityAppendix.name = :appendix2Group2
-        THEN facility.id
-      END)`,
-        'appendix2Group2Count',
-      )
-      .setParameters({
-        appendix2Group1: FacilityAppendix.APPENDIX_2_GROUP_1,
-        appendix2Group2: FacilityAppendix.APPENDIX_2_GROUP_2,
-      })
       .where('industry.isDeleted = :industryDeleted', {
         industryDeleted: false,
       })
@@ -81,15 +60,23 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .orderBy('field.name', 'ASC')
       .addOrderBy('industry.name', 'ASC');
 
-    const result = await query.getRawMany<{
-      fieldId: string;
-      fieldName: string;
-      industryId: string;
-      industryName: string;
-      quantity: string;
-      appendix2Group1Count: string;
-      appendix2Group2Count: string;
-    }>();
+    options.forEach(({ id }, index) => {
+      query
+        .addSelect(
+          `COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL AND JSON_CONTAINS(JSON_EXTRACT(facility.customValues, '${columnPath(column)}'), JSON_QUOTE(:option${index})) = 1 THEN facility.id END)`,
+          `count${index}`,
+        )
+        .setParameter(`option${index}`, id);
+    });
+    const result = await query.getRawMany<
+      {
+        fieldId: string;
+        fieldName: string;
+        industryId: string;
+        industryName: string;
+        quantity: string;
+      } & Record<string, string>
+    >();
 
     const fieldMap = new Map<string, FieldStatistic>();
 
@@ -99,6 +86,7 @@ export class IndustryRepository extends Repository<IndustryEntity> {
           id: item.fieldId,
           name: item.fieldName,
           quantity: 0,
+          counts: Object.fromEntries(options.map(({ id }) => [id, 0])),
           industryList: [],
         });
       }
@@ -106,8 +94,13 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       const field = fieldMap.get(item.fieldId);
 
       const quantity = Number(item.quantity);
-      const appendix2Group1Count = Number(item.appendix2Group1Count);
-      const appendix2Group2Count = Number(item.appendix2Group2Count);
+      const counts = Object.fromEntries(
+        options.map(({ id }, index) => [
+          id,
+          Number(item[`count${index}`] ?? 0),
+        ]),
+      );
+      for (const { id } of options) field.counts[id] += counts[id];
 
       field.quantity += quantity;
 
@@ -115,11 +108,29 @@ export class IndustryRepository extends Repository<IndustryEntity> {
         id: item.industryId,
         name: item.industryName,
         quantity,
-        appendix2Group1Count,
-        appendix2Group2Count,
+        counts,
       });
     }
 
-    return Array.from(fieldMap.values());
+    const usedOptions = options.filter(
+      (option) =>
+        !option.hidden ||
+        [...fieldMap.values()].some((field) => field.counts[option.id] > 0),
+    );
+    for (const field of fieldMap.values()) {
+      field.counts = Object.fromEntries(
+        usedOptions.map(({ id }) => [id, field.counts[id]]),
+      );
+      for (const industry of field.industryList)
+        industry.counts = Object.fromEntries(
+          usedOptions.map(({ id }) => [id, industry.counts[id]]),
+        );
+    }
+    return {
+      fields: Array.from(fieldMap.values()),
+      appendixColumn: column
+        ? { id: column.id, label: column.label, options: usedOptions }
+        : null,
+    };
   }
 }

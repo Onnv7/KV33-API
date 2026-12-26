@@ -9,16 +9,18 @@ import {
   IsNumber,
   IsObject,
   IsString,
-  IsUUID,
+  Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { columnTypes, type ColumnType } from '../domain/table-column';
 
 export class ColumnOptionRequest {
-  @ApiPropertyOptional({ format: 'uuid' })
+  @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)
-  @IsUUID('4', { message: 'Mã lựa chọn không hợp lệ.' })
+  @Matches(/^(?:[\da-f-]{36}|[A-Z][A-Z0-9_]*)$/, {
+    message: 'Mã lựa chọn không hợp lệ.',
+  })
   id?: string;
 
   @ApiProperty()

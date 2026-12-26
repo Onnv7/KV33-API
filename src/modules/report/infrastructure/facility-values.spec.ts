@@ -1,0 +1,122 @@
+import type { EntityManager } from 'typeorm';
+import type { TableColumn } from '../../table-column/domain/table-column';
+import {
+  visibleColumns,
+  withColumnFacets,
+} from '../../table-column/infrastructure/column-filters';
+import { queryPenalties } from '../../penalty/infrastructure/penalty-queries';
+import { queryPending, queryReports } from './report-queries';
+
+jest.mock('../../table-column/infrastructure/column-filters', () => ({
+  ...jest.requireActual<
+    typeof import('../../table-column/infrastructure/column-filters')
+  >('../../table-column/infrastructure/column-filters'),
+  visibleColumns: jest.fn(),
+  withColumnFacets: jest.fn(),
+}));
+
+const column: TableColumn = {
+  id: 'owner',
+  label: 'Owner',
+  role: 'ownerType',
+  linkedRole: null,
+  builtin: false,
+  type: 'SELECT',
+  hidden: false,
+  locked: false,
+  required: false,
+  rules: {},
+  options: [],
+};
+
+it.each(['pending', 'report', 'penalty'])(
+  'returns only visible facility custom values on %s rows',
+  async (kind) => {
+    jest
+      .mocked(visibleColumns)
+      .mockResolvedValue([
+        column,
+        { ...column, id: 'text', type: 'TEXT', role: null },
+      ]);
+    jest
+      .mocked(withColumnFacets)
+      .mockImplementation((_manager, _tables, filters) =>
+        Promise.resolve({ ...filters, columnFacets: [] }),
+      );
+    const raw = {
+      id: 'inspection',
+      inspectionId: 'inspection',
+      facilityId: 'facility',
+      name: 'Facility',
+      address: 'Address',
+      ward: 'Ward',
+      pc07RecordCode: 'PC07',
+      typeId: 'type',
+      typeName: 'Type',
+      scheduledOn: '2026-12-01',
+      postponed: 0,
+      officerId: 'officer',
+      officerName: 'Officer',
+      facilityValues: JSON.stringify({
+        owner: 'ORGANIZATION',
+        text: 'Visible text',
+        hidden: 'Hidden value',
+        removed: 'Old value',
+      }),
+      reportedAt: new Date('2026-12-01T00:00:00Z'),
+      inspectionReportedAt: new Date('2026-12-01T00:00:00Z'),
+      penaltyReportedAt: null,
+      updatedAt: new Date('2026-12-01T00:00:00Z'),
+      insuranceRequired: null,
+      ownerType: 'INDIVIDUAL',
+      appendixNames: 'APPENDIX_3',
+      facilityGroup: 1,
+      inAppendix7: 1,
+      field: 'Field',
+      industry: 'Industry',
+      customValues: null,
+    };
+    const query = {
+      expressionMap: { joinAttributes: [] },
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      setParameters: jest.fn().mockReturnThis(),
+      getCount: jest.fn().mockResolvedValue(1),
+      getRawMany: jest.fn().mockResolvedValue([
+        {
+          ...raw,
+          ...(kind === 'penalty' ? { penaltyReportedAt: raw.reportedAt } : {}),
+        },
+      ]),
+    };
+    const manager = {
+      createQueryBuilder: () => query,
+    } as unknown as EntityManager;
+    const filters = { page: 1, pageSize: 10 };
+    const page =
+      kind === 'pending'
+        ? await queryPending(manager, filters, '2026-12-02')
+        : kind === 'report'
+          ? await queryReports(manager, filters)
+          : await queryPenalties(manager, filters);
+    expect(page.items[0].facilityValues).toEqual({
+      owner: 'ORGANIZATION',
+      text: 'Visible text',
+    });
+    expect(page.items[0].facility).not.toHaveProperty('ownerType');
+    expect(page.items[0].facility).not.toHaveProperty('appendices');
+    expect(page.items[0].facility).not.toHaveProperty('group');
+    expect(page.items[0].facility).not.toHaveProperty('inAppendix7');
+    expect(JSON.stringify(query.addSelect.mock.calls)).not.toMatch(
+      /facility\.ownerType|facility_appendix|appendixGroup/,
+    );
+    expect(visibleColumns).toHaveBeenCalledWith(manager, 'facility');
+  },
+);

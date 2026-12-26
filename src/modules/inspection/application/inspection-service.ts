@@ -45,6 +45,7 @@ export class InspectionService {
       canEdit: !editFailure(schedule, actor, {}),
       canDelete: !deleteFailure(schedule, actor),
       facility: schedule.facility,
+      facilityValues: schedule.facilityValues,
       result: schedule.result,
       ...adminUpdate(actor.role, schedule.lastUpdate),
       type: schedule.type,

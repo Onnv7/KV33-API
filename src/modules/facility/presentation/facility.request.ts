@@ -1,12 +1,7 @@
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { SwaggerConstant as LocalSwaggerConstant } from './facility.swagger';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  OwnerType,
-  FireSafetyApprovalStatus,
-  FacilityStatus,
-} from '../../../shared/domain/enums';
-import { FacilityAppendix } from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 import {
   Allow,
   ArrayMinSize,
@@ -48,11 +43,6 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
 
-  @ApiProperty({ example: OwnerType.ORGANIZATION })
-  @IsEnum(OwnerType)
-  @IsNotEmpty()
-  ownerType: OwnerType;
-
   @ApiProperty({ example: '43954PC0326/701CK' })
   @IsString()
   @IsNotEmpty()
@@ -86,18 +76,6 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   ward: string;
 
-  @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
-  @IsEnum(FireSafetyApprovalStatus)
-  @IsOptional()
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-
-  @ApiProperty({
-    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
-  })
-  @IsEnum(FacilityAppendix, { each: true })
-  @IsNotEmpty()
-  facilityAppendixList: FacilityAppendix[];
-
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()
   @IsNotEmpty()
@@ -118,11 +96,6 @@ class CreateFacilityItemDto {
   @IsEnum(FacilityStatus)
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
-
-  @ApiProperty({ example: OwnerType.ORGANIZATION })
-  @IsEnum(OwnerType)
-  @IsNotEmpty()
-  ownerType: OwnerType;
 
   @ApiProperty({ example: '43954PC0326/701CK' })
   @IsString()
@@ -152,18 +125,6 @@ class CreateFacilityItemDto {
   @IsString()
   @IsNotEmpty()
   ward: string;
-
-  @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
-  @IsEnum(FireSafetyApprovalStatus)
-  @IsOptional()
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-
-  @ApiProperty({
-    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
-  })
-  @IsEnum(FacilityAppendix, { each: true })
-  @IsNotEmpty()
-  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()

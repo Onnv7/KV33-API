@@ -1,35 +1,26 @@
-import { FireSafetyApprovalStatus } from '../../../shared/domain/enums';
 import { summarizeFacilityStatistics } from './facility-statistics';
+import { FacilityRecordStatus } from '../../../shared/domain/enums';
 
-describe('summarizeFacilityStatistics', () => {
-  it('counts facilities without an approval status as not subject to approval', () => {
-    const result = summarizeFacilityStatistics({
-      totalFacilities: { total: '14' },
-      facilityStatusCounts: [],
-      appendixCounts: [],
-      approvalStatusCounts: [
-        { status: null, count: '7' },
-        {
-          status: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
-          count: '4',
-        },
-        {
-          status: FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED,
-          count: '2',
-        },
-        {
-          status: FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED,
-          count: '1',
-        },
+it('preserves total counts and returns dynamic columns without fixed classifications', () => {
+  const columns = [
+    {
+      id: 'column',
+      label: 'Choice',
+      multiple: true,
+      role: 'appendix' as const,
+      rows: [{ id: 'none', name: '', count: 2 }],
+    },
+  ];
+  expect(
+    summarizeFacilityStatistics({
+      totalFacilities: { total: '3' },
+      facilityStatusCounts: [
+        { facilityRecordStatus: FacilityRecordStatus.NEW, count: '3' },
       ],
-      ownerTypeCounts: [],
-    });
-
-    expect(result.fireSafetyApprovalStatistics).toEqual({
-      notSubjectToApproval: 7,
-      approvedAndAccepted: 4,
-      approvedNotAccepted: 2,
-      notApprovedNotAccepted: 1,
-    });
+      columns,
+    }),
+  ).toEqual({
+    totalFacilities: { total: 3, active: 0, new: 3, ended: 0 },
+    columns,
   });
 });

@@ -1,3 +1,8 @@
+import { countColumn } from '../../table-column/infrastructure/column-counts';
+import {
+  applyColumnFilters,
+  withColumnFacets,
+} from '../../table-column/infrastructure/column-filters';
 import type { FacilityStatisticsCounts } from '../domain/facility-statistics';
 import {
   Brackets,
@@ -87,12 +92,11 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     return this.findFacilities(options, options.accountId);
   }
 
-  private findFacilities(
+  private async findFacilities(
     { page, pageSize, batchId, key, filters }: FacilityListOptions,
     accountId?: string,
   ): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
-      .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
       .leftJoinAndSelect('facility.commandCenter', 'commandCenter')
       .leftJoinAndSelect('facility.industry', 'industry')
       .leftJoinAndSelect('industry.field', 'field')
@@ -132,33 +136,16 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       );
     }
 
-    if (filters?.ownerType?.length) {
-      queryBuilder.andWhere('facility.ownerType IN (:...ownerTypes)', {
-        ownerTypes: filters.ownerType,
-      });
-    }
-
-    if (filters?.fireSafetyApprovalStatus?.length) {
-      queryBuilder.andWhere(
-        'facility.fireSafetyApprovalStatus IN (:...approvalStatuses)',
-        { approvalStatuses: filters.fireSafetyApprovalStatus },
-      );
-    }
-    if (filters?.facilityAppendixList?.length) {
-      queryBuilder.innerJoin(
-        'facility.facilityAppendixList',
-        'appendixFilter',
-        'appendixFilter.name IN (:...appendixList)',
-        { appendixList: filters.facilityAppendixList },
-      );
-    }
-
     if (filters?.industry?.length) {
       queryBuilder.andWhere('industry.id IN (:...industryIds)', {
         industryIds: filters.industry,
       });
     }
 
+    applyColumnFilters(
+      queryBuilder,
+      await withColumnFacets(this.manager, ['facility'], filters ?? {}),
+    );
     return queryBuilder
       .orderBy('facility.createdAt', 'DESC')
       .addOrderBy('facility.id', 'ASC')
@@ -167,7 +154,10 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       .getManyAndCount();
   }
 
-  async getStatisticsRaw(batchId: string, accountId?: string): Promise<any> {
+  async getStatisticsRaw(
+    batchId: string,
+    accountId?: string,
+  ): Promise<FacilityStatisticsCounts> {
     const createBaseQuery = () => {
       const queryBuilder = this.createQueryBuilder('facility')
         .innerJoin('facility.managementHistoryList', 'history')
@@ -184,49 +174,22 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       return queryBuilder;
     };
 
-    const [
-      totalFacilities,
-      facilityStatusCounts,
-      appendixCounts,
-      approvalStatusCounts,
-      ownerTypeCounts,
-    ] = await Promise.all([
+    const [totalFacilities, facilityStatusCounts, facets] = await Promise.all([
       createBaseQuery()
         .select('COUNT(DISTINCT facility.id)', 'total')
         .getRawOne<FacilityStatisticsCounts['totalFacilities']>(),
-
       createBaseQuery()
         .select('history.facilityRecordStatus', 'facilityRecordStatus')
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('history.facilityRecordStatus')
         .getRawMany<FacilityStatisticsCounts['facilityStatusCounts'][number]>(),
-
-      createBaseQuery()
-        .innerJoin('facility.facilityAppendixList', 'appendix')
-        .select('appendix.name', 'appendix')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('appendix.name')
-        .getRawMany<FacilityStatisticsCounts['appendixCounts'][number]>(),
-
-      createBaseQuery()
-        .select('facility.fireSafetyApprovalStatus', 'status')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('facility.fireSafetyApprovalStatus')
-        .getRawMany<FacilityStatisticsCounts['approvalStatusCounts'][number]>(),
-
-      createBaseQuery()
-        .select('facility.ownerType', 'ownerType')
-        .addSelect('COUNT(DISTINCT facility.id)', 'count')
-        .groupBy('facility.ownerType')
-        .getRawMany<FacilityStatisticsCounts['ownerTypeCounts'][number]>(),
+      withColumnFacets(this.manager, ['facility'], {}),
     ]);
-
-    return {
-      totalFacilities,
-      facilityStatusCounts,
-      appendixCounts,
-      approvalStatusCounts,
-      ownerTypeCounts,
-    };
+    const columns = await Promise.all(
+      facets.columnFacets.map(({ column }) =>
+        countColumn(createBaseQuery(), column),
+      ),
+    );
+    return { totalFacilities, facilityStatusCounts, columns };
   }
 }

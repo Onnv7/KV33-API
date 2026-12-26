@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
-import type { Role, FacilityAppendix } from '../../shared/domain/enums';
+import type {
+  Role,
+  FacilityAppendix,
+  OwnerType,
+  FireSafetyApprovalStatus,
+} from '../../shared/domain/enums';
 import type { FacilityInput } from '../../modules/facility/application/facility-port';
-import type { CustomValues } from '../../modules/table-column/domain/table-column';
+import type {
+  CustomValues,
+  CustomValue,
+  TableColumn,
+} from '../../modules/table-column/domain/table-column';
 export interface SeedAccount {
   username: string;
   password: string;
@@ -14,6 +23,8 @@ export type SeedFacility = Omit<
   'industryId' | 'commandCenter'
 > & {
   facilityAppendixList: FacilityAppendix[];
+  ownerType: OwnerType;
+  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
   establishedYear: number;
   numberOfFloors: number;
   totalArea: number;
@@ -36,9 +47,14 @@ export function readSeed<T>(path: string): T[] {
 
 export function seedFacilityCustomValues(
   facility: SeedFacility,
-  columns: { id: string; label: string }[],
+  columns: {
+    id: string;
+    label: string;
+    role?: TableColumn['role'];
+    options?: TableColumn['options'];
+  }[],
 ): CustomValues {
-  const values = new Map<string, number | boolean>([
+  const values = new Map<string, CustomValue>([
     ['Năm thành lập', facility.establishedYear],
     ['Số tầng', facility.numberOfFloors],
     ['Tổng diện tích (m²)', facility.totalArea],
@@ -54,8 +70,21 @@ export function seedFacilityCustomValues(
     ],
   ]);
   return Object.fromEntries(
-    columns.flatMap(({ id, label }) => {
-      const value = values.get(label);
+    columns.flatMap(({ id, label, role, options }) => {
+      const value =
+        role === 'ownerType'
+          ? facility.ownerType
+          : role === 'approval'
+            ? facility.fireSafetyApprovalStatus
+            : role === 'appendix'
+              ? (options ?? [])
+                  .filter((option) =>
+                    facility.facilityAppendixList.includes(
+                      option.id as FacilityAppendix,
+                    ),
+                  )
+                  .map(({ id }) => id)
+              : values.get(label);
       return value == null || value === false ? [] : [[id, value]];
     }),
   );

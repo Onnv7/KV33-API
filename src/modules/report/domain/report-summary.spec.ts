@@ -4,7 +4,7 @@ import { summarizeReports, type ReportGroup } from './report-summary';
 const report: ReportGroup = {
   officerId: '1',
   officerName: 'A',
-  group: 1,
+
   facilityStatus: FacilityStatus.ACTIVE,
   visits: 2,
   late: 1,
@@ -24,8 +24,7 @@ describe('summarizeReports', () => {
   it('returns zero for every enum key and count when there are no rows', () => {
     expect(summarizeReports([], [], [], [], [], true)).toEqual({
       visits: 0,
-      group1: 0,
-      group2: 0,
+
       sums: {},
       sumColumns: [],
       insurance: { required: 0, bought: 0, missing: 0 },
@@ -68,7 +67,7 @@ describe('summarizeReports', () => {
         report,
         {
           ...report,
-          group: 2,
+
           facilityStatus: FacilityStatus.INACTIVE,
           visits: 1,
           late: 0,
@@ -78,7 +77,7 @@ describe('summarizeReports', () => {
         {
           officerId: '2',
           officerName: 'B',
-          group: null,
+
           facilityStatus: null,
           visits: 1,
           late: 1,
@@ -97,8 +96,7 @@ describe('summarizeReports', () => {
     );
     expect(totals).toEqual({
       visits: 4,
-      group1: 2,
-      group2: 1,
+
       sums: { guidelines: 5 },
       sumColumns,
       insurance: { required: 2, bought: 1, missing: 1 },

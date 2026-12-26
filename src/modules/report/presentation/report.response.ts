@@ -7,7 +7,7 @@ import {
 import type { ColumnFacetRows, Facets } from '../application/facets';
 import type { ReportFacetTotals } from '../application/report-port';
 import { columnFacetSchema, facetSchema } from './facet.swagger';
-import { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 
 class CatalogItemResponse {
   @ApiProperty() id: string;
@@ -32,12 +32,13 @@ class ReportFacilityResponse {
   @ApiProperty() address: string;
   @ApiProperty() ward: string;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
-  @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
-  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
-  @ApiProperty() inAppendix7: boolean;
 }
 
 class PendingReportResponse {
+  @ApiProperty({ type: Object, nullable: true }) facilityValues: Record<
+    string,
+    unknown
+  > | null;
   @ApiProperty() id: string;
   @ApiProperty() officerId: string;
   @ApiProperty() officerName: string;
@@ -139,8 +140,6 @@ export class ReportSummaryResponse {
   @ApiProperty(columnFacetSchema(ReportFacetResponse))
   columnFacets: ColumnFacetRows<ReportFacetTotals>[];
   @ApiProperty() visits: number;
-  @ApiProperty() group1: number;
-  @ApiProperty() group2: number;
   @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
   sums: Record<string, number>;
   @ApiProperty({ type: InsuranceTotalsResponse, nullable: true })

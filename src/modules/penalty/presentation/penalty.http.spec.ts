@@ -9,11 +9,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
-import {
-  FacilityAppendix,
-  FacilityStatus,
-  Role,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, Role } from '../../../shared/domain/enums';
 import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
@@ -53,15 +49,6 @@ const summary = {
   columnFacets: [],
   sumColumns: [{ id: 'fine', label: 'Tiền phạt', type: 'MONEY' as const }],
   facets: {
-    appendix: [
-      {
-        id: FacilityAppendix.APPENDIX_3,
-        name: FacilityAppendix.APPENDIX_3,
-        ...totals,
-        facilities: 1,
-      },
-    ],
-    ownerType: [],
     field: [],
     industry: [],
     ward: [],
@@ -73,14 +60,14 @@ const summary = {
 const row: StoredPenalty = {
   ...fields,
   inspectionId,
+  facilityValues: null,
   facility: {
     id: 'facility-1',
     name: 'Facility',
     address: 'Street',
     ward: 'Ward',
     pc07RecordCode: null,
-    ownerType: null,
-    appendices: [FacilityAppendix.APPENDIX_3, FacilityAppendix.APPENDIX_7],
+
     field: 'Field',
     industry: 'Industry',
     status: FacilityStatus.ACTIVE,
@@ -260,8 +247,7 @@ describe('Penalty HTTP contract', () => {
   });
 
   it.each([
-    'appendix=bad',
-    'ownerType=bad',
+    'columns=bad',
     'facilityStatus=bad',
     'ward=A&ward=B',
     `type=${'a'.repeat(101)}`,
@@ -280,7 +266,6 @@ describe('Penalty HTTP contract', () => {
         ...range,
         officerId: 'other-officer',
         officer: 'other-officer',
-        appendix: FacilityAppendix.APPENDIX_3,
         ward: 'Phường 1',
         field: 'none',
       };

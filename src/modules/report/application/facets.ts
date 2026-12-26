@@ -1,12 +1,6 @@
-import {
-  FacilityAppendix,
-  FacilityStatus,
-  OwnerType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 
 export const facetNames = [
-  'appendix',
-  'ownerType',
   'field',
   'industry',
   'ward',
@@ -30,7 +24,5 @@ export type ColumnFacetRows<T> = {
 };
 
 export const facetEnumValues = {
-  appendix: [...Object.values(FacilityAppendix), 'none'],
-  ownerType: [...Object.values(OwnerType), 'none'],
   facilityStatus: [...Object.values(FacilityStatus), 'none'],
 };

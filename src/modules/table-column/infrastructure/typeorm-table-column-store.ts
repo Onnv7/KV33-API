@@ -55,6 +55,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
     id: column.id,
     builtin: column.builtin,
     role: column.role,
+    linkedRole: column.linkedRole,
     label: column.label,
     type: column.type,
     required: column.required,
@@ -109,7 +110,17 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
 
   async list(table: ColumnTable) {
     const rows = await columnRows(this.dataSource.manager, table).getMany();
-    return effectiveColumns(table, rows).map(publicColumn);
+    const columns = effectiveColumns(table, rows).map(publicColumn);
+    if (table !== 'penalty') return columns;
+    const facility = await columnRows(this.dataSource.manager, 'facility')
+      .andWhere('column.builtinKey IS NULL')
+      .andWhere('column.hidden = 0')
+      .getMany();
+    return columns.filter(
+      (column) =>
+        !column.linkedRole ||
+        facility.some((source) => source.role === column.linkedRole),
+    );
   }
 
   manage(table: ColumnTable) {

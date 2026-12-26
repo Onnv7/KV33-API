@@ -5,13 +5,7 @@ import { ErrorResponseData } from '../../../shared/http/constants/response.const
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { IndustryRepository } from '../../industry/infrastructure/industry.repository';
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
-import {
-  BatchStatus,
-  FacilityAppendix,
-  FireSafetyApprovalStatus,
-  OwnerType,
-} from '../../../shared/domain/enums';
-import { FacilityAppendixRepository } from './facility-appendix.repository';
+import { BatchStatus } from '../../../shared/domain/enums';
 import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
 import { ManagementHistoryEntity } from '../../../database/entities/management-history.entity';
@@ -20,7 +14,6 @@ import { ManagementHistoryEntity } from '../../../database/entities/management-h
 export class FacilityExcelReader {
   constructor(
     private readonly industryRepository: IndustryRepository,
-    private readonly facilityAppendixRepository: FacilityAppendixRepository,
     private readonly authContextProvider: AuthContextProvider,
     private readonly accountRepository: AccountRepository,
     private readonly batchRepository: BatchRepository,
@@ -81,15 +74,6 @@ export class FacilityExcelReader {
     return facilityEntityList;
   }
 
-  private async append(facility: FacilityEntity, name: FacilityAppendix) {
-    const appendix = await this.facilityAppendixRepository.findOne({
-      where: { name },
-    });
-    facility.facilityAppendixList = [
-      ...(facility.facilityAppendixList || []),
-      appendix,
-    ];
-  }
   private readonly columns: Record<number, ColumnParser> = {
     1: (facility, value) => {
       facility.name = value;
@@ -116,52 +100,6 @@ export class FacilityExcelReader {
     },
     10: (facility, value) => {
       facility.ward = value;
-    },
-    11: (facility, value) => {
-      if (value === 'Cá nhân') {
-        facility.ownerType = OwnerType.INDIVIDUAL;
-      } else if (value === 'Tổ chức') {
-        facility.ownerType = OwnerType.ORGANIZATION;
-      } else {
-        throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-      }
-    },
-    13: async (facility, value) => {
-      let name: FacilityAppendix;
-      if (value === 'Nhóm I') {
-        name = FacilityAppendix.APPENDIX_2_GROUP_1;
-      } else if (value === 'Nhóm II') {
-        name = FacilityAppendix.APPENDIX_2_GROUP_2;
-      } else {
-        throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-      }
-      await this.append(facility, name);
-    },
-    14: async (facility, value) => {
-      if (value === 'Không thuộc') return;
-      if (value !== 'Thuộc')
-        throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-      await this.append(facility, FacilityAppendix.APPENDIX_3);
-    },
-    15: async (facility, value) => {
-      if (value === 'Không thuộc') return;
-      if (value !== 'Thuộc')
-        throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-      await this.append(facility, FacilityAppendix.APPENDIX_7);
-    },
-    16: (facility, value) => {
-      if (value === 'Đã thẩm duyệt, nghiệm thu') {
-        facility.fireSafetyApprovalStatus =
-          FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED;
-      } else if (value === 'Chưa thẩm duyệt, nghiệm thu') {
-        facility.fireSafetyApprovalStatus =
-          FireSafetyApprovalStatus.NOT_APPROVED_NOT_ACCEPTED;
-      } else if (value === 'Đã thẩm duyệt, chưa nghiệm thu') {
-        facility.fireSafetyApprovalStatus =
-          FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED;
-      } else {
-        throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-      }
     },
   };
 }

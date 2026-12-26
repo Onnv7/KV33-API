@@ -35,7 +35,30 @@ export class GetIndustryByFieldCodeResponse {
   industryList: IndustryResponse[];
 }
 
-export class GetFieldStatisticResponse {
+class IndustryCountResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  counts: Record<string, number>;
+}
+
+class AppendixOptionResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() label: string;
+  @ApiProperty() hidden: boolean;
+}
+
+class AppendixColumnResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() label: string;
+  @ApiProperty({ type: [AppendixOptionResponse] })
+  options: AppendixOptionResponse[];
+}
+
+class FieldStatisticResponse {
+  @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
+  counts: Record<string, number>;
   @ApiProperty({
     example: '13ca9d4b-1041-44a8-bf35-b8c1792c2811',
     description: 'ID của lĩnh vực',
@@ -55,23 +78,23 @@ export class GetFieldStatisticResponse {
   quantity: number;
 
   @ApiProperty({
-    type: 'array',
+    type: [IndustryCountResponse],
     description: 'Danh sách ngành nghề thuộc lĩnh vực',
     example: [
       {
         id: 'industry-id',
         name: 'Sản xuất sản phẩm từ gỗ',
         quantity: 20,
-        appendix2Group1Count: 5,
-        appendix2Group2Count: 15,
+        counts: {},
       },
     ],
   })
-  industryList: {
-    id: string;
-    name: string;
-    quantity: number;
-    appendix2Group1Count: number;
-    appendix2Group2Count: number;
-  }[];
+  industryList: IndustryCountResponse[];
+}
+
+export class GetFieldStatisticResponse {
+  @ApiProperty({ type: [FieldStatisticResponse] })
+  fields: FieldStatisticResponse[];
+  @ApiProperty({ type: AppendixColumnResponse, nullable: true })
+  appendixColumn: AppendixColumnResponse | null;
 }

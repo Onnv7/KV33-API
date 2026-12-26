@@ -6,13 +6,10 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
+  ArrayMaxSize,
 } from 'class-validator';
-import {
-  FacilityAppendix,
-  FacilityRecordStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
-} from '../../domain/enums';
+import { FacilityRecordStatus } from '../../domain/enums';
 
 export class PageSizeQuery {
   @Type(() => Number)
@@ -56,28 +53,19 @@ function asArray({ value }: { value: unknown }): unknown {
 }
 export class FacilityFilterQuery {
   @Transform(asArray)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @Matches(/^[\da-f-]{36}:(?:[\da-f-]{36}|[A-Z][A-Z0-9_]*|true|none)$/, {
+    each: true,
+  })
+  columns?: string[];
+
+  @Transform(asArray)
   @IsArray()
   @IsEnum(FacilityRecordStatus, { each: true })
   @IsOptional()
   status?: FacilityRecordStatus[];
-
-  @Transform(asArray)
-  @IsArray()
-  @IsEnum(OwnerType, { each: true })
-  @IsOptional()
-  ownerType?: OwnerType[];
-
-  @Transform(asArray)
-  @IsArray()
-  @IsEnum(FireSafetyApprovalStatus, { each: true })
-  @IsOptional()
-  fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
-
-  @Transform(asArray)
-  @IsArray()
-  @IsEnum(FacilityAppendix, { each: true })
-  @IsOptional()
-  facilityAppendixList?: FacilityAppendix[];
 
   @Transform(asArray)
   @IsArray()

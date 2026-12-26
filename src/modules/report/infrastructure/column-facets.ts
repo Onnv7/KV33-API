@@ -1,7 +1,6 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import type { InspectionEntity } from '../../../database/entities/inspection.entity';
 import {
-  hasOptions,
   type ColumnTable,
   type TableColumn,
 } from '../../table-column/domain/table-column';
@@ -11,50 +10,22 @@ import {
   dataTables,
 } from '../../table-column/infrastructure/column-rows';
 import { columnRows } from '../../table-column/infrastructure/table-column-lock';
-import type { ColumnFacetRows, FacetFilters } from '../application/facets';
+import {
+  aliases,
+  columnValue,
+  isMultiple,
+  type ColumnFacet,
+} from '../../table-column/infrastructure/column-filters';
+export {
+  applyColumnFilters,
+  withColumnFacets,
+  columnValue,
+  type ColumnFacet,
+  type ResolvedFilters,
+} from '../../table-column/infrastructure/column-filters';
+import type { ColumnFacetRows } from '../application/facets';
 
 type Query = SelectQueryBuilder<InspectionEntity>;
-export type ColumnFacet = { table: ColumnTable; column: TableColumn };
-export type ResolvedFilters<T extends FacetFilters> = T & {
-  columnFacets: ColumnFacet[];
-};
-
-const aliases = {
-  facility: 'facility',
-  report: 'i',
-  penalty: 'penalty',
-} satisfies Record<ColumnTable, string>;
-
-function isMultiple({ type }: TableColumn) {
-  return type === 'MULTI_DROPLIST' || type === 'MULTI_SELECT';
-}
-
-export async function withColumnFacets<T extends FacetFilters>(
-  manager: EntityManager,
-  tables: ColumnTable[],
-  filters: T,
-): Promise<ResolvedFilters<T>> {
-  const columnFacets: ColumnFacet[] = [];
-  for (const table of tables) {
-    const rows = await columnRows(manager, table)
-      .andWhere('column.builtinKey IS NULL')
-      .andWhere('column.hidden = 0')
-      .orderBy('column.position', 'ASC')
-      .getMany();
-    for (const row of rows) {
-      const column = customColumn(row);
-      if (column.type === 'BOOLEAN' || hasOptions(column.type)) {
-        columnFacets.push({ table, column });
-      }
-    }
-  }
-  return { ...filters, columnFacets };
-}
-
-export function columnValue({ table, column }: ColumnFacet) {
-  return `JSON_UNQUOTE(JSON_EXTRACT(${aliases[table]}.customValues, '${columnPath(column)}'))`;
-}
-
 export async function findSumColumns(
   manager: EntityManager,
   table: ColumnTable,
@@ -70,35 +41,6 @@ export async function findSumColumns(
 
 export function columnSum(facet: ColumnFacet) {
   return `COALESCE(SUM(CAST(${columnValue(facet)} AS DECIMAL(40, 6))), 0)`;
-}
-
-export function applyColumnFilters(
-  query: Query,
-  { columns = [], columnFacets }: ResolvedFilters<FacetFilters>,
-) {
-  columns.forEach((filter, index) => {
-    const separator = filter.indexOf(':');
-    const id = filter.slice(0, separator);
-    const value = filter.slice(separator + 1);
-    const facet = columnFacets.find(({ column }) => column.id === id);
-    if (!facet) {
-      query.andWhere('1 = 0');
-      return;
-    }
-    const { table, column } = facet;
-    const param = `columnFilter${index}`;
-    if (value === 'none') {
-      query.andWhere(`${columnValue(facet)} IS NULL`);
-    } else if (isMultiple(column)) {
-      query.andWhere(
-        `JSON_CONTAINS(${aliases[table]}.customValues, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
-        { [param]: value },
-      );
-    } else {
-      query.andWhere(`${columnValue(facet)} = :${param}`, { [param]: value });
-    }
-  });
-  return query;
 }
 
 function optionName({ options, type }: TableColumn, id: string) {

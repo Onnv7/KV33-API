@@ -189,6 +189,47 @@ describe('Table column HTTP contract', () => {
   });
 
   it.each([
+    { role: 'ownerType' as const, code: 'ORGANIZATION', type: 'SELECT' },
+    { role: 'appendix' as const, code: 'APPENDIX_3', type: 'MULTI_DROPLIST' },
+    {
+      role: 'approval' as const,
+      code: 'APPROVED_AND_ACCEPTED',
+      type: 'SELECT',
+    },
+  ])(
+    'keeps stable option codes and the $role role while an admin edits the column',
+    async ({ role: columnRole, code, type }) => {
+      await api()
+        .post(path)
+        .send({ ...input, type, options: [{ label: 'Choice', hidden: false }] })
+        .expect(201);
+      const column = custom();
+      column.role = columnRole;
+      column.options[0].id = code;
+      await api()
+        .put(`${path}/${column.id}`)
+        .send({
+          label: 'Renamed',
+          role: null,
+          options: [{ id: code, label: 'Renamed choice', hidden: false }],
+        })
+        .expect(200);
+      expect(custom()).toMatchObject({
+        role: columnRole,
+        linkedRole: null,
+        label: 'Renamed',
+        options: [{ id: code, label: 'Renamed choice', hidden: false }],
+      });
+      await api()
+        .put(`${path}/${column.id}`)
+        .send({
+          options: [{ id: 'UNKNOWN_CODE', label: 'Unknown', hidden: false }],
+        })
+        .expect(400);
+    },
+  );
+
+  it.each([
     ['get', '/manage'],
     ['post', ''],
     ['put', '/order'],

@@ -13,7 +13,6 @@ export type InsuranceTotals = {
 
 type Officer = { officerId: string; officerName: string };
 export type ReportGroup = Officer & {
-  group: 1 | 2 | null;
   facilityStatus: FacilityStatus | null;
   visits: number;
   late: number;
@@ -59,8 +58,6 @@ export function summarizeReports(
 ) {
   const totals = {
     visits: 0,
-    group1: 0,
-    group2: 0,
     sums: emptySums(sumColumns),
     insurance: insuranceAvailable
       ? { required: 0, bought: 0, missing: 0 }
@@ -84,7 +81,7 @@ export function summarizeReports(
 
   for (const row of reports) {
     const officer = findOfficer(row);
-    const { visits, late, sums, group, facilityStatus } = row;
+    const { visits, late, sums, facilityStatus } = row;
     officer.visits += visits;
     officer.late += late;
     addSums(officer.sums, sums);
@@ -96,8 +93,6 @@ export function summarizeReports(
       totals.insurance.bought += row.insurance.bought;
       totals.insurance.missing += row.insurance.missing;
     }
-    if (group === 1) totals.group1 += visits;
-    if (group === 2) totals.group2 += visits;
     if (facilityStatus !== null)
       totals.byFacilityStatus[facilityStatus] += visits;
   }

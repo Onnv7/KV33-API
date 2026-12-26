@@ -3,18 +3,14 @@ import { SwaggerConstant as LocalSwaggerConstant } from './facility.swagger';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   FacilityRecordStatus,
-  OwnerType,
-  FireSafetyApprovalStatus,
   FacilityStatus,
 } from '../../../shared/domain/enums';
-import { FacilityAppendix } from '../../../shared/domain/enums';
 import {
   Allow,
   IsArray,
   IsDefined,
   IsEnum,
   IsNotEmpty,
-  IsOptional,
   IsString,
   ValidateNested,
 } from 'class-validator';
@@ -37,11 +33,6 @@ export class UpdateFacilityDto {
   @IsEnum(FacilityRecordStatus)
   @IsNotEmpty()
   facilityRecordStatus: FacilityRecordStatus;
-
-  @ApiProperty({ example: OwnerType.ORGANIZATION })
-  @IsEnum(OwnerType)
-  @IsNotEmpty()
-  ownerType: OwnerType;
 
   @ApiProperty({ example: '43954PC0326/701CK' })
   @IsString()
@@ -71,18 +62,6 @@ export class UpdateFacilityDto {
   @IsString()
   @IsNotEmpty()
   ward: string;
-
-  @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
-  @IsEnum(FireSafetyApprovalStatus)
-  @IsOptional()
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-
-  @ApiProperty({
-    example: [FacilityAppendix.APPENDIX_2_GROUP_1, FacilityAppendix.APPENDIX_3],
-  })
-  @IsEnum(FacilityAppendix, { each: true })
-  @IsNotEmpty()
-  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()

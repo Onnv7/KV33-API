@@ -2,9 +2,6 @@ import type { Role } from '../../../shared/domain/enums';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   FacilityRecordStatus,
-  OwnerType,
-  FireSafetyApprovalStatus,
-  FacilityAppendix,
   FacilityStatus,
 } from '../../../shared/domain/enums';
 import {
@@ -33,9 +30,6 @@ export class GetFacilityResponse {
   facilityRecordStatus: FacilityRecordStatus;
 
   @ApiProperty()
-  ownerType: OwnerType;
-
-  @ApiProperty()
   pc07RecordCode: string;
 
   @ApiProperty({ type: () => CommandCenterDto, required: true })
@@ -49,12 +43,6 @@ export class GetFacilityResponse {
 
   @ApiProperty()
   ward: string;
-
-  @ApiProperty()
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-
-  @ApiProperty()
-  facilityAppendixList: FacilityAppendix[];
 
   @ApiProperty()
   industry: {
@@ -95,14 +83,11 @@ export class GetFacilityResponse {
       name: entity.name,
       facilityStatus: entity.facilityStatus,
       facilityRecordStatus: managementHistory?.facilityRecordStatus,
-      ownerType: entity.ownerType,
       pc07RecordCode: entity.pc07RecordCode,
       commandCenter: { code: entity.commandCenter?.code ?? null },
       streetName: entity.streetName,
       neighborhood: entity.neighborhood,
       ward: entity.ward,
-      fireSafetyApprovalStatus: entity.fireSafetyApprovalStatus,
-      facilityAppendixList: entity.facilityAppendixList.map((fc) => fc.name),
       industry: {
         id: entity.industry?.id,
         name: entity.industry?.name,

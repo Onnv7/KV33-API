@@ -24,6 +24,7 @@ jest.mock('./facets', () => ({
 const column: TableColumn = {
   id: 'insurance-id',
   builtin: false,
+  linkedRole: null,
   role: 'insurance',
   label: 'Đã mua bảo hiểm',
   type: 'BOOLEAN',
@@ -44,7 +45,7 @@ const range = { from: '2026-12-01', to: '2026-12-26' };
 const raw = {
   officerId: 'officer',
   officerName: 'Officer',
-  legacyGroup: 1,
+
   facilityStatus: FacilityStatus.ACTIVE,
   visits: '3',
   facilities: '2',
@@ -77,8 +78,6 @@ function builder() {
 beforeEach(() => {
   jest.mocked(findSumColumns).mockResolvedValue([numericColumn]);
   jest.mocked(selectFacets).mockResolvedValue({
-    appendix: [],
-    ownerType: [],
     field: [],
     industry: [],
     ward: [],

@@ -4,7 +4,7 @@ import type {
   CustomValueChanges,
   CustomValues,
 } from '../../table-column/domain/table-column';
-import type { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
+import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import type { ReportClock, ReportFailure } from '../domain/report-rules';
@@ -66,10 +66,8 @@ export type StoredSchedule = {
     address: string;
     ward: string;
     pc07RecordCode: string | null;
-    ownerType: OwnerType | null;
-    group: 1 | 2 | null;
-    inAppendix7: boolean;
   };
+  facilityValues: CustomValues | null;
   type: CatalogItem;
   scheduledOn: string | null;
   postponed: boolean;

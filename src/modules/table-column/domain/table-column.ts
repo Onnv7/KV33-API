@@ -32,7 +32,8 @@ export type ColumnRules = {
 export type TableColumn = {
   id: string;
   builtin: boolean;
-  role: 'insurance' | null;
+  role: 'insurance' | 'ownerType' | 'appendix' | 'approval' | null;
+  linkedRole: 'ownerType' | 'appendix' | null;
   label: string;
   type: ColumnType | null;
   required: boolean;

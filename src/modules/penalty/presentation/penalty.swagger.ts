@@ -3,11 +3,7 @@ import {
   ApiProperty,
   ApiPropertyOptional,
 } from '@nestjs/swagger';
-import {
-  FacilityAppendix,
-  FacilityStatus,
-  OwnerType,
-} from '../../../shared/domain/enums';
+import { FacilityStatus } from '../../../shared/domain/enums';
 import { SumColumnResponse } from '../../table-column/presentation/sum-column.response';
 import type { ColumnFacetRows, Facets } from '../../report/application/facets';
 import {
@@ -25,7 +21,6 @@ class InspectionTypeResponse {
 }
 
 class PenaltyFacilityResponse {
-  @ApiProperty({ enum: FacilityAppendix, isArray: true }) appendices: string[];
   @ApiProperty({ type: String, nullable: true }) field: string | null;
   @ApiProperty({ type: String, nullable: true }) industry: string | null;
   @ApiProperty({ enum: FacilityStatus, nullable: true })
@@ -35,10 +30,13 @@ class PenaltyFacilityResponse {
   @ApiProperty() address: string;
   @ApiProperty() ward: string;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
-  @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
 }
 
 class PenaltyResponse {
+  @ApiProperty({ type: Object, nullable: true }) facilityValues: Record<
+    string,
+    unknown
+  > | null;
   @ApiProperty({ type: () => InspectionTypeResponse })
   inspectionType: InspectionTypeResponse;
   @ApiProperty() inspectionId: string;

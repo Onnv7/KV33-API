@@ -29,8 +29,8 @@ export type PenaltyListQuery = PendingQuery &
 
 export type StoredPenalty = {
   inspectionId: string;
-  facility: Omit<StoredSchedule['facility'], 'group' | 'inAppendix7'> & {
-    appendices: string[];
+  facilityValues: CustomValues | null;
+  facility: StoredSchedule['facility'] & {
     field: string | null;
     industry: string | null;
     status: FacilityStatus | null;

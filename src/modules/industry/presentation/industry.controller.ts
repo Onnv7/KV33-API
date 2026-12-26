@@ -74,7 +74,7 @@ export class IndustryController extends AppController {
   async getFieldStatistic(
     @Query() batchIdQuery: BatchIdQuery,
     @Query() accountIdQuery: AccountIdQuery,
-  ): Promise<ResponseAPI<GetFieldStatisticResponse[]>> {
+  ): Promise<ResponseAPI<GetFieldStatisticResponse>> {
     const data = await this.industryService.getFieldStatistic(
       batchIdQuery,
       accountIdQuery,

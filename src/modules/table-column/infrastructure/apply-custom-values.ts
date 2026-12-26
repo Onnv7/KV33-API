@@ -16,6 +16,7 @@ export function customColumn(row: TableColumnEntity): TableColumn {
     id: row.id,
     builtin: false,
     role: row.role ?? null,
+    linkedRole: null,
     label: row.label,
     type: row.type,
     required: row.required,
@@ -36,6 +37,10 @@ export async function applyCustomValues(
     columns: TableColumn[],
     changes: CustomValueChanges,
   ) => CustomValueChanges,
+  finalizeValues?: (
+    columns: TableColumn[],
+    values: CustomValues | null,
+  ) => CustomValues | null,
 ): Promise<CustomValues | null> {
   if (changes === undefined) return current;
 
@@ -46,11 +51,12 @@ export async function applyCustomValues(
     .getMany();
 
   const columns = rows.map(customColumn);
-  const merged = mergeCustomValues(
+  const values = mergeCustomValues(
     columns,
     current,
     prepareChanges ? prepareChanges(columns, changes) : changes,
   );
+  const merged = finalizeValues ? finalizeValues(columns, values) : values;
   for (const column of columns) {
     const value = merged?.[column.id];
     if (

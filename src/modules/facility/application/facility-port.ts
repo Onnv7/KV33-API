@@ -1,10 +1,7 @@
 import type {
   BatchStatus,
-  FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
 } from '../../../shared/domain/enums';
 
 import type {
@@ -15,7 +12,6 @@ import type {
 export type FacilityInput = {
   name: string;
   facilityStatus: FacilityStatus;
-  ownerType: OwnerType;
   pc07RecordCode: string;
   commandCenter: {
     code: string;
@@ -23,8 +19,6 @@ export type FacilityInput = {
   streetName: string;
   neighborhood: string;
   ward: string;
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus;
-  facilityAppendixList: FacilityAppendix[];
   industryId: string;
 };
 
@@ -39,10 +33,8 @@ export type FacilityQuery = {
   key?: string;
   filters: {
     status?: FacilityRecordStatus[];
-    ownerType?: OwnerType[];
     industry?: string[];
-    facilityAppendixList?: FacilityAppendix[];
-    fireSafetyApprovalStatus?: FireSafetyApprovalStatus[];
+    columns?: string[];
   };
 };
 
@@ -56,21 +48,15 @@ type Industry = {
   name: string;
   field?: { id: string; name: string };
 };
-type Appendix = { id: string; name: FacilityAppendix };
 
 export type CustomValuesInput = { customValues?: CustomValueChanges };
 
 export type NewFacility = Omit<
   FacilityInput,
-  | 'commandCenter'
-  | 'fireSafetyApprovalStatus'
-  | 'facilityAppendixList'
-  | 'industryId'
+  'commandCenter' | 'industryId'
 > & {
   industry: Industry;
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus | null;
   commandCenter: FacilityInput['commandCenter'] & { id?: string };
-  facilityAppendixList: Appendix[];
   managementHistoryList: {
     facilityRecordStatus: FacilityRecordStatus;
     account: Account | null;
@@ -103,8 +89,6 @@ export interface FacilityStore {
   findActiveOfficer(id: string): Promise<Account | null>;
   findOpenBatch(id: string): Promise<Batch | null>;
   findIndustry(id: string, withField: boolean): Promise<Industry | null>;
-  findByNames(names: FacilityAppendix[]): Promise<(Appendix | null)[]>;
-  findMatchingAppendices(names: FacilityAppendix[]): Promise<Appendix[]>;
   create(data: NewFacility): NewFacility;
   saveCreated(
     data: NewFacility,
@@ -125,21 +109,4 @@ export interface FacilityStore {
   readExcel(buffer: Buffer): Promise<NewFacility[]>;
 }
 
-export type FacilityFailure =
-  | 'industry-not-found'
-  | 'batch-not-found'
-  | 'invalid-data'
-  | 'record-status-flow'
-  | 'record-carried-over'
-  | 'batch-closed'
-  | 'appendix-not-found'
-  | 'facility-not-found'
-  | 'officer-not-found'
-  | 'forbidden'
-  | 'cannot-delete';
-
-export class FacilityError extends Error {
-  constructor(readonly reason: FacilityFailure) {
-    super(reason);
-  }
-}
+export { FacilityError, type FacilityFailure } from '../domain/facility-error';

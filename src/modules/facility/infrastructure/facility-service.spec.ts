@@ -55,7 +55,6 @@ describe('FacilityService.updateFacility', () => {
         {} as never,
         { findOne: () => Promise.resolve({ id: 'i1' }) } as never,
         {} as never,
-        { find: () => Promise.resolve([{ id: 'a1' }]) } as never,
         {} as never,
       ),
     );
@@ -107,7 +106,6 @@ describe('FacilityService.updateFacility in a closed batch', () => {
         {} as never,
         { findOne: () => Promise.resolve({ id: 'i1' }) } as never,
         {} as never,
-        { find: () => Promise.resolve([{ id: 'a1' }]) } as never,
         {} as never,
       ),
     );

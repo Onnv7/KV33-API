@@ -15,6 +15,9 @@ export class AppendixEntity {
   })
   name: FacilityAppendix;
 
-  @ManyToMany(() => FacilityEntity, (facility) => facility.facilityAppendixList)
+  @ManyToMany(
+    () => FacilityEntity,
+    (facility) => facility.legacyFacilityAppendixList,
+  )
   facilityList: FacilityEntity[];
 }

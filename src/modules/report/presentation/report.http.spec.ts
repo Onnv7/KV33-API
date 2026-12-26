@@ -6,12 +6,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import {
-  FacilityAppendix,
-  FacilityStatus,
-  OwnerType,
-  Role,
-} from '../../../shared/domain/enums';
+import { FacilityStatus, Role } from '../../../shared/domain/enums';
 import type { Facets } from '../application/facets';
 import type { ReportFacetTotals } from '../application/report-port';
 import {
@@ -37,8 +32,6 @@ const path = '/api/report';
 const itemPath = `${path}/inspection-1`;
 const range = { from: '2026-12-23', to: '2026-12-25' };
 const emptyFacets: Facets<ReportFacetTotals> = {
-  appendix: [],
-  ownerType: [],
   field: [],
   industry: [],
   ward: [],
@@ -51,15 +44,13 @@ const schedule: StoredSchedule = {
   id: 'inspection-1',
   officerId: actorId,
   officerName: 'Officer One',
+  facilityValues: null,
   facility: {
     id: 'facility-1',
     name: 'Facility One',
     address: 'Street One',
     ward: 'Ward One',
     pc07RecordCode: null,
-    ownerType: OwnerType.ORGANIZATION,
-    group: 1,
-    inAppendix7: true,
   },
   type: { id: 'PERIODIC', name: 'Periodic' },
   scheduledOn: '2026-12-24',
@@ -476,21 +467,12 @@ describe('Report HTTP contract', () => {
     const counts = { officerId: actorId, officerName: schedule.officerName };
     const facets = {
       ...emptyFacets,
-      appendix: [
-        {
-          id: FacilityAppendix.APPENDIX_3,
-          name: FacilityAppendix.APPENDIX_3,
-          visits: 1,
-          facilities: 1,
-          sums: {},
-        },
-      ],
     };
     store.groups.mockResolvedValue({
       reports: [
         {
           ...counts,
-          group: 1,
+
           facilityStatus: null,
           visits: 1,
           late: 1,
@@ -519,7 +501,7 @@ describe('Report HTTP contract', () => {
             sumColumns: [],
             facets,
             columnFacets: [],
-            group1: 1,
+
             late: 1,
             byDay: [{ day: '2026-12-25', visits: 1, late: 1 }],
             postponed: 1,
@@ -539,7 +521,7 @@ describe('Report HTTP contract', () => {
       });
   });
 
-  it.each(['appendix=unknown', 'field=A&field=B', `ward=${'a'.repeat(101)}`])(
+  it.each(['columns=bad', 'field=A&field=B', `ward=${'a'.repeat(101)}`])(
     'rejects invalid facet filters on both endpoints (%s)',
     async (filter) => {
       await api().get(`${path}?${filter}`).expect(400);

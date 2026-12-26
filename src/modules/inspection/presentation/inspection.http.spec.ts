@@ -57,6 +57,9 @@ describe('Inspection HTTP contract', () => {
     addSelect: jest.fn(),
     getRawMany: jest.fn(),
     getExists: jest.fn(),
+    orderBy: jest.fn(),
+    addOrderBy: jest.fn(),
+    getMany: jest.fn(),
   };
   const repo = {
     createQueryBuilder: () => builder,
@@ -78,6 +81,7 @@ describe('Inspection HTTP contract', () => {
     getScheduleStatistics: jest.fn(),
     manager: {
       find: manager.find,
+      getRepository: () => repo,
       transaction: (
         first: string | ((m: typeof manager) => unknown),
         work?: (m: typeof manager) => unknown,
@@ -186,6 +190,9 @@ describe('Inspection HTTP contract', () => {
     builder.andWhere.mockReturnThis();
     builder.innerJoin.mockReturnThis();
     builder.getExists.mockResolvedValue(false);
+    builder.orderBy.mockReturnThis();
+    builder.addOrderBy.mockReturnThis();
+    builder.getMany.mockResolvedValue([]);
   });
   const post = (data: object = body) =>
     http()
@@ -265,6 +272,38 @@ describe('Inspection HTTP contract', () => {
     for (const response of [registration, change])
       expect(response.body).toMatchObject({ error: { subErrorCode: 737 } });
     expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it('returns visible custom facility values on inspection schedule rows', async () => {
+    builder.getMany.mockResolvedValue([
+      {
+        id: 'text',
+        label: 'Visible text',
+        type: 'TEXT',
+        required: false,
+        hidden: false,
+      },
+    ]);
+    repository.getInspectionScheduleList.mockResolvedValue([
+      [
+        {
+          ...row,
+          facility: {
+            ...row.facility,
+            customValues: { text: 'Value', hidden: 'Hidden value' },
+          },
+        },
+      ],
+      1,
+    ]);
+    const response = await http()
+      .get(path + '/mine')
+      .query({ page: 1, pageSize: 10 })
+      .expect(200);
+    expect(response.body).toHaveProperty('data.facilityList.0.facilityValues', {
+      text: 'Value',
+    });
+    expect(builder.andWhere).toHaveBeenCalledWith('column.hidden = 0');
   });
 
   describe('schedule import', () => {

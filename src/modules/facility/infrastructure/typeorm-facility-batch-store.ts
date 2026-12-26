@@ -30,7 +30,6 @@ export class TypeOrmFacilityBatchStore implements FacilityBatchStore {
         managementHistoryList: {
           account: true,
           facility: {
-            facilityAppendixList: true,
             industry: true,
 
             editedBy: { profile: true },

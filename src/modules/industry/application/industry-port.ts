@@ -25,18 +25,27 @@ export interface FieldStatistic {
   id: string;
   name: string;
   quantity: number;
+  counts: Record<string, number>;
   industryList: {
     id: string;
     name: string;
     quantity: number;
-    appendix2Group1Count: number;
-    appendix2Group2Count: number;
+    counts: Record<string, number>;
   }[];
 }
+
+export type IndustryStatistics = {
+  fields: FieldStatistic[];
+  appendixColumn: {
+    id: string;
+    label: string;
+    options: { id: string; label: string; hidden: boolean }[];
+  } | null;
+};
 
 export interface IndustryStore {
   fields(): Promise<Field[]>;
   field(filter: { id: string } | { code: string }): Promise<Field | null>;
-  statistics(batchId: string, accountId?: string): Promise<FieldStatistic[]>;
+  statistics(batchId: string, accountId?: string): Promise<IndustryStatistics>;
   save(field: Field, update: IndustryUpdate): Promise<void>;
 }

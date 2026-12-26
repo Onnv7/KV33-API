@@ -26,8 +26,6 @@ import {
   FacilityAppendix,
   FacilityRecordStatus,
   FacilityStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
   Role,
 } from '../../../shared/domain/enums';
 import {
@@ -68,28 +66,26 @@ const facilityBody = {
   name: 'Test facility',
   facilityStatus: FacilityStatus.ACTIVE,
   facilityRecordStatus: FacilityRecordStatus.NEW,
-  ownerType: OwnerType.ORGANIZATION,
+
   pc07RecordCode: 'PC07',
   commandCenter,
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
-  facilityAppendixList: [appendix.name],
+
   industryId: industry.id,
 };
 const created = {
   customValues: null,
   id: 'facility-1',
   name: 'Test facility',
-  ownerType: 'ORGANIZATION',
+
   pc07RecordCode: 'PC07',
   commandCenter,
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  fireSafetyApprovalStatus: 'APPROVED_AND_ACCEPTED',
-  facilityAppendixList: ['APPENDIX_3'],
+
   industry: { id: 'industry-1', name: 'Industry' },
 };
 
@@ -98,7 +94,7 @@ function facilityEntity() {
     ...created,
     facilityStatus: facilityBody.facilityStatus,
     industry,
-    facilityAppendixList: [appendix],
+
     managementHistoryList: [
       { batch, account, facilityRecordStatus: FacilityRecordStatus.NEW },
     ],
@@ -219,14 +215,13 @@ describe('Facility HTTP persistence', () => {
       id: 'facility-1',
       name: body.name,
       facilityStatus: body.facilityStatus,
-      ownerType: body.ownerType,
+
       pc07RecordCode: body.pc07RecordCode,
       commandCenter: body.commandCenter,
       streetName: body.streetName,
       neighborhood: body.neighborhood,
       ward: body.ward,
-      fireSafetyApprovalStatus: body.fireSafetyApprovalStatus,
-      facilityAppendixList: [appendix],
+
       industry,
       managementHistoryList: [
         { facilityRecordStatus: body.facilityRecordStatus, account, batch },
@@ -269,8 +264,7 @@ describe('Facility HTTP persistence', () => {
       [
         {
           ...persistedCreation(secondBody),
-          facilityAppendixList: [otherAppendix],
-          fireSafetyApprovalStatus: null,
+
           customValues: null,
         },
       ],
@@ -280,7 +274,6 @@ describe('Facility HTTP persistence', () => {
   it('saves all updated fields and clears approval without appendix 3', async () => {
     const stored = {
       ...facilityEntity(),
-      fireSafetyApprovalStatus: null,
     };
     stored.commandCenter = {
       ...stored.commandCenter,
@@ -294,7 +287,7 @@ describe('Facility HTTP persistence', () => {
       name: 'Updated facility',
       facilityStatus: FacilityStatus.INACTIVE,
       facilityRecordStatus: FacilityRecordStatus.ENDED,
-      ownerType: OwnerType.INDIVIDUAL,
+
       pc07RecordCode: 'PC07-new',
       commandCenter: {
         code: 'CC2',
@@ -302,8 +295,7 @@ describe('Facility HTTP persistence', () => {
       streetName: 'New street',
       neighborhood: 'New quarter',
       ward: 'New ward',
-      fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
-      facilityAppendixList: [otherAppendix.name],
+
       industryId: nextIndustry.id,
     };
     facilities.findOne.mockResolvedValue(stored);
@@ -318,7 +310,6 @@ describe('Facility HTTP persistence', () => {
     expect(response.status).toBe(200);
     const expected = persistedCreation({
       ...body,
-      facilityAppendixList: [appendix.name],
     });
     expect(facilities.save.mock.calls).toEqual([
       [
@@ -326,8 +317,7 @@ describe('Facility HTTP persistence', () => {
           ...expected,
           commandCenter: { ...body.commandCenter, id: 'command-1' },
           industry: nextIndustry,
-          fireSafetyApprovalStatus: null,
-          facilityAppendixList: [otherAppendix],
+
           editedBy: account,
           updatedAt: expect.any(Date) as unknown,
           inspectionList: [],

@@ -19,7 +19,7 @@ export class TableColumnEntity {
   builtinKey: string | null;
 
   @Column({ type: 'varchar', length: 20, nullable: true })
-  role: 'insurance' | null;
+  role: 'insurance' | 'ownerType' | 'appendix' | 'approval' | null;
 
   @Column({ type: 'varchar', length: 100 })
   label: string;

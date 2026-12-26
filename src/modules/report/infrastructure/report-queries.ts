@@ -1,3 +1,7 @@
+import {
+  visibleColumns,
+  visibleValues,
+} from '../../table-column/infrastructure/column-filters';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
@@ -25,8 +29,6 @@ import {
 } from './column-facets';
 import { applyFacetFilters, selectFacets } from './facets';
 import {
-  facilityGroup,
-  withFacilityGroup,
   inspectionVisitQuery,
   officerName,
   inRange,
@@ -52,12 +54,10 @@ const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
 type Query = SelectQueryBuilder<InspectionEntity>;
 type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed' | 'type'> &
-  Omit<StoredSchedule['facility'], 'id' | 'group' | 'inAppendix7'> & {
+  Omit<StoredSchedule['facility'], 'id'> & {
     typeId: string;
     typeName: string;
     facilityId: string;
-    facilityGroup: number | string | null;
-    inAppendix7: number | string | null;
     postponed: number;
   };
 type RawReport = RawSchedule &
@@ -80,8 +80,9 @@ type RawReport = RawSchedule &
     editorLastName: string | null;
   };
 
-function scheduleOf(row: RawSchedule): StoredSchedule {
+function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
   return {
+    facilityValues: visibleValues(row.facilityValues, columns),
     id: row.id,
     officerId: row.officerId,
     officerName: row.officerName,
@@ -94,9 +95,6 @@ function scheduleOf(row: RawSchedule): StoredSchedule {
       address: row.address,
       ward: row.ward,
       pc07RecordCode: row.pc07RecordCode,
-      ownerType: row.ownerType,
-      group: facilityGroup(row.facilityGroup),
-      inAppendix7: Number(row.inAppendix7) === 1,
     },
   };
 }
@@ -105,9 +103,9 @@ function nullableBoolean(value: number | null) {
   return value === null ? null : Boolean(Number(value));
 }
 
-function reportOf(row: RawReport): StoredReport {
+function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
   return {
-    ...scheduleOf(row),
+    ...scheduleOf(row, columns),
     reportedOn: inspectionToday(row.reportedAt),
     facilityStatus: row.facilityStatus,
     insuranceRequired: nullableBoolean(row.insuranceRequired),
@@ -163,7 +161,7 @@ function reported(query: Query, range: Partial<SummaryQuery>) {
 }
 
 function selectSchedule(query: Query) {
-  return withFacilityGroup(query)
+  return query
     .innerJoin('i.type', 'type')
     .addSelect('i.id', 'id')
     .addSelect('type.id', 'typeId')
@@ -178,9 +176,7 @@ function selectSchedule(query: Query) {
     )
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
-    .addSelect('facility.ownerType', 'ownerType')
-    .addSelect('appendixGroup.facilityGroup', 'facilityGroup')
-    .addSelect('appendixGroup.inAppendix7', 'inAppendix7');
+    .addSelect('facility.customValues', 'facilityValues');
 }
 
 const reportTables: ColumnTable[] = ['report', 'facility'];
@@ -195,7 +191,10 @@ export async function queryPending(
     .andWhere(pending, { today })
     .orderBy(scheduledDay, 'ASC')
     .addOrderBy('i.id', 'ASC');
-  return selectPage(rows, filters, scheduleOf);
+  const columns = await visibleColumns(manager, 'facility');
+  return selectPage(rows, filters, (row: RawSchedule) =>
+    scheduleOf(row, columns),
+  );
 }
 
 export async function queryReports(
@@ -222,7 +221,8 @@ export async function queryReports(
     .addOrderBy('i.id', 'DESC');
   if (filters.onlyLate) rows.andWhere(late);
   if (filters.withoutPenalty) rows.andWhere('i.penalty_id IS NULL');
-  return selectPage(rows, filters, reportOf);
+  const columns = await visibleColumns(manager, 'facility');
+  return selectPage(rows, filters, (row: RawReport) => reportOf(row, columns));
 }
 
 type RawTotals = Record<string, string | number | null>;
@@ -233,14 +233,12 @@ async function reportGroups(
   columns: TableColumn[],
   insurance: ColumnFacet | undefined,
 ): Promise<ReportGroup[]> {
-  const query = withFacilityGroup(reported(base(manager, filters), filters))
-    .addSelect('appendixGroup.facilityGroup', 'legacyGroup')
+  const query = reported(base(manager, filters), filters)
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('COUNT(*)', 'visits')
     .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
     .groupBy('officer.id')
     .addGroupBy(officerName)
-    .addGroupBy('appendixGroup.facilityGroup')
     .addGroupBy('i.facilityStatus');
   selectColumnSums(query, 'report', columns);
   if (insurance) {
@@ -267,7 +265,6 @@ async function reportGroups(
     officerId: row.officerId,
     officerName: row.officerName,
     facilityStatus: row.facilityStatus,
-    group: facilityGroup(row.legacyGroup),
     visits: Number(row.visits),
     late: Number(row.late),
     sums: columnSumsOf(row, columns),

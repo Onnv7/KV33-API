@@ -23,8 +23,6 @@ function FacetFilter(values?: string[]) {
 }
 
 export class FacetFilterRequest implements FacetFilters {
-  @FacetFilter(facetEnumValues.appendix) appendix?: string;
-  @FacetFilter(facetEnumValues.ownerType) ownerType?: string;
   @FacetFilter() field?: string;
   @FacetFilter() industry?: string;
   @FacetFilter() ward?: string;
@@ -42,6 +40,8 @@ export class FacetFilterRequest implements FacetFilters {
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(20)
-  @Matches(/^[\da-f-]{36}:(?:[\da-f-]{36}|true|none)$/, { each: true })
+  @Matches(/^[\da-f-]{36}:(?:[\da-f-]{36}|[A-Z][A-Z0-9_]*|true|none)$/, {
+    each: true,
+  })
   columns?: string[];
 }

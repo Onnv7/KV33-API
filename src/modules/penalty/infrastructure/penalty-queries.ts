@@ -1,5 +1,8 @@
 import type { EntityManager } from 'typeorm';
-import { FacilityAppendix } from '../../../shared/domain/enums';
+import {
+  visibleColumns,
+  visibleValues,
+} from '../../table-column/infrastructure/column-filters';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { SummaryQuery } from '../../report/application/report-port';
@@ -16,7 +19,6 @@ import {
   type ResolvedFilters,
 } from '../../report/infrastructure/column-facets';
 import {
-  appendixMemberships,
   applyFacetFilters,
   selectFacetNames,
   selectFacets,
@@ -45,9 +47,8 @@ type RawPenalty = Omit<
   | 'inspectionReportedOn'
   | 'penaltyReportedOn'
 > &
-  Omit<StoredPenalty['facility'], 'id' | 'appendices'> & {
+  Omit<StoredPenalty['facility'], 'id'> & {
     facilityId: string;
-    appendixNames: string | null;
     typeId: string;
     typeName: string;
     inspectionReportedAt: Date;
@@ -57,20 +58,16 @@ type RawPenalty = Omit<
     editorLastName: string | null;
   };
 
-function penaltyOf(row: RawPenalty): StoredPenalty {
-  const appendixNames = row.appendixNames?.split(',') ?? [];
+function penaltyOf(row: RawPenalty, columns: TableColumn[]): StoredPenalty {
   return {
     inspectionId: row.inspectionId,
+    facilityValues: visibleValues(row.facilityValues, columns),
     facility: {
       id: row.facilityId,
       name: row.name,
       address: row.address,
       ward: row.ward,
       pc07RecordCode: row.pc07RecordCode,
-      ownerType: row.ownerType,
-      appendices: Object.values(FacilityAppendix).filter((appendix) =>
-        appendixNames.includes(appendix),
-      ),
       field: row.field,
       industry: row.industry,
       status: row.status,
@@ -131,13 +128,7 @@ export async function queryPenalties(
     )
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
-    .addSelect('facility.ownerType', 'ownerType')
-    .addSelect(
-      appendixMemberships(query)
-        .select('GROUP_CONCAT(membershipAppendix.name)')
-        .getQuery(),
-      'appendixNames',
-    )
+    .addSelect('facility.customValues', 'facilityValues')
     .addSelect('facility.facilityStatus', 'status')
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
@@ -149,7 +140,10 @@ export async function queryPenalties(
     .addSelect('editorProfile.lastName', 'editorLastName')
     .orderBy('penalty.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
-  return selectPage(query, filters, penaltyOf);
+  const columns = await visibleColumns(manager, 'facility');
+  return selectPage(query, filters, (row: RawPenalty) =>
+    penaltyOf(row, columns),
+  );
 }
 
 type RawTotals = Record<string, number | string | null>;

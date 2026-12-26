@@ -11,12 +11,7 @@ import {
 } from './facility.response';
 import { CreateFacilityResponse } from './facility-write.response';
 
-import {
-  FacilityAppendix,
-  FacilityRecordStatus,
-  FireSafetyApprovalStatus,
-  OwnerType,
-} from '../../../shared/domain/enums';
+import { FacilityRecordStatus } from '../../../shared/domain/enums';
 const FACILITY = {
   CREATE_FACILITY: {
     summary: 'Create a new facility',
@@ -89,35 +84,16 @@ export const SwaggerConstant = {
   },
 };
 export const SwaggerQuery = {
+  FACILITY_COLUMNS_FILTER: {
+    name: 'columns',
+    type: String,
+    isArray: true,
+    required: false,
+  },
   FACILITY_STATUS_FACILITY_FILTER: {
     name: 'status',
     enum: FacilityRecordStatus,
     example: [FacilityRecordStatus.ACTIVE, FacilityRecordStatus.NEW],
-    type: String,
-    isArray: true,
-  },
-  OWNER_TYPE_FACILITY_FILTER: {
-    name: 'ownerType',
-    enum: OwnerType,
-    example: [OwnerType.INDIVIDUAL, OwnerType.ORGANIZATION],
-    type: String,
-    isArray: true,
-  },
-  FIRE_SAFETY_APPROVAL_STATUS_FACILITY_FILTER: {
-    name: 'fireSafetyApprovalStatus',
-    enum: FireSafetyApprovalStatus,
-    example: [
-      FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
-      FireSafetyApprovalStatus.APPROVED_NOT_ACCEPTED,
-    ],
-    type: String,
-    isArray: true,
-  },
-  APPENDIX_FACILITY_FILTER: {
-    name: 'facilityAppendixList',
-    enum: FacilityAppendix,
-    example: [FacilityAppendix.APPENDIX_2_GROUP_1],
-    description: 'Facility appendix',
     type: String,
     isArray: true,
   },

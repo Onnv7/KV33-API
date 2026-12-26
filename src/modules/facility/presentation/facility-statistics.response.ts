@@ -1,4 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { FacilityColumnStatistics } from '../domain/facility-statistics';
+
+class FacilityOptionCountResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() count: number;
+}
+
+class FacilityColumnStatisticsResponse implements FacilityColumnStatistics {
+  @ApiProperty() id: string;
+  @ApiProperty() label: string;
+  @ApiProperty() multiple: boolean;
+  @ApiProperty({
+    enum: ['insurance', 'ownerType', 'appendix', 'approval'],
+    nullable: true,
+  })
+  role: FacilityColumnStatistics['role'];
+  @ApiProperty({ type: [FacilityOptionCountResponse] })
+  rows: FacilityOptionCountResponse[];
+}
 
 export class GetFacilityStatisticsResponse {
   @ApiProperty()
@@ -9,57 +29,8 @@ export class GetFacilityStatisticsResponse {
     ended: number;
   };
 
-  @ApiProperty()
-  facilityAppendixStatistics: {
-    appendix2Group1: number;
-    appendix2Group2: number;
-    appendix3: number;
-    appendix4: number;
-  };
-
-  @ApiProperty()
-  fireSafetyApprovalStatistics: {
-    notSubjectToApproval: number;
-    approvedAndAccepted: number;
-    approvedNotAccepted: number;
-    notApprovedNotAccepted: number;
-  };
-
-  @ApiProperty()
-  ownerTypeStatistics: {
-    individual: number;
-    organization: number;
-  };
+  @ApiProperty({ type: [FacilityColumnStatisticsResponse] })
+  columns: FacilityColumnStatisticsResponse[];
 }
 
-export class GetMyFacilityStatisticsResponse {
-  @ApiProperty()
-  totalFacilities: {
-    total: number;
-    active: number;
-    new: number;
-    ended: number;
-  };
-
-  @ApiProperty()
-  facilityAppendixStatistics: {
-    appendix2Group1: number;
-    appendix2Group2: number;
-    appendix3: number;
-    appendix4: number;
-  };
-
-  @ApiProperty()
-  fireSafetyApprovalStatistics: {
-    notSubjectToApproval: number;
-    approvedAndAccepted: number;
-    approvedNotAccepted: number;
-    notApprovedNotAccepted: number;
-  };
-
-  @ApiProperty()
-  ownerTypeStatistics: {
-    individual: number;
-    organization: number;
-  };
-}
+export class GetMyFacilityStatisticsResponse extends GetFacilityStatisticsResponse {}

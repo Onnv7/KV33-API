@@ -1,5 +1,4 @@
 import type { SelectQueryBuilder } from 'typeorm';
-import { AppendixEntity } from '../../../database/entities/appendix.entity';
 import type { InspectionEntity } from '../../../database/entities/inspection.entity';
 import {
   facetNames,
@@ -19,11 +18,6 @@ const definitions: Record<
   Facet,
   { id: string; name?: string; joins?: readonly Join[] }
 > = {
-  appendix: {
-    id: 'facetAppendix.name',
-    joins: [['facility.facilityAppendixList', 'facetAppendix']],
-  },
-  ownerType: { id: 'facility.ownerType' },
   field: {
     id: 'facetField.id',
     name: 'facetField.name',
@@ -56,18 +50,6 @@ function joinFacet(query: Query, facet: Facet) {
   return definitions[facet];
 }
 
-export function appendixMemberships(query: Query) {
-  return query
-    .subQuery()
-    .from(AppendixEntity, 'membershipAppendix')
-    .innerJoin(
-      'facility_appendix',
-      'membership',
-      'membership.appendix_id = membershipAppendix.id',
-    )
-    .where('membership.facility_id = facility.id');
-}
-
 export function applyFacetFilters(
   query: Query,
   filters: ResolvedFilters<FacetFilters>,
@@ -76,19 +58,9 @@ export function applyFacetFilters(
     const value = filters[facet];
     if (value === undefined) continue;
     const param = `filter_${facet}`;
-    if (facet === 'appendix') {
-      const memberships = appendixMemberships(query).select('1');
-      if (value !== 'none')
-        memberships.andWhere(`membershipAppendix.name = :${param}`);
-      query.andWhere(
-        `${value === 'none' ? 'NOT EXISTS' : 'EXISTS'} ${memberships.getQuery()}`,
-        value === 'none' ? {} : { [param]: value },
-      );
-    } else {
-      const { id } = joinFacet(query, facet);
-      if (value === 'none') query.andWhere(`${id} IS NULL`);
-      else query.andWhere(`${id} = :${param}`, { [param]: value });
-    }
+    const { id } = joinFacet(query, facet);
+    if (value === 'none') query.andWhere(`${id} IS NULL`);
+    else query.andWhere(`${id} = :${param}`, { [param]: value });
   }
   return applyColumnFilters(query, filters);
 }

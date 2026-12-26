@@ -1,0 +1,154 @@
+import type { DataSource } from 'typeorm';
+import { FacilityRecordStatus } from '../../../shared/domain/enums';
+import type { TableColumn } from '../../table-column/domain/table-column';
+import { countColumn } from '../../table-column/infrastructure/column-counts';
+import { withColumnFacets } from '../../table-column/infrastructure/column-filters';
+import { FacilityRepository } from './facility.repository';
+
+jest.mock('../../table-column/infrastructure/column-counts', () => ({
+  countColumn: jest.fn(),
+}));
+jest.mock('../../table-column/infrastructure/column-filters', () => ({
+  ...jest.requireActual<
+    typeof import('../../table-column/infrastructure/column-filters')
+  >('../../table-column/infrastructure/column-filters'),
+  withColumnFacets: jest.fn(),
+}));
+
+const column: TableColumn = {
+  id: 'column',
+  label: 'Choice',
+  role: 'appendix',
+  linkedRole: null,
+  builtin: false,
+  type: 'MULTI_DROPLIST',
+  hidden: false,
+  locked: false,
+  required: true,
+  rules: {},
+  options: [],
+};
+
+function repository() {
+  const queries: ReturnType<typeof builder>[] = [];
+  function builder() {
+    return {
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      getRawOne: jest.fn().mockResolvedValue({ total: '3' }),
+      getRawMany: jest
+        .fn()
+        .mockResolvedValue([
+          { facilityRecordStatus: FacilityRecordStatus.NEW, count: '3' },
+        ]),
+    };
+  }
+  const store = new FacilityRepository(
+    { createEntityManager: () => ({}) } as unknown as DataSource,
+    {} as never,
+  );
+  jest.spyOn(store, 'createQueryBuilder').mockImplementation(() => {
+    const query = builder();
+    queries.push(query);
+    return query as never;
+  });
+  return { store, queries };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest
+    .mocked(withColumnFacets)
+    .mockImplementation((_manager, _tables, filters) =>
+      Promise.resolve({
+        ...filters,
+        columnFacets: [
+          { table: 'facility', column },
+          { table: 'facility', column: { ...column, id: 'second' } },
+        ],
+      }),
+    );
+});
+
+it.each([undefined, 'account'])(
+  'keeps batch and account scope for every statistics column: %s',
+  async (accountId) => {
+    const statistics = {
+      id: 'column',
+      label: 'Choice',
+      multiple: true,
+      role: 'appendix' as const,
+      rows: [{ id: 'none', name: '', count: 3 }],
+    };
+    jest.mocked(countColumn).mockResolvedValue(statistics);
+    const { store } = repository();
+    const result = await store.getStatisticsRaw('batch', accountId);
+    expect(result).toEqual({
+      totalFacilities: { total: '3' },
+      facilityStatusCounts: [
+        { facilityRecordStatus: FacilityRecordStatus.NEW, count: '3' },
+      ],
+      columns: [statistics, statistics],
+    });
+    expect(
+      jest.mocked(countColumn).mock.calls.map(([, column]) => column.id),
+    ).toEqual(['column', 'second']);
+    for (const [query] of jest.mocked(countColumn).mock.calls) {
+      const mock = query as unknown as {
+        where: jest.Mock;
+        andWhere: jest.Mock;
+      };
+      expect(mock.where).toHaveBeenCalledWith(
+        'facility.isDeleted = :isDeleted',
+        { isDeleted: false },
+      );
+      expect(mock.andWhere).toHaveBeenCalledWith('batch.id = :batchId', {
+        batchId: 'batch',
+      });
+      if (accountId)
+        expect(mock.andWhere).toHaveBeenCalledWith('account.id = :accountId', {
+          accountId,
+        });
+    }
+  },
+);
+
+it.each([false, true])(
+  'uses the shared custom filters for the account list: %s',
+  async (scoped) => {
+    const { store, queries } = repository();
+    const options = {
+      batchId: 'batch',
+      page: 2,
+      pageSize: 5,
+      filters: { columns: ['column:APPENDIX_3'] },
+    };
+    if (scoped)
+      await store.findAllByAccount({ ...options, accountId: 'account' });
+    else await store.findAllWithFilters(options);
+    expect(withColumnFacets).toHaveBeenCalledWith(
+      store.manager,
+      ['facility'],
+      options.filters,
+    );
+    expect(queries[0].andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('JSON_CONTAINS(facility.customValues'),
+      { columnFilter0: 'APPENDIX_3' },
+    );
+    expect(queries[0].skip).toHaveBeenCalledWith(5);
+    expect(queries[0].take).toHaveBeenCalledWith(5);
+    expect(
+      JSON.stringify(queries[0].leftJoinAndSelect.mock.calls),
+    ).not.toContain('facilityAppendixList');
+  },
+);

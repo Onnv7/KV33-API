@@ -34,3 +34,32 @@ it('gives fresh fake facilities custom values without writing legacy fields', ()
     );
   }
 });
+
+it('seeds classification by role after label overrides and orders appendix values by options', () => {
+  const [facility] = readSeed<SeedFacility>(
+    'src/database/seeds/data/fake/facility.data.json',
+  );
+  const options = [
+    'APPENDIX_7',
+    'APPENDIX_3',
+    'APPENDIX_2_GROUP_2',
+    'APPENDIX_2_GROUP_1',
+  ].map((id) => ({ id, label: id, hidden: false }));
+  const values = seedFacilityCustomValues(facility, [
+    { id: 'owner', role: 'ownerType', label: 'Renamed owner' },
+    { id: 'approval', role: 'approval', label: 'Renamed approval' },
+    {
+      id: 'appendix',
+      role: 'appendix',
+      label: 'Renamed classification',
+      options,
+    },
+  ]);
+  expect(values).toEqual({
+    owner: facility.ownerType,
+    approval: facility.fireSafetyApprovalStatus,
+    appendix: options
+      .filter(({ id }) => facility.facilityAppendixList.includes(id as never))
+      .map(({ id }) => id),
+  });
+});

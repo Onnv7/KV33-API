@@ -1,3 +1,7 @@
+import {
+  visibleColumns,
+  visibleValues,
+} from '../../table-column/infrastructure/column-filters';
 import { officerRole } from './inspection-schedule-persistence';
 import { Injectable } from '@nestjs/common';
 
@@ -63,11 +67,16 @@ export class TypeOrmInspectionStore implements InspectionStore {
   async list(query: InspectionListQuery, today: string) {
     const [inspections, totalItems] =
       await this.inspections.getInspectionScheduleList(query, today);
+    const columns = await visibleColumns(this.inspections.manager, 'facility');
     const schedules = inspections.map((inspection) => {
       const { id, name, streetName, neighborhood, ward } = inspection.facility;
       const latest = latestDate(inspection);
       return {
         id: inspection.id,
+        facilityValues: visibleValues(
+          inspection.facility.customValues,
+          columns,
+        ),
         facility: {
           id,
           name,

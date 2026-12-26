@@ -8,7 +8,7 @@ import {
 } from '../domain/table-column';
 
 class ColumnOptionResponse {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty()
   id: string;
 
   @ApiProperty()
@@ -39,8 +39,14 @@ export class TableColumnResponse implements TableColumn {
   @ApiProperty()
   builtin: boolean;
 
-  @ApiProperty({ enum: ['insurance'], nullable: true })
-  role: 'insurance' | null;
+  @ApiProperty({
+    enum: ['insurance', 'ownerType', 'appendix', 'approval'],
+    nullable: true,
+  })
+  role: 'insurance' | 'ownerType' | 'appendix' | 'approval' | null;
+
+  @ApiProperty({ enum: ['ownerType', 'appendix'], nullable: true })
+  linkedRole: 'ownerType' | 'appendix' | null;
 
   @ApiProperty()
   label: string;
