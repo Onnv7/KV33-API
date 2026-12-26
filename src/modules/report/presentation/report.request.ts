@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+} from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   Allow,
@@ -16,6 +20,7 @@ import {
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
 import { FacilityStatus } from '../../../shared/domain/enums';
+import { FacetFilterRequest } from './facet.request';
 
 class OfficerFilterRequest {
   @ApiPropertyOptional()
@@ -44,7 +49,12 @@ export class PendingReportRequest extends OfficerFilterRequest {
   keyword?: string;
 }
 
-export class ReportListRequest extends PendingReportRequest {
+export class FacetedPageRequest extends IntersectionType(
+  PendingReportRequest,
+  FacetFilterRequest,
+) {}
+
+export class ReportListRequest extends FacetedPageRequest {
   @ApiPropertyOptional({ format: 'date' })
   @Allow()
   from?: string;
@@ -70,7 +80,10 @@ export class ReportListRequest extends PendingReportRequest {
   withoutPenalty?: boolean;
 }
 
-export class ReportSummaryRequest extends OfficerFilterRequest {
+export class ReportSummaryRequest extends IntersectionType(
+  OfficerFilterRequest,
+  FacetFilterRequest,
+) {
   @ApiProperty({ format: 'date' })
   @Allow()
   from: string;

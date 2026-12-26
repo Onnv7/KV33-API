@@ -1,5 +1,15 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OwnerType } from '../../../shared/domain/enums';
+import {
+  ApiExtraModels,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
+import {
+  FacilityAppendix,
+  FacilityStatus,
+  OwnerType,
+} from '../../../shared/domain/enums';
+import type { Facets } from '../../report/application/facets';
+import { facetSchema } from '../../report/presentation/facet.swagger';
 import {
   PaginationResponse,
   ReportLastUpdateResponse,
@@ -11,7 +21,11 @@ class InspectionTypeResponse {
 }
 
 class PenaltyFacilityResponse {
-  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
+  @ApiProperty({ enum: FacilityAppendix, isArray: true }) appendices: string[];
+  @ApiProperty({ type: String, nullable: true }) field: string | null;
+  @ApiProperty({ type: String, nullable: true }) industry: string | null;
+  @ApiProperty({ enum: FacilityStatus, nullable: true })
+  status: FacilityStatus | null;
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() address: string;
@@ -56,31 +70,14 @@ class DayPenaltyResponse extends PenaltyTotalsResponse {
   @ApiProperty({ format: 'date' }) day: string;
 }
 
-class OwnerTypePenaltyResponse extends PenaltyTotalsResponse {
-  @ApiProperty({ enum: OwnerType, nullable: true }) ownerType: OwnerType | null;
-}
-
-class OfficerPenaltyResponse extends PenaltyTotalsResponse {
-  @ApiProperty() officerId: string;
-  @ApiProperty() officerName: string;
-}
-
-class GroupPenaltyResponse extends PenaltyTotalsResponse {
-  @ApiProperty({ enum: [1, 2], nullable: true }) group: 1 | 2 | null;
-}
-
-class TypePenaltyResponse extends PenaltyTotalsResponse {
+class PenaltyFacetResponse extends PenaltyTotalsResponse {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
 }
 
+@ApiExtraModels(PenaltyFacetResponse)
 export class PenaltySummaryResponse extends PenaltyTotalsResponse {
-  @ApiProperty({ type: [GroupPenaltyResponse] })
-  byGroup: GroupPenaltyResponse[];
-  @ApiProperty({ type: [TypePenaltyResponse] }) byType: TypePenaltyResponse[];
   @ApiProperty({ type: [DayPenaltyResponse] }) byDay: DayPenaltyResponse[];
-  @ApiProperty({ type: [OwnerTypePenaltyResponse] })
-  byOwnerType: OwnerTypePenaltyResponse[];
-  @ApiProperty({ type: [OfficerPenaltyResponse] })
-  officers: OfficerPenaltyResponse[];
+  @ApiProperty(facetSchema(PenaltyFacetResponse))
+  facets: Facets<PenaltyTotalsResponse>;
 }

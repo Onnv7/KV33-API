@@ -1,6 +1,7 @@
-import type { OwnerType } from '../../../shared/domain/enums';
+import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
+import type { FacetFilters, Facets } from '../../report/application/facets';
 import type {
   PendingQuery,
   ReportPage,
@@ -17,15 +18,17 @@ export class PenaltyError extends Error {
 }
 
 export type PenaltyListQuery = PendingQuery &
-  Partial<Pick<SummaryQuery, 'from' | 'to'>> & {
-    group?: '1' | '2' | 'none';
-    ownerType?: OwnerType | 'none';
-    typeId?: string;
-  };
+  FacetFilters &
+  Partial<Pick<SummaryQuery, 'from' | 'to'>>;
 
 export type StoredPenalty = PenaltyFields & {
   inspectionId: string;
-  facility: Omit<StoredSchedule['facility'], 'inAppendix7'>;
+  facility: Omit<StoredSchedule['facility'], 'group' | 'inAppendix7'> & {
+    appendices: string[];
+    field: string | null;
+    industry: string | null;
+    status: FacilityStatus | null;
+  };
   inspectionType: StoredSchedule['type'];
   violationDescription: string;
   officerId: string;
@@ -41,14 +44,8 @@ export type PenaltyTotals = Omit<PenaltyFields, 'violationDescription'> & {
 };
 
 export type PenaltySummary = PenaltyTotals & {
-  byGroup: (PenaltyTotals & { group: 1 | 2 | null })[];
-  byType: (PenaltyTotals & { id: string; name: string })[];
   byDay: (PenaltyTotals & { day: string })[];
-  byOwnerType: (PenaltyTotals & {
-    ownerType: StoredPenalty['facility']['ownerType'];
-  })[];
-  officers: (PenaltyTotals &
-    Pick<StoredPenalty, 'officerId' | 'officerName'>)[];
+  facets: Facets<PenaltyTotals>;
 };
 
 export interface PenaltyStore {

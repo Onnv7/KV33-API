@@ -10,6 +10,7 @@ import type {
   ScheduleGroup,
 } from '../domain/report-summary';
 import type { WindowSettings } from '../domain/report-window';
+import type { FacetFilters, Facets } from './facets';
 
 export type CatalogItem = { id: string; name: string };
 
@@ -29,7 +30,16 @@ export class ReportError extends Error {
   }
 }
 
-export type SummaryQuery = { from: string; to: string; officerId?: string };
+export type SummaryQuery = FacetFilters & {
+  from: string;
+  to: string;
+  officerId?: string;
+};
+export type ReportFacetTotals = {
+  visits: number;
+  facilities: number;
+  guidelineCount: number;
+};
 export type PendingQuery = {
   page: number;
   pageSize: number;
@@ -37,6 +47,7 @@ export type PendingQuery = {
   keyword?: string;
 };
 export type ReportListQuery = PendingQuery &
+  FacetFilters &
   Partial<Pick<SummaryQuery, 'from' | 'to'>> & {
     onlyLate?: boolean;
     withoutPenalty?: boolean;
@@ -93,6 +104,7 @@ export interface ReportStore {
     types: CatalogVisits[];
     agencies: CatalogVisits[];
     days: DayVisits[];
+    facets: Facets<ReportFacetTotals>;
   }>;
   findWindow(): Promise<WindowSettings | null>;
   saveWindow(actorId: string, settings: WindowSettings): Promise<void>;

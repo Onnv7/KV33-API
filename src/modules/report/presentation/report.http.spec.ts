@@ -6,7 +6,14 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { FacilityStatus, OwnerType, Role } from '../../../shared/domain/enums';
+import {
+  FacilityAppendix,
+  FacilityStatus,
+  OwnerType,
+  Role,
+} from '../../../shared/domain/enums';
+import type { Facets } from '../application/facets';
+import type { ReportFacetTotals } from '../application/report-port';
 import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
@@ -29,6 +36,16 @@ import { ReportController } from './report.controller';
 const path = '/api/report';
 const itemPath = `${path}/inspection-1`;
 const range = { from: '2026-12-23', to: '2026-12-25' };
+const emptyFacets: Facets<ReportFacetTotals> = {
+  appendix: [],
+  ownerType: [],
+  field: [],
+  industry: [],
+  ward: [],
+  facilityStatus: [],
+  type: [],
+  officer: [],
+};
 const actorId = 'officer-1';
 const schedule: StoredSchedule = {
   id: 'inspection-1',
@@ -171,6 +188,7 @@ describe('Report HTTP contract', () => {
       types: [],
       agencies: [],
       days: [],
+      facets: emptyFacets,
     });
   });
 
@@ -382,11 +400,22 @@ describe('Report HTTP contract', () => {
       .expect(200);
     await api()
       .get(path)
-      .query({ officerId, onlyLate: true, ...range })
+      .query({
+        officerId,
+        officer: officerId,
+        industry: 'unknown-id',
+        onlyLate: true,
+        ...range,
+      })
       .expect(200);
     await api()
       .get(`${path}/summary`)
-      .query({ officerId, ...range })
+      .query({
+        officerId,
+        officer: officerId,
+        industry: 'unknown-id',
+        ...range,
+      })
       .expect(200);
     expect(store.pending).toHaveBeenCalledWith(
       { officerId: actorId, page: 2, pageSize: 3, keyword: 'station' },
@@ -394,13 +423,20 @@ describe('Report HTTP contract', () => {
     );
     expect(store.list).toHaveBeenCalledWith({
       officerId: actorId,
+      officer: officerId,
+      industry: 'unknown-id',
       page: 1,
       pageSize: 10,
       onlyLate: true,
       ...range,
     });
     expect(store.groups).toHaveBeenCalledWith(
-      { officerId: actorId, ...range },
+      {
+        officerId: actorId,
+        officer: officerId,
+        industry: 'unknown-id',
+        ...range,
+      },
       '2026-12-25',
     );
   });
@@ -442,6 +478,18 @@ describe('Report HTTP contract', () => {
 
   it('returns the summary for a supplied visit range', async () => {
     const counts = { officerId: actorId, officerName: schedule.officerName };
+    const facets = {
+      ...emptyFacets,
+      appendix: [
+        {
+          id: FacilityAppendix.APPENDIX_3,
+          name: FacilityAppendix.APPENDIX_3,
+          visits: 1,
+          facilities: 1,
+          guidelineCount: 0,
+        },
+      ],
+    };
     store.groups.mockResolvedValue({
       reports: [
         {
@@ -460,6 +508,7 @@ describe('Report HTTP contract', () => {
       types: [],
       agencies: [],
       days: [{ day: '2026-12-25', visits: 1, late: 1 }],
+      facets,
     });
     await api()
       .get(`${path}/summary`)
@@ -469,6 +518,7 @@ describe('Report HTTP contract', () => {
         expect(body).toMatchObject({
           data: {
             visits: 1,
+            facets,
             group1: 1,
             late: 1,
             byDay: [{ day: '2026-12-25', visits: 1, late: 1 }],
@@ -488,6 +538,16 @@ describe('Report HTTP contract', () => {
         });
       });
   });
+
+  it.each(['appendix=unknown', 'field=A&field=B', `ward=${'a'.repeat(101)}`])(
+    'rejects invalid facet filters on both endpoints (%s)',
+    async (filter) => {
+      await api().get(`${path}?${filter}`).expect(400);
+      await api().get(`${path}/summary?${filter}`).query(range).expect(400);
+      expect(store.list).not.toHaveBeenCalled();
+      expect(store.groups).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not label a postponed report as late', async () => {
     store.list.mockResolvedValue({

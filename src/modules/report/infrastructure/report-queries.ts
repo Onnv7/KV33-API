@@ -7,11 +7,14 @@ import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type {
   PendingQuery,
+  ReportFacetTotals,
   ReportListQuery,
   StoredReport,
   StoredSchedule,
   SummaryQuery,
 } from '../application/report-port';
+import type { FacetFilters } from '../application/facets';
+import { applyFacetFilters, selectFacets } from './facets';
 import {
   facilityGroup,
   withFacilityGroup,
@@ -131,9 +134,12 @@ function reportOf(row: RawReport): StoredReport {
 
 function base(
   manager: EntityManager,
-  filters: { officerId?: string; keyword?: string },
+  filters: FacetFilters & { officerId?: string; keyword?: string },
 ) {
-  return inspectionVisitQuery(manager, filters).leftJoin(
+  return applyFacetFilters(
+    inspectionVisitQuery(manager, filters),
+    filters,
+  ).leftJoin(
     (subquery) =>
       subquery
         .from(InspectionRescheduleEntity, 'r')
@@ -234,7 +240,7 @@ async function reportGroups(
   const rows = await withFacilityGroup(
     reported(base(manager, filters), filters),
   )
-    .addSelect('appendixGroup.facilityGroup', 'group')
+    .addSelect('appendixGroup.facilityGroup', 'legacyGroup')
     .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('COUNT(*)', 'visits')
     .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
@@ -255,10 +261,12 @@ async function reportGroups(
     .addGroupBy(officerName)
     .addGroupBy('appendixGroup.facilityGroup')
     .addGroupBy('i.facilityStatus')
-    .getRawMany<ReportGroup>();
-  return rows.map((row) => ({
+    .getRawMany<
+      Omit<ReportGroup, 'group'> & { legacyGroup: string | number | null }
+    >();
+  return rows.map(({ legacyGroup, ...row }) => ({
     ...row,
-    group: facilityGroup(row.group),
+    group: facilityGroup(legacyGroup),
     visits: Number(row.visits),
     late: Number(row.late),
     guidelines: Number(row.guidelines),
@@ -337,17 +345,37 @@ export async function queryReportGroups(
   filters: SummaryQuery,
   today: string,
 ) {
-  const [reports, schedules, types, agencies, days] = await Promise.all([
-    reportGroups(manager, filters),
-    scheduleGroups(manager, filters, today),
-    catalogVisits(manager, filters, 'type', InspectionTypeEntity),
-    catalogVisits(
-      manager,
-      filters,
-      'coordinatingAgencies',
-      CoordinatingAgencyEntity,
-    ),
-    dayVisits(manager, filters),
-  ]);
-  return { reports, schedules, types, agencies, days };
+  const facetTotals = reported(inspectionVisitQuery(manager, filters), filters)
+    .select('COUNT(*)', 'visits')
+    .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
+    .addSelect('SUM(i.guidelineCount)', 'guidelineCount');
+  applyFacetFilters(facetTotals, filters);
+  const [reports, schedules, types, agencies, days, facets] = await Promise.all(
+    [
+      reportGroups(manager, filters),
+      scheduleGroups(manager, filters, today),
+      catalogVisits(manager, filters, 'type', InspectionTypeEntity),
+      catalogVisits(
+        manager,
+        filters,
+        'coordinatingAgencies',
+        CoordinatingAgencyEntity,
+      ),
+      dayVisits(manager, filters),
+      selectFacets(
+        facetTotals,
+        'visits',
+        ({
+          visits,
+          facilities,
+          guidelineCount,
+        }: Record<keyof ReportFacetTotals, string | number | null>) => ({
+          visits: Number(visits),
+          facilities: Number(facilities),
+          guidelineCount: Number(guidelineCount),
+        }),
+      ),
+    ],
+  );
+  return { reports, schedules, types, agencies, days, facets };
 }

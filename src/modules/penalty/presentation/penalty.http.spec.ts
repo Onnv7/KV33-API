@@ -9,7 +9,11 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
-import { Role } from '../../../shared/domain/enums';
+import {
+  FacilityAppendix,
+  FacilityStatus,
+  Role,
+} from '../../../shared/domain/enums';
 import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
@@ -29,11 +33,24 @@ const totals = { ...fields, penalties: 1 };
 const summary = {
   ...totals,
   facilities: 1,
-  byGroup: [],
-  byType: [],
   byDay: [],
-  byOwnerType: [],
-  officers: [],
+  facets: {
+    appendix: [
+      {
+        id: FacilityAppendix.APPENDIX_3,
+        name: FacilityAppendix.APPENDIX_3,
+        ...totals,
+        facilities: 1,
+      },
+    ],
+    ownerType: [],
+    field: [],
+    industry: [],
+    ward: [],
+    facilityStatus: [],
+    type: [],
+    officer: [],
+  },
 };
 const row: StoredPenalty = {
   ...fields,
@@ -45,7 +62,10 @@ const row: StoredPenalty = {
     ward: 'Ward',
     pc07RecordCode: null,
     ownerType: null,
-    group: null,
+    appendices: [FacilityAppendix.APPENDIX_3, FacilityAppendix.APPENDIX_7],
+    field: 'Field',
+    industry: 'Industry',
+    status: FacilityStatus.ACTIVE,
   },
   inspectionType: { id: 'type-1', name: 'Type' },
   violationDescription: '',
@@ -253,18 +273,31 @@ describe('Penalty HTTP contract', () => {
     );
   });
 
-  it.each(['group=3', 'ownerType=bad', 'typeId='])(
-    'rejects invalid filter %s',
-    async (filter) => {
-      await api().get(`${path}?${filter}`).expect(400);
-    },
-  );
+  it.each([
+    'appendix=bad',
+    'ownerType=bad',
+    'facilityStatus=bad',
+    'ward=A&ward=B',
+    `type=${'a'.repeat(101)}`,
+  ])('rejects invalid filter %s', async (filter) => {
+    await api().get(`${path}?${filter}`).expect(400);
+    await api().get(`${path}/summary?${filter}`).query(range).expect(400);
+    expect(list).not.toHaveBeenCalled();
+    expect(summarize).not.toHaveBeenCalled();
+  });
 
   it.each([Role.INSPECTION_OFFICER, Role.LEADER, Role.DEPUTY, Role.ADMIN])(
     'applies list and summary scope for %s',
     async (userRole) => {
       role = userRole;
-      const requested = { ...range, officerId: 'other-officer' };
+      const requested = {
+        ...range,
+        officerId: 'other-officer',
+        officer: 'other-officer',
+        appendix: FacilityAppendix.APPENDIX_3,
+        ward: 'Phường 1',
+        field: 'none',
+      };
       const { lastUpdate, ...data } = row;
       const canWrite = role === Role.ADMIN || role === Role.INSPECTION_OFFICER;
       await api()
@@ -293,7 +326,9 @@ describe('Penalty HTTP contract', () => {
         .get(`${path}/summary`)
         .query(requested)
         .expect(200)
-        .expect(({ body }) => expect(body).toMatchObject({ data: summary }));
+        .expect(({ body }: { body: { data: unknown } }) =>
+          expect(body.data).toEqual(summary),
+        );
       const scoped = {
         ...requested,
         officerId:
