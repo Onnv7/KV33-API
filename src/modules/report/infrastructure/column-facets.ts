@@ -85,7 +85,7 @@ export function applyColumnFilters(
 }
 
 function optionName({ options, type }: TableColumn, id: string) {
-  if (type === 'BOOLEAN') return id === 'true' ? 'Có' : '';
+  if (type === 'BOOLEAN') return id === 'true' ? 'Có' : 'Không';
   return options.find((option) => option.id === id)?.label ?? '';
 }
 
