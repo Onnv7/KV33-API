@@ -44,6 +44,7 @@ export enum FacilityStatus {
   ACTIVE = 'ACTIVE',
   TEMPORARILY_SUSPENDED = 'TEMPORARILY_SUSPENDED',
   INACTIVE = 'INACTIVE',
+  DISSOLVED = 'DISSOLVED',
 }
 
 export enum EnforcementStatus {

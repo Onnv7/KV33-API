@@ -20,7 +20,7 @@ function countDefaults(keys: string[]) {
 
 describe('summarizeReports', () => {
   it('returns zero for every enum key and count when there are no rows', () => {
-    expect(summarizeReports([], [], [], [])).toEqual({
+    expect(summarizeReports([], [], [], [], [])).toEqual({
       visits: 0,
       group1: 0,
       group2: 0,
@@ -35,12 +35,17 @@ describe('summarizeReports', () => {
       byFacilityStatus: countDefaults(Object.values(FacilityStatus)),
       byType: [],
       byAgency: [],
+      byDay: [],
     });
   });
 
   it('merges all groups per officer and counts legacy rows without assigning missing categories', () => {
     const byType = [{ id: 'PERIODIC', name: 'Periodic', visits: 4 }];
     const byAgency = [{ id: 'agency-1', name: 'Agency One', visits: 3 }];
+    const byDay = [
+      { day: '2026-12-23', visits: 2, late: 1 },
+      { day: '2026-12-25', visits: 2, late: 1 },
+    ];
     const totals = summarizeReports(
       [
         report,
@@ -74,6 +79,7 @@ describe('summarizeReports', () => {
       ],
       byType,
       byAgency,
+      byDay,
     );
     expect(totals).toEqual({
       visits: 4,
@@ -93,6 +99,7 @@ describe('summarizeReports', () => {
       },
       byType,
       byAgency,
+      byDay,
       officers: [
         {
           officerId: '1',

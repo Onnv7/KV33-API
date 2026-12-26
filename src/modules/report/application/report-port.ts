@@ -4,6 +4,7 @@ import type { Actor } from '../../inspection/domain/inspection-schedule';
 import type { ReportClock, ReportFailure } from '../domain/report-rules';
 import type {
   CatalogVisits,
+  DayVisits,
   ReportGroup,
   ScheduleGroup,
 } from '../domain/report-summary';
@@ -83,6 +84,7 @@ export interface ReportStore {
     schedules: ScheduleGroup[];
     types: CatalogVisits[];
     agencies: CatalogVisits[];
+    days: DayVisits[];
   }>;
   findWindow(): Promise<WindowSettings | null>;
   saveWindow(actorId: string, settings: WindowSettings): Promise<void>;

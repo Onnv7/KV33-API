@@ -10,6 +10,12 @@ class CatalogVisitsResponse extends CatalogItemResponse {
   @ApiProperty() visits: number;
 }
 
+class DayVisitsResponse {
+  @ApiProperty({ type: String, format: 'date' }) day: string;
+  @ApiProperty() visits: number;
+  @ApiProperty() late: number;
+}
+
 class ReportFacilityResponse {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
@@ -114,6 +120,9 @@ export class ReportSummaryResponse {
 
   @ApiProperty({ type: [CatalogVisitsResponse] })
   byAgency: CatalogVisitsResponse[];
+
+  @ApiProperty({ type: [DayVisitsResponse] })
+  byDay: DayVisitsResponse[];
 
   @ApiProperty() postponed: number;
   @ApiProperty() pending: number;

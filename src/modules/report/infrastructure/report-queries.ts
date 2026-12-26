@@ -17,6 +17,7 @@ import type {
 import { findReportAgencies } from './agency-queries';
 import type {
   CatalogVisits,
+  DayVisits,
   ReportGroup,
   ScheduleGroup,
 } from '../domain/report-summary';
@@ -340,6 +341,24 @@ async function catalogVisits(
   );
 }
 
+async function dayVisits(
+  manager: EntityManager,
+  filters: SummaryQuery,
+): Promise<DayVisits[]> {
+  const rows = await reported(base(manager, filters), filters)
+    .select(`DATE_FORMAT(${reportedDay}, '%Y-%m-%d')`, 'day')
+    .addSelect('COUNT(*)', 'visits')
+    .addSelect(`COUNT(CASE WHEN ${late} THEN 1 END)`, 'late')
+    .groupBy('day')
+    .orderBy('day', 'ASC')
+    .getRawMany<DayVisits>();
+  return rows.map((row) => ({
+    day: row.day,
+    visits: Number(row.visits),
+    late: Number(row.late),
+  }));
+}
+
 async function scheduleGroups(
   manager: EntityManager,
   filters: SummaryQuery,
@@ -364,7 +383,7 @@ export async function queryReportGroups(
   filters: SummaryQuery,
   today: string,
 ) {
-  const [reports, schedules, types, agencies] = await Promise.all([
+  const [reports, schedules, types, agencies, days] = await Promise.all([
     reportGroups(manager, filters),
     scheduleGroups(manager, filters, today),
     catalogVisits(manager, filters, 'type', InspectionTypeEntity),
@@ -374,6 +393,7 @@ export async function queryReportGroups(
       'coordinatingAgencies',
       CoordinatingAgencyEntity,
     ),
+    dayVisits(manager, filters),
   ]);
-  return { reports, schedules, types, agencies };
+  return { reports, schedules, types, agencies, days };
 }

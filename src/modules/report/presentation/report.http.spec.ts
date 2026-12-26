@@ -162,6 +162,7 @@ describe('Report HTTP contract', () => {
       schedules: [],
       types: [],
       agencies: [],
+      days: [],
     });
   });
 
@@ -421,6 +422,7 @@ describe('Report HTTP contract', () => {
       schedules: [{ ...counts, postponed: 1, pending: 1 }],
       types: [],
       agencies: [],
+      days: [{ day: '2026-12-25', visits: 1, late: 1 }],
     });
     await api()
       .get(`${path}/summary`)
@@ -432,6 +434,7 @@ describe('Report HTTP contract', () => {
             visits: 1,
             group1: 1,
             late: 1,
+            byDay: [{ day: '2026-12-25', visits: 1, late: 1 }],
             postponed: 1,
             pending: 1,
             officers: [

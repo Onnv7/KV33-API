@@ -12,6 +12,7 @@ export type ReportGroup = Officer & {
   insuranceMissing: number;
 };
 export type CatalogVisits = { id: string; name: string; visits: number };
+export type DayVisits = { day: string; visits: number; late: number };
 export type ScheduleGroup = Officer & { postponed: number; pending: number };
 
 function zeroCounts<K extends string>(keys: K[]) {
@@ -35,6 +36,7 @@ export function summarizeReports(
   schedules: ScheduleGroup[],
   byType: CatalogVisits[],
   byAgency: CatalogVisits[],
+  byDay: DayVisits[],
 ) {
   const totals = {
     visits: 0,
@@ -50,6 +52,7 @@ export function summarizeReports(
     byFacilityStatus: zeroCounts(Object.values(FacilityStatus)),
     byType,
     byAgency,
+    byDay,
   };
   const officers = new Map<string, ReturnType<typeof officerCounts>>();
   function findOfficer({ officerId, officerName }: Officer) {
