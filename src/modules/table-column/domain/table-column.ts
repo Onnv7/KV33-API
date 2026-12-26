@@ -23,18 +23,30 @@ export const columnTypes = [
 export type ColumnType = (typeof columnTypes)[number];
 
 export type ColumnOption = { id: string; label: string; hidden: boolean };
+export type ColumnRules = {
+  unique?: boolean;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+};
 export type TableColumn = {
   id: string;
   builtin: boolean;
   label: string;
   type: ColumnType | null;
   required: boolean;
+  rules: ColumnRules;
   options: ColumnOption[];
   hidden: boolean;
   locked: boolean;
 };
 
-export type ColumnUsage = { usageCount: number; usedOptionIds: string[] };
+export type ColumnUsage = {
+  usageCount: number;
+  emptyCount: number;
+  usedOptionIds: string[];
+};
+export type ColumnConflicts = { duplicates: string[]; outOfRange: number };
 export type ManagedTableColumn = TableColumn & ColumnUsage;
 
 export type CustomValue = string | number | boolean | string[];
@@ -48,12 +60,16 @@ export type TableColumnFailure =
   | 'in-use'
   | 'builtin'
   | 'invalid-value'
-  | 'required-value';
+  | 'required-value'
+  | 'duplicate-value'
+  | 'rows-duplicated'
+  | 'rows-out-of-range';
 
 export class TableColumnError extends Error {
   constructor(
     readonly reason: TableColumnFailure,
     readonly label?: string,
+    readonly conflicts: string[] = [],
   ) {
     super(reason);
   }

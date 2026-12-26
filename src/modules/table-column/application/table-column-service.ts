@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { normalizeRules } from '../domain/column-rules';
 import {
   type ColumnOption,
+  type ColumnRules,
   type ColumnTable,
   type ColumnType,
   type TableColumn,
@@ -16,6 +18,7 @@ export type AddTableColumn = {
   label: string;
   type: ColumnType;
   required: boolean;
+  rules?: ColumnRules;
   options: OptionInput[];
 };
 
@@ -91,6 +94,7 @@ export class TableColumnService {
           type: input.type,
           required: input.required,
           options: normalizeOptions(input.type, input.options),
+          rules: normalizeRules(input.type, input.rules ?? {}),
           hidden: false,
           locked: false,
           position: columns.at(-1).position + 1,
@@ -119,63 +123,82 @@ export class TableColumnService {
   }
 
   update(table: ColumnTable, id: string, input: UpdateTableColumn) {
-    return this.store.change(table, async ({ columns, save, usage }) => {
-      const column = columns.find((entry) => entry.id === id);
-      if (!column) throw new TableColumnError('not-found');
+    return this.store.change(
+      table,
+      async ({ columns, save, usage, conflicts }) => {
+        const column = columns.find((entry) => entry.id === id);
+        if (!column) throw new TableColumnError('not-found');
 
-      const hidden = input.hidden ?? column.hidden;
-      if (
-        column.builtin &&
-        ((column.locked && hidden) ||
-          input.type !== undefined ||
-          input.required !== undefined ||
-          input.options !== undefined)
-      ) {
-        throw new TableColumnError('builtin');
-      }
-
-      const label =
-        input.label === undefined
-          ? column.label
-          : uniqueLabel(columns, input.label, id);
-      if (column.builtin) {
-        if (hidden !== column.hidden || label !== column.label) {
-          await save([{ ...column, label, hidden }]);
+        const hidden = input.hidden ?? column.hidden;
+        if (
+          column.builtin &&
+          ((column.locked && hidden) ||
+            input.type !== undefined ||
+            input.required !== undefined ||
+            input.rules !== undefined ||
+            input.options !== undefined)
+        ) {
+          throw new TableColumnError('builtin');
         }
-        return;
-      }
 
-      const type = input.type ?? column.type;
-      const options =
-        input.options !== undefined
-          ? normalizeOptions(type, input.options, column.options)
-          : hasOptions(type)
-            ? normalizeOptions(type, column.options, column.options)
-            : [];
-      const removed = column.options.filter(
-        (option) => !options.some((entry) => entry.id === option.id),
-      );
-      if (type !== column.type || removed.length) {
-        const { usageCount, usedOptionIds } = await usage({
-          ...column,
-          options: removed,
-        });
-        if ((type !== column.type && usageCount) || usedOptionIds.length) {
-          throw new TableColumnError('in-use');
+        const label =
+          input.label === undefined
+            ? column.label
+            : uniqueLabel(columns, input.label, id);
+        if (column.builtin) {
+          if (hidden !== column.hidden || label !== column.label) {
+            await save([{ ...column, label, hidden }]);
+          }
+          return;
         }
-      }
 
-      await save([
-        {
+        const type = input.type ?? column.type;
+        const options =
+          input.options !== undefined
+            ? normalizeOptions(type, input.options, column.options)
+            : hasOptions(type)
+              ? normalizeOptions(type, column.options, column.options)
+              : [];
+        const removed = column.options.filter(
+          (option) => !options.some((entry) => entry.id === option.id),
+        );
+        if (type !== column.type || removed.length) {
+          const { usageCount, usedOptionIds } = await usage({
+            ...column,
+            options: removed,
+          });
+          if ((type !== column.type && usageCount) || usedOptionIds.length) {
+            throw new TableColumnError('in-use');
+          }
+        }
+
+        const updated = {
           ...column,
           label,
           hidden,
           type,
           options,
+          rules: normalizeRules(
+            type,
+            input.rules ?? (type === column.type ? column.rules : {}),
+          ),
           required: input.required ?? column.required,
-        },
-      ]);
-    });
+        };
+        if (!hidden && (column.hidden || input.rules !== undefined)) {
+          const { duplicates, outOfRange } = await conflicts(updated);
+          if (duplicates.length) {
+            throw new TableColumnError('rows-duplicated', label, duplicates);
+          }
+          if (outOfRange) {
+            throw new TableColumnError('rows-out-of-range', label, [
+              String(outOfRange),
+            ]);
+          }
+        }
+
+        await save([updated]);
+      },
+    );
   }
 
   remove(table: ColumnTable, id: string) {

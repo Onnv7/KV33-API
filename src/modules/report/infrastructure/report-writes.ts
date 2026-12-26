@@ -80,6 +80,7 @@ export function saveReport(
         customValues: await applyCustomValues(
           manager,
           'report',
+          inspectionId,
           inspection.customValues,
           fields.customValues,
         ),
@@ -105,6 +106,8 @@ export function saveReport(
       if (!(await hasNewerVisit(manager, inspection, inspectedOn)))
         await setFacilityStatus(manager, facility, fields.facilityStatus);
     },
+    fields.customValues !== undefined ||
+      fields.penalty?.customValues !== undefined,
   );
 }
 

@@ -1,3 +1,4 @@
+import { withinLimits } from './column-rules';
 import {
   type CustomValues,
   type CustomValueChanges,
@@ -149,7 +150,10 @@ export function mergeCustomValues(
         ? value.trim()
         : value;
     const previous = Object.hasOwn(values, id) ? values[id] : undefined;
-    if (!validValue(column, normalized, previous)) {
+    if (
+      !validValue(column, normalized, previous) ||
+      !withinLimits(column.rules, normalized)
+    ) {
       throw new TableColumnError('invalid-value', column.label);
     }
     values[id] = Array.isArray(normalized) ? [...normalized] : normalized;

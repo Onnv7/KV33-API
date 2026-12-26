@@ -49,6 +49,7 @@ export async function writePenalty(
     customValues: await applyCustomValues(
       manager,
       'penalty',
+      inspection.penalty?.id ?? null,
       inspection.penalty?.customValues ?? null,
       fields.customValues,
     ),

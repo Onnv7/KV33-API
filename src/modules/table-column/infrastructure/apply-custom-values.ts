@@ -1,12 +1,14 @@
 import type { EntityManager } from 'typeorm';
 import { TableColumnEntity } from '../../../database/entities/table-column.entity';
 import { mergeCustomValues } from '../domain/merge-custom-values';
+import { TableColumnError } from '../domain/table-column';
 import type {
   ColumnTable,
   CustomValueChanges,
   CustomValues,
   TableColumn,
 } from '../domain/table-column';
+import { hasSameValue } from './column-rows';
 import { columnRows, lockTableColumns } from './table-column-lock';
 
 export function customColumn(row: TableColumnEntity): TableColumn {
@@ -16,6 +18,7 @@ export function customColumn(row: TableColumnEntity): TableColumn {
     label: row.label,
     type: row.type,
     required: row.required,
+    rules: row.rules ?? {},
     options: row.options ?? [],
     hidden: row.hidden,
     locked: false,
@@ -25,16 +28,31 @@ export function customColumn(row: TableColumnEntity): TableColumn {
 export async function applyCustomValues(
   manager: EntityManager,
   table: ColumnTable,
+  rowId: string | null,
   current: CustomValues | null,
   changes: CustomValueChanges | undefined,
 ): Promise<CustomValues | null> {
   if (changes === undefined) return current;
 
-  await lockTableColumns(manager, 'pessimistic_read');
+  await lockTableColumns(manager, 'pessimistic_write');
   const rows = await columnRows(manager, table)
     .andWhere('column.builtinKey IS NULL')
     .setLock('pessimistic_read')
     .getMany();
 
-  return mergeCustomValues(rows.map(customColumn), current, changes);
+  const columns = rows.map(customColumn);
+  const merged = mergeCustomValues(columns, current, changes);
+  for (const column of columns) {
+    const value = merged?.[column.id];
+    if (
+      column.rules.unique &&
+      !column.hidden &&
+      value !== undefined &&
+      value !== current?.[column.id] &&
+      (await hasSameValue(manager, table, column, value, rowId))
+    ) {
+      throw new TableColumnError('duplicate-value', column.label);
+    }
+  }
+  return merged;
 }

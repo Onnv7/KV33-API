@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   columnTypes,
+  type ColumnRules,
   type ColumnType,
   type ManagedTableColumn,
   type TableColumn,
@@ -15,6 +16,20 @@ class ColumnOptionResponse {
 
   @ApiProperty()
   hidden: boolean;
+}
+
+class ColumnRulesResponse implements ColumnRules {
+  @ApiProperty({ required: false })
+  unique?: boolean;
+
+  @ApiProperty({ required: false })
+  min?: number;
+
+  @ApiProperty({ required: false })
+  max?: number;
+
+  @ApiProperty({ required: false })
+  maxLength?: number;
 }
 
 export class TableColumnResponse implements TableColumn {
@@ -33,6 +48,9 @@ export class TableColumnResponse implements TableColumn {
   @ApiProperty()
   required: boolean;
 
+  @ApiProperty({ type: ColumnRulesResponse })
+  rules: ColumnRulesResponse;
+
   @ApiProperty({ type: [ColumnOptionResponse] })
   options: ColumnOptionResponse[];
 
@@ -49,6 +67,9 @@ export class ManagedTableColumnResponse
 {
   @ApiProperty()
   usageCount: number;
+
+  @ApiProperty()
+  emptyCount: number;
 
   @ApiProperty({ type: [String] })
   usedOptionIds: string[];

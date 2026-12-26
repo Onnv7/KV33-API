@@ -45,6 +45,7 @@ export class TypeOrmPenaltyStore implements PenaltyStore {
           clock,
           new Date(),
         ),
+      fields.customValues !== undefined,
     );
   }
 

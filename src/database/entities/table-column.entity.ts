@@ -1,6 +1,7 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import type {
   ColumnOption,
+  ColumnRules,
   ColumnTable,
   ColumnType,
 } from '../../modules/table-column/domain/table-column';
@@ -25,6 +26,9 @@ export class TableColumnEntity {
 
   @Column({ type: 'boolean' })
   required: boolean;
+
+  @Column({ type: 'json', nullable: true })
+  rules: ColumnRules | null;
 
   @Column({ type: 'json', nullable: true })
   options: ColumnOption[] | null;

@@ -54,6 +54,7 @@ export function defaultColumns(table: ColumnTable): TableColumn[] {
     label,
     type: null,
     required: false,
+    rules: {},
     options: [],
     hidden: table === 'penalty' && key === 'appendix',
     locked,

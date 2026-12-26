@@ -14,16 +14,17 @@ import type {
   TableColumn,
 } from '../domain/table-column';
 import { customColumn } from './apply-custom-values';
+import { columnConflicts, columnPath, dataTables } from './column-rows';
 import {
   columnRows,
   initializeTableColumnLock,
   lockTableColumns,
 } from './table-column-lock';
 
-const dataTables = {
-  facility: 'facility',
-  report: 'inspection',
-  penalty: 'penalty',
+const filledRows = {
+  facility: 'is_deleted = 0',
+  report: 'reportedAt IS NOT NULL',
+  penalty: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
 function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
@@ -56,6 +57,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
     label: column.label,
     type: column.type,
     required: column.required,
+    rules: column.rules,
     options: column.options,
     hidden: column.hidden,
     locked: column.locked,
@@ -67,9 +69,11 @@ async function columnUsage(
   table: ColumnTable,
   column: TableColumn,
 ): Promise<ColumnUsage> {
-  if (column.builtin) return { usageCount: 0, usedOptionIds: [] };
+  if (column.builtin) {
+    return { usageCount: 0, emptyCount: 0, usedOptionIds: [] };
+  }
 
-  const path = `$.${JSON.stringify(column.id)}`;
+  const path = columnPath(column);
   const counts = column.options.map(
     (_, index) =>
       `SUM(JSON_CONTAINS(custom_values, JSON_QUOTE(?), ?)) AS option_${index}`,
@@ -79,8 +83,15 @@ async function columnUsage(
     `SELECT ${select} FROM \`${dataTables[table]}\` WHERE JSON_CONTAINS_PATH(custom_values, 'one', ?) = 1`,
     [...column.options.flatMap(({ id }) => [id, path]), path],
   );
+  const [{ emptyCount }] = await manager.query<
+    { emptyCount: string | number }[]
+  >(
+    `SELECT COUNT(*) AS emptyCount FROM \`${dataTables[table]}\` WHERE ${filledRows[table]} AND COALESCE(JSON_CONTAINS_PATH(custom_values, 'one', ?), 0) = 0`,
+    [path],
+  );
   return {
     usageCount: Number(usage.usageCount),
+    emptyCount: Number(emptyCount),
     usedOptionIds: column.options
       .filter((_, index) => Number(usage[`option_${index}`]) > 0)
       .map(({ id }) => id),
@@ -128,6 +139,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
       await operation({
         columns: effectiveColumns(table, rows),
         usage: (column) => columnUsage(manager, table, column),
+        conflicts: (column) => columnConflicts(manager, table, column),
         save: async (columns) => {
           await repository.save(
             columns.map((column) => ({
@@ -137,6 +149,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
               label: column.label,
               type: column.type,
               required: column.required,
+              rules: Object.keys(column.rules).length ? column.rules : null,
               options: column.options.length ? column.options : null,
               position: column.position,
               hidden: column.hidden,

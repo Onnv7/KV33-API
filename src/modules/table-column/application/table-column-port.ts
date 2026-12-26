@@ -1,4 +1,5 @@
 import type {
+  ColumnConflicts,
   ColumnTable,
   ColumnUsage,
   ManagedTableColumn,
@@ -10,6 +11,7 @@ export type PositionedColumn = TableColumn & { position: number };
 export interface TableColumnTransaction {
   columns: PositionedColumn[];
   usage(this: void, column: TableColumn): Promise<ColumnUsage>;
+  conflicts(this: void, column: TableColumn): Promise<ColumnConflicts>;
   save(this: void, columns: PositionedColumn[]): Promise<void>;
   remove(this: void, id: string): Promise<void>;
 }

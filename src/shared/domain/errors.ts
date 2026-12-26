@@ -56,6 +56,21 @@ export const ErrorResponseData = {
     subErrorCode: 746,
     subErrorMessage: 'Vui lòng nhập giá trị bắt buộc.',
   },
+  TABLE_COLUMN_DUPLICATE_VALUE: {
+    errorCode: ErrorCode.EXISTED,
+    subErrorCode: 747,
+    subErrorMessage: 'Giá trị này đã có ở dòng khác.',
+  },
+  TABLE_COLUMN_ROWS_DUPLICATED: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 748,
+    subErrorMessage: 'Cột đang có giá trị trùng nhau.',
+  },
+  TABLE_COLUMN_ROWS_OUT_OF_RANGE: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 749,
+    subErrorMessage: 'Cột đang có dữ liệu nằm ngoài giới hạn.',
+  },
   CATALOG_NAME_DUPLICATED: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],

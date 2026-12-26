@@ -21,7 +21,11 @@ import type {
 } from '../application/table-column-port';
 import { TableColumnService } from '../application/table-column-service';
 import { defaultColumns } from '../domain/builtin-columns';
-import type { ColumnUsage, TableColumn } from '../domain/table-column';
+import type {
+  ColumnConflicts,
+  ColumnUsage,
+  TableColumn,
+} from '../domain/table-column';
 import { TableColumnController } from './table-column.controller';
 
 describe('Table column HTTP contract', () => {
@@ -29,6 +33,7 @@ describe('Table column HTTP contract', () => {
   let role: Role | undefined;
   let columns: PositionedColumn[];
   const usage = new Map<string, ColumnUsage>();
+  let conflicts: ColumnConflicts;
   const path = '/api/table-column/facility';
   const api = () => request(app.getHttpServer());
   const custom = () => columns.find((column) => !column.builtin);
@@ -46,7 +51,7 @@ describe('Table column HTTP contract', () => {
       return result;
     });
   const usageFor = (id: string) =>
-    usage.get(id) ?? { usageCount: 0, usedOptionIds: [] };
+    usage.get(id) ?? { usageCount: 0, emptyCount: 0, usedOptionIds: [] };
   const store: TableColumnStore = {
     list: () => Promise.resolve(publicColumns()),
     manage: () =>
@@ -60,14 +65,16 @@ describe('Table column HTTP contract', () => {
       operation({
         columns: sorted(),
         usage: ({ id, options }) => {
-          const { usageCount, usedOptionIds } = usageFor(id);
+          const { usageCount, emptyCount, usedOptionIds } = usageFor(id);
           return Promise.resolve({
             usageCount,
+            emptyCount,
             usedOptionIds: usedOptionIds.filter((optionId) =>
               options.some((option) => option.id === optionId),
             ),
           });
         },
+        conflicts: () => Promise.resolve(conflicts),
         save: (updates) => {
           columns = [
             ...columns.filter(
@@ -125,6 +132,7 @@ describe('Table column HTTP contract', () => {
   beforeEach(() => {
     role = Role.ADMIN;
     usage.clear();
+    conflicts = { duplicates: [], outOfRange: 0 };
     columns = defaultColumns('facility').map((column, position) => ({
       ...column,
       position,
@@ -199,6 +207,59 @@ describe('Table column HTTP contract', () => {
     await api().delete(key).expect(400);
   });
 
+  it('stores only rules that suit the column type', async () => {
+    const rejected = [
+      { type: 'DATE', rules: { unique: true } },
+      { type: 'TEXT', rules: { min: 1 } },
+      { type: 'INTEGER', rules: { min: 5, max: 1 } },
+      { type: 'INTEGER', rules: { min: null } },
+      { type: 'TEXT', rules: { maxLength: 256 } },
+      { type: 'TEXT', rules: null },
+    ];
+    for (const change of rejected) {
+      await api()
+        .post(path)
+        .send({ ...input, ...change })
+        .expect(400);
+    }
+    await api()
+      .post(path)
+      .send({ ...input, type: 'TEXT', rules: { unique: true, maxLength: 20 } })
+      .expect(201);
+    expect(custom().rules).toEqual({ unique: true, maxLength: 20 });
+    const endpoint = `${path}/${custom().id}`;
+    await api().put(endpoint).send({ label: 'Tên khác' }).expect(200);
+    expect(custom().rules).toEqual({ unique: true, maxLength: 20 });
+    await api().put(endpoint).send({ type: 'DATE' }).expect(200);
+    expect(custom().rules).toEqual({});
+    await api().put(`${path}/name`).send({ rules: {} }).expect(400);
+  });
+
+  it('rejects rules that existing rows break, also when unhiding', async () => {
+    await api()
+      .post(path)
+      .send({ ...input, type: 'INTEGER' })
+      .expect(201);
+    const endpoint = `${path}/${custom().id}`;
+    conflicts = { duplicates: ['7'], outOfRange: 0 };
+    const duplicated = await api()
+      .put(endpoint)
+      .send({ rules: { unique: true } })
+      .expect(400);
+    expect(duplicated.body).toMatchObject({ error: { subErrorCode: 748 } });
+    expect(custom().rules).toEqual({});
+    conflicts = { duplicates: [], outOfRange: 2 };
+    const outside = await api()
+      .put(endpoint)
+      .send({ rules: { max: 3 } })
+      .expect(400);
+    expect(outside.body).toMatchObject({ error: { subErrorCode: 749 } });
+    await api().put(endpoint).send({ hidden: true }).expect(200);
+    await api().put(endpoint).send({ hidden: false }).expect(400);
+    conflicts = { duplicates: [], outOfRange: 0 };
+    await api().put(endpoint).send({ hidden: false }).expect(200);
+  });
+
   it('requires visible distinct options and generates option IDs', async () => {
     const select = { ...input, type: 'SELECT' };
     const option = { label: 'Lựa chọn', hidden: false };
@@ -241,7 +302,11 @@ describe('Table column HTTP contract', () => {
       id,
       options: [used, unused],
     } = custom();
-    usage.set(id, { usageCount: 1, usedOptionIds: [used.id] });
+    usage.set(id, {
+      usageCount: 1,
+      emptyCount: 0,
+      usedOptionIds: [used.id],
+    });
     const manage = await api().get(`${path}/manage`).expect(200);
     expect(manage.body).toMatchObject({
       data: publicColumns().map((column) => ({

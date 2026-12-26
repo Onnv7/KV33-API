@@ -16,6 +16,7 @@ function column(
     label: 'Cột kiểm tra',
     type,
     required: false,
+    rules: {},
     options: [],
     hidden: false,
     locked: false,
@@ -29,6 +30,21 @@ const options = [
 ];
 
 describe('mergeCustomValues', () => {
+  it.each([
+    ['INTEGER', { min: 1, max: 5 }, 0, false],
+    ['INTEGER', { min: 1, max: 5 }, 1, true],
+    ['INTEGER', { min: 1, max: 5 }, 5, true],
+    ['PERCENT', { max: 50 }, 50.5, false],
+    ['TEXT', { maxLength: 3 }, 'ạbc', true],
+    ['TEXT', { maxLength: 3 }, 'abcd', false],
+  ] as const)('applies limits %s %j to %j', (type, rules, value, allowed) => {
+    const limited = column(type, { rules });
+    const merge = () =>
+      mergeCustomValues([limited], null, { [limited.id]: value });
+    if (allowed) expect(merge()).toEqual({ [limited.id]: value });
+    else expect(merge).toThrow(TableColumnError);
+  });
+
   it('returns the original object when changes are undefined', () => {
     const current = { other: 'saved' };
     expect(

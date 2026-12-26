@@ -5,6 +5,8 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
+  IsNumber,
   IsObject,
   IsString,
   IsUUID,
@@ -28,6 +30,30 @@ export class ColumnOptionRequest {
   hidden: boolean;
 }
 
+const provided = (_: object, value: unknown) => value !== undefined;
+
+export class ColumnRulesRequest {
+  @ApiPropertyOptional()
+  @ValidateIf(provided)
+  @IsBoolean({ message: 'Ràng buộc duy nhất không hợp lệ.' })
+  unique?: boolean;
+
+  @ApiPropertyOptional()
+  @ValidateIf(provided)
+  @IsNumber({}, { message: 'Giá trị nhỏ nhất không hợp lệ.' })
+  min?: number;
+
+  @ApiPropertyOptional()
+  @ValidateIf(provided)
+  @IsNumber({}, { message: 'Giá trị lớn nhất không hợp lệ.' })
+  max?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 2000 })
+  @ValidateIf(provided)
+  @IsInt({ message: 'Độ dài tối đa không hợp lệ.' })
+  maxLength?: number;
+}
+
 export class AddTableColumnRequest {
   @ApiProperty({ maxLength: 100 })
   @IsString({ message: 'Tên cột phải là văn bản.' })
@@ -40,6 +66,13 @@ export class AddTableColumnRequest {
   @ApiProperty()
   @IsBoolean({ message: 'Trạng thái bắt buộc của cột không hợp lệ.' })
   required: boolean;
+
+  @ApiPropertyOptional({ type: ColumnRulesRequest })
+  @ValidateIf(provided)
+  @IsObject({ message: 'Ràng buộc của cột không hợp lệ.' })
+  @ValidateNested({ message: 'Ràng buộc của cột không hợp lệ.' })
+  @Type(() => ColumnRulesRequest)
+  rules?: ColumnRulesRequest;
 
   @ApiProperty({ type: [ColumnOptionRequest], maxItems: 100 })
   @IsArray({ message: 'Danh sách lựa chọn không hợp lệ.' })

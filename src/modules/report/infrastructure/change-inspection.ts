@@ -5,6 +5,7 @@ import {
   inspectionToday,
   scheduleDay,
 } from '../../inspection/infrastructure/inspection-clock';
+import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
 import type { ReportState } from '../domain/report-rules';
 
 export async function changeInspection(
@@ -16,8 +17,11 @@ export async function changeInspection(
     inspection: InspectionEntity,
     state: ReportState,
   ) => Promise<void>,
+  writesCustomValues = false,
 ) {
   await database.transaction('READ COMMITTED', async (manager) => {
+    if (writesCustomValues)
+      await lockTableColumns(manager, 'pessimistic_write');
     const relations = { account: true };
     const where = { id: inspectionId };
     const found = await manager.findOne(InspectionEntity, { where, relations });

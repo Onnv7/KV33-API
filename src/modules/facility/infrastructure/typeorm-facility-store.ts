@@ -15,6 +15,7 @@ import { In } from 'typeorm';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
+import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
 import type {
   Facility,
   FacilityForDeletion,
@@ -85,6 +86,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
           manager,
           'facility',
           null,
+          null,
           customValues,
         ),
       }),
@@ -151,6 +153,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
     // Force a parent update (and its editor subscriber) even for child-only edits.
     facility.updatedAt = new Date();
     await this.facilityRepository.manager.transaction(async (manager) => {
+      if (customValues !== undefined)
+        await lockTableColumns(manager, 'pessimistic_write');
       const stored = await manager.findOneOrFail(FacilityEntity, {
         select: { id: true, customValues: true },
         where: { id: facility.id },
@@ -159,6 +163,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
       facility.customValues = await applyCustomValues(
         manager,
         'facility',
+        facility.id,
         stored.customValues,
         customValues,
       );
