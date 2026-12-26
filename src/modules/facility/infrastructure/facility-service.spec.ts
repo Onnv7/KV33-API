@@ -242,7 +242,7 @@ describe('FacilityService creating for an officer', () => {
       managementHistoryList: [expect.objectContaining({ account: owner })],
     }) as unknown;
     expect(store.saveCreated).toHaveBeenCalledWith(assigned, undefined);
-    expect(store.saveList).toHaveBeenCalledWith([assigned]);
+    expect(store.saveList).toHaveBeenCalledWith([assigned], [undefined]);
     expect(store.findAccount).not.toHaveBeenCalled();
   });
 

@@ -51,7 +51,9 @@ export async function applyCustomValues(
       value !== current?.[column.id] &&
       (await hasSameValue(manager, table, column, value, rowId))
     ) {
-      throw new TableColumnError('duplicate-value', column.label);
+      throw new TableColumnError('duplicate-value', column.label, [
+        String(value),
+      ]);
     }
   }
   return merged;

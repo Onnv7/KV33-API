@@ -93,8 +93,28 @@ export class TypeOrmFacilityStore implements FacilityStore {
     );
   }
 
-  async saveList(data: NewFacility[]) {
-    await this.facilityRepository.save(data);
+  async saveList(
+    data: NewFacility[],
+    customValues: (CustomValueChanges | undefined)[] = [],
+  ) {
+    if (customValues.every((changes) => changes === undefined)) {
+      await this.facilityRepository.save(data);
+      return;
+    }
+    await this.facilityRepository.manager.transaction(async (manager) => {
+      for (const [index, facility] of data.entries()) {
+        await manager.save(FacilityEntity, {
+          ...facility,
+          customValues: await applyCustomValues(
+            manager,
+            'facility',
+            null,
+            null,
+            customValues[index],
+          ),
+        });
+      }
+    });
   }
 
   async get(facilityId: string, batchId: string): Promise<Facility | null> {

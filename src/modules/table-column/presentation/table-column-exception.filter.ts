@@ -37,7 +37,7 @@ export class TableColumnExceptionFilter implements ExceptionFilter<TableColumnEr
       response.subErrorMessage = `Vui lòng nhập giá trị cho cột “${error.label}”.`;
     }
     if (error.label && error.reason === 'duplicate-value') {
-      response.subErrorMessage = `Giá trị của cột “${error.label}” đã có ở dòng khác.`;
+      response.subErrorMessage = `Cột “${error.label}”: giá trị “${error.conflicts[0]}” đã có ở dòng khác.`;
     }
     if (error.reason === 'rows-duplicated') {
       response.subErrorMessage = `Cột “${error.label}” đang có giá trị trùng: ${error.conflicts.join(', ')}.`;

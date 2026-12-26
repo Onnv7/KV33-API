@@ -221,6 +221,10 @@ class CreateFacilityItemDto {
   @IsString()
   @IsNotEmpty()
   industryId: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  customValues?: CustomValueChanges;
 }
 
 export class CreateFacilityListRequest {

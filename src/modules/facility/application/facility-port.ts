@@ -124,7 +124,10 @@ export interface FacilityStore {
     data: NewFacility,
     customValues?: CustomValueChanges,
   ): Promise<Facility>;
-  saveList(data: NewFacility[]): Promise<void>;
+  saveList(
+    data: NewFacility[],
+    customValues?: (CustomValueChanges | undefined)[],
+  ): Promise<void>;
   get(id: string, batchId: string): Promise<Facility | null>;
   findForUpdate(id: string, batchId: string): Promise<Facility | null>;
   save(facility: Facility, customValues?: CustomValueChanges): Promise<void>;

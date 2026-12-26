@@ -73,7 +73,7 @@ export class FacilityService {
     body: {
       batchId: string;
       accountId?: string;
-      facilityList: FacilityInput[];
+      facilityList: (FacilityInput & CustomValuesInput)[];
     },
   ) {
     const batch = await this.openBatch(body.batchId);
@@ -89,7 +89,10 @@ export class FacilityService {
         }),
       );
     }
-    await this.store.saveList(facilities);
+    await this.store.saveList(
+      facilities,
+      body.facilityList.map(({ customValues }) => customValues),
+    );
   }
 
   private async buildFacility(
