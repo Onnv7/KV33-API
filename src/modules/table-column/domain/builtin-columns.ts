@@ -22,7 +22,7 @@ export const builtinColumns = {
     builtin('managementOfficer', 'Cán bộ quản lý'),
   ],
   report: [
-    builtin('facility', 'Cơ sở'),
+    builtin('facility', 'Cơ sở', true),
     builtin('officer', 'Cán bộ'),
     builtin('type', 'Loại kiểm tra'),
     builtin('report-dates', 'Ngày đăng ký / báo cáo'),
@@ -34,7 +34,7 @@ export const builtinColumns = {
     builtin('guidelines', 'Số hướng dẫn'),
   ],
   penalty: [
-    builtin('facility', 'Cơ sở'),
+    builtin('facility', 'Cơ sở', true),
     builtin('owner', 'Tổ chức/Cá nhân'),
     builtin('appendix', 'Phụ lục'),
     builtin('officer', 'Cán bộ'),
