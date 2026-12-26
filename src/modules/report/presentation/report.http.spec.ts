@@ -191,6 +191,7 @@ describe('Report HTTP contract', () => {
       agencies: [],
       days: [],
       facets: emptyFacets,
+      columnFacets: [],
     });
   });
 
@@ -519,6 +520,7 @@ describe('Report HTTP contract', () => {
       agencies: [],
       days: [{ day: '2026-12-25', visits: 1, late: 1 }],
       facets,
+      columnFacets: [],
     });
     await api()
       .get(`${path}/summary`)
@@ -529,6 +531,7 @@ describe('Report HTTP contract', () => {
           data: {
             visits: 1,
             facets,
+            columnFacets: [],
             group1: 1,
             late: 1,
             byDay: [{ day: '2026-12-25', visits: 1, late: 1 }],

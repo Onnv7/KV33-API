@@ -8,8 +8,11 @@ import {
   FacilityStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
-import type { Facets } from '../../report/application/facets';
-import { facetSchema } from '../../report/presentation/facet.swagger';
+import type { ColumnFacetRows, Facets } from '../../report/application/facets';
+import {
+  columnFacetSchema,
+  facetSchema,
+} from '../../report/presentation/facet.swagger';
 import {
   PaginationResponse,
   ReportLastUpdateResponse,
@@ -82,4 +85,7 @@ export class PenaltySummaryResponse extends PenaltyTotalsResponse {
   @ApiProperty({ type: [DayPenaltyResponse] }) byDay: DayPenaltyResponse[];
   @ApiProperty(facetSchema(PenaltyFacetResponse))
   facets: Facets<PenaltyTotalsResponse>;
+
+  @ApiProperty(columnFacetSchema(PenaltyFacetResponse))
+  columnFacets: ColumnFacetRows<PenaltyTotalsResponse>[];
 }

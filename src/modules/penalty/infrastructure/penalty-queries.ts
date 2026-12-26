@@ -3,6 +3,12 @@ import { FacilityAppendix } from '../../../shared/domain/enums';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { SummaryQuery } from '../../report/application/report-port';
+import type { ColumnTable } from '../../table-column/domain/table-column';
+import {
+  selectColumnFacets,
+  withColumnFacets,
+  type ResolvedFilters,
+} from '../../report/infrastructure/column-facets';
 import {
   appendixMemberships,
   applyFacetFilters,
@@ -93,7 +99,7 @@ function penaltyOf(row: RawPenalty): StoredPenalty {
 
 function base(
   manager: EntityManager,
-  filters: Partial<SummaryQuery> & { keyword?: string },
+  filters: ResolvedFilters<Partial<SummaryQuery> & { keyword?: string }>,
 ) {
   const query = inspectionVisitQuery(manager, filters)
     .innerJoin('i.penalty', 'penalty')
@@ -104,11 +110,16 @@ function base(
   );
 }
 
-export function queryPenalties(
+const penaltyTables: ColumnTable[] = ['penalty', 'report', 'facility'];
+
+export async function queryPenalties(
   manager: EntityManager,
   filters: PenaltyListQuery,
 ) {
-  const query = base(manager, filters);
+  const query = base(
+    manager,
+    await withColumnFacets(manager, penaltyTables, filters),
+  );
   selectFacetNames(query, ['field', 'industry'])
     .innerJoin('i.type', 'type')
     .leftJoin('penalty.editedBy', 'editor')
@@ -178,10 +189,11 @@ function selectTotals(query: ReturnType<typeof base>) {
 
 export async function queryPenaltySummary(
   manager: EntityManager,
-  filters: SummaryQuery,
+  query: SummaryQuery,
 ): Promise<PenaltySummary> {
+  const filters = await withColumnFacets(manager, penaltyTables, query);
   const grouped = selectTotals(base(manager, filters).select([]));
-  const [total, days, facets] = await Promise.all([
+  const [total, days, facets, columnFacets] = await Promise.all([
     grouped.clone().getRawOne<RawTotals>(),
     grouped
       .clone()
@@ -190,6 +202,12 @@ export async function queryPenaltySummary(
       .orderBy('day', 'ASC')
       .getRawMany<RawTotals & { day: string }>(),
     selectFacets(grouped, 'penalties', (row: RawTotals) => totalsOf(row)),
+    selectColumnFacets(
+      grouped,
+      'penalties',
+      filters.columnFacets,
+      (row: RawTotals) => totalsOf(row),
+    ),
   ]);
   return {
     ...(total
@@ -203,5 +221,6 @@ export async function queryPenaltySummary(
         }),
     byDay: days.map(totalsOf),
     facets,
+    columnFacets,
   };
 }

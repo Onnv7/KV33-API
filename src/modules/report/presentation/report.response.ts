@@ -3,9 +3,9 @@ import {
   ApiProperty,
   ApiPropertyOptional,
 } from '@nestjs/swagger';
-import type { Facets } from '../application/facets';
+import type { ColumnFacetRows, Facets } from '../application/facets';
 import type { ReportFacetTotals } from '../application/report-port';
-import { facetSchema } from './facet.swagger';
+import { columnFacetSchema, facetSchema } from './facet.swagger';
 import { FacilityStatus, OwnerType } from '../../../shared/domain/enums';
 
 class CatalogItemResponse {
@@ -132,6 +132,9 @@ class ReportFacetResponse implements ReportFacetTotals {
 export class ReportSummaryResponse {
   @ApiProperty(facetSchema(ReportFacetResponse))
   facets: Facets<ReportFacetTotals>;
+
+  @ApiProperty(columnFacetSchema(ReportFacetResponse))
+  columnFacets: ColumnFacetRows<ReportFacetTotals>[];
   @ApiProperty() visits: number;
   @ApiProperty() group1: number;
   @ApiProperty() group2: number;

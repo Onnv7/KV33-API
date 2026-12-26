@@ -34,6 +34,7 @@ const summary = {
   ...totals,
   facilities: 1,
   byDay: [],
+  columnFacets: [],
   facets: {
     appendix: [
       {

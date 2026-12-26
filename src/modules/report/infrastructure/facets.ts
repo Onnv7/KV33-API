@@ -8,6 +8,7 @@ import {
   type FacetRow,
   type Facets,
 } from '../application/facets';
+import { applyColumnFilters, type ResolvedFilters } from './column-facets';
 import { officerName } from './inspection-visit-query';
 
 type Query = SelectQueryBuilder<InspectionEntity>;
@@ -67,7 +68,10 @@ export function appendixMemberships(query: Query) {
     .where('membership.facility_id = facility.id');
 }
 
-export function applyFacetFilters(query: Query, filters: FacetFilters) {
+export function applyFacetFilters(
+  query: Query,
+  filters: ResolvedFilters<FacetFilters>,
+) {
   for (const facet of facetNames) {
     const value = filters[facet];
     if (value === undefined) continue;
@@ -86,7 +90,7 @@ export function applyFacetFilters(query: Query, filters: FacetFilters) {
       else query.andWhere(`${id} = :${param}`, { [param]: value });
     }
   }
-  return query;
+  return applyColumnFilters(query, filters);
 }
 
 export function selectFacetNames(query: Query, facets: readonly Facet[]) {

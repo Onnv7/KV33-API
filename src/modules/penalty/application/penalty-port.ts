@@ -1,7 +1,11 @@
 import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
-import type { FacetFilters, Facets } from '../../report/application/facets';
+import type {
+  ColumnFacetRows,
+  FacetFilters,
+  Facets,
+} from '../../report/application/facets';
 import type {
   PendingQuery,
   ReportPage,
@@ -52,6 +56,7 @@ export type PenaltyTotals = Omit<PenaltyFields, 'violationDescription'> & {
 export type PenaltySummary = PenaltyTotals & {
   byDay: (PenaltyTotals & { day: string })[];
   facets: Facets<PenaltyTotals>;
+  columnFacets: ColumnFacetRows<PenaltyTotals>[];
 };
 
 export interface PenaltyStore {

@@ -14,6 +14,11 @@ import type {
   SummaryQuery,
 } from '../application/report-port';
 import type { FacetFilters } from '../application/facets';
+import {
+  selectColumnFacets,
+  withColumnFacets,
+  type ResolvedFilters,
+} from './column-facets';
 import { applyFacetFilters, selectFacets } from './facets';
 import {
   facilityGroup,
@@ -25,6 +30,7 @@ import {
   selectPage,
   vietnamDaySql,
 } from './inspection-visit-query';
+import type { ColumnTable } from '../../table-column/domain/table-column';
 import { findReportAgencies } from './agency-queries';
 import type {
   CatalogVisits,
@@ -137,7 +143,9 @@ function reportOf(row: RawReport): StoredReport {
 
 function base(
   manager: EntityManager,
-  filters: FacetFilters & { officerId?: string; keyword?: string },
+  filters: ResolvedFilters<
+    FacetFilters & { officerId?: string; keyword?: string }
+  >,
 ) {
   return applyFacetFilters(
     inspectionVisitQuery(manager, filters),
@@ -183,23 +191,27 @@ function selectSchedule(query: Query) {
     .addSelect('appendixGroup.inAppendix7', 'inAppendix7');
 }
 
-export function queryPending(
+const reportTables: ColumnTable[] = ['report', 'facility'];
+
+export async function queryPending(
   manager: EntityManager,
-  filters: PendingQuery,
+  query: PendingQuery & FacetFilters,
   today: string,
 ) {
-  const query = selectSchedule(base(manager, filters))
+  const filters = await withColumnFacets(manager, reportTables, query);
+  const rows = selectSchedule(base(manager, filters))
     .andWhere(pending, { today })
     .orderBy(scheduledDay, 'ASC')
     .addOrderBy('i.id', 'ASC');
-  return selectPage(query, filters, scheduleOf);
+  return selectPage(rows, filters, scheduleOf);
 }
 
 export async function queryReports(
   manager: EntityManager,
-  filters: ReportListQuery,
+  query: ReportListQuery,
 ) {
-  const query = selectSchedule(reported(base(manager, filters), filters))
+  const filters = await withColumnFacets(manager, reportTables, query);
+  const rows = selectSchedule(reported(base(manager, filters), filters))
     .leftJoin('i.penalty', 'penalty')
     .leftJoin('i.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
@@ -222,9 +234,9 @@ export async function queryReports(
     .addSelect('editorProfile.lastName', 'editorLastName')
     .orderBy('i.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
-  if (filters.onlyLate) query.andWhere(late);
-  if (filters.withoutPenalty) query.andWhere('i.penalty_id IS NULL');
-  const page = await selectPage(query, filters, reportOf);
+  if (filters.onlyLate) rows.andWhere(late);
+  if (filters.withoutPenalty) rows.andWhere('i.penalty_id IS NULL');
+  const page = await selectPage(rows, filters, reportOf);
   const agencies = await findReportAgencies(
     manager,
     page.items.map(({ id }) => id),
@@ -240,7 +252,7 @@ export async function queryReports(
 
 async function reportGroups(
   manager: EntityManager,
-  filters: SummaryQuery,
+  filters: ResolvedFilters<SummaryQuery>,
 ): Promise<ReportGroup[]> {
   const rows = await withFacilityGroup(
     reported(base(manager, filters), filters),
@@ -283,7 +295,7 @@ async function reportGroups(
 
 async function catalogVisits(
   manager: EntityManager,
-  filters: SummaryQuery,
+  filters: ResolvedFilters<SummaryQuery>,
   relation: 'type' | 'coordinatingAgencies',
   entity: typeof InspectionTypeEntity | typeof CoordinatingAgencyEntity,
 ): Promise<CatalogVisits[]> {
@@ -310,7 +322,7 @@ async function catalogVisits(
 
 async function dayVisits(
   manager: EntityManager,
-  filters: SummaryQuery,
+  filters: ResolvedFilters<SummaryQuery>,
 ): Promise<DayVisits[]> {
   const rows = await reported(base(manager, filters), filters)
     .select(`DATE_FORMAT(${reportedDay}, '%Y-%m-%d')`, 'day')
@@ -328,7 +340,7 @@ async function dayVisits(
 
 async function scheduleGroups(
   manager: EntityManager,
-  filters: SummaryQuery,
+  filters: ResolvedFilters<SummaryQuery>,
   today: string,
 ): Promise<ScheduleGroup[]> {
   const rows = await inRange(base(manager, filters), scheduledDay, filters)
@@ -347,16 +359,26 @@ async function scheduleGroups(
 
 export async function queryReportGroups(
   manager: EntityManager,
-  filters: SummaryQuery,
+  query: SummaryQuery,
   today: string,
 ) {
+  const filters = await withColumnFacets(manager, reportTables, query);
   const facetTotals = reported(inspectionVisitQuery(manager, filters), filters)
     .select('COUNT(*)', 'visits')
     .addSelect('COUNT(DISTINCT facility.id)', 'facilities')
     .addSelect('SUM(i.guidelineCount)', 'guidelineCount');
   applyFacetFilters(facetTotals, filters);
-  const [reports, schedules, types, agencies, days, facets] = await Promise.all(
-    [
+  const mapTotals = ({
+    visits,
+    facilities,
+    guidelineCount,
+  }: Record<keyof ReportFacetTotals, string | number | null>) => ({
+    visits: Number(visits),
+    facilities: Number(facilities),
+    guidelineCount: Number(guidelineCount),
+  });
+  const [reports, schedules, types, agencies, days, facets, columnFacets] =
+    await Promise.all([
       reportGroups(manager, filters),
       scheduleGroups(manager, filters, today),
       catalogVisits(manager, filters, 'type', InspectionTypeEntity),
@@ -367,20 +389,13 @@ export async function queryReportGroups(
         CoordinatingAgencyEntity,
       ),
       dayVisits(manager, filters),
-      selectFacets(
+      selectFacets(facetTotals, 'visits', mapTotals),
+      selectColumnFacets(
         facetTotals,
         'visits',
-        ({
-          visits,
-          facilities,
-          guidelineCount,
-        }: Record<keyof ReportFacetTotals, string | number | null>) => ({
-          visits: Number(visits),
-          facilities: Number(facilities),
-          guidelineCount: Number(guidelineCount),
-        }),
+        filters.columnFacets,
+        mapTotals,
       ),
-    ],
-  );
-  return { reports, schedules, types, agencies, days, facets };
+    ]);
+  return { reports, schedules, types, agencies, days, facets, columnFacets };
 }

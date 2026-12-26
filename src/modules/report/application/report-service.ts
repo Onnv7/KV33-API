@@ -88,11 +88,12 @@ export class ReportService {
     if (query.from === undefined || query.to === undefined)
       throw new ReportError('invalid');
     if (!validRange(query.from, query.to)) throw new ReportError('invalid');
-    const { reports, schedules, types, agencies, days, facets } =
+    const { reports, schedules, types, agencies, days, facets, columnFacets } =
       await this.store.groups(scope(actor, query), this.vietnamDay(this.now()));
     return {
       ...summarizeReports(reports, schedules, types, agencies, days),
       facets,
+      columnFacets,
     };
   }
 

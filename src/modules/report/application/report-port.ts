@@ -17,7 +17,7 @@ import type {
   ScheduleGroup,
 } from '../domain/report-summary';
 import type { WindowSettings } from '../domain/report-window';
-import type { FacetFilters, Facets } from './facets';
+import type { ColumnFacetRows, FacetFilters, Facets } from './facets';
 
 export type CatalogItem = { id: string; name: string };
 
@@ -118,6 +118,7 @@ export interface ReportStore {
     agencies: CatalogVisits[];
     days: DayVisits[];
     facets: Facets<ReportFacetTotals>;
+    columnFacets: ColumnFacetRows<ReportFacetTotals>[];
   }>;
   findWindow(): Promise<WindowSettings | null>;
   saveWindow(actorId: string, settings: WindowSettings): Promise<void>;
