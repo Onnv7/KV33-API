@@ -16,17 +16,8 @@ import {
 import type { Facility } from '../application/facility-port';
 
 export class CommandCenterDto {
-  @ApiProperty({ required: true })
-  code: string;
-
-  @ApiProperty({ required: false })
-  isDbDeclared: boolean;
-
-  @ApiProperty({ required: false })
-  isTransmissionCommitted?: boolean;
-
-  @ApiProperty({ required: false })
-  hasInstalledTransmission?: boolean;
+  @ApiProperty({ type: String, nullable: true })
+  code: string | null;
 }
 export class GetFacilityResponse {
   @ApiProperty()
@@ -60,20 +51,10 @@ export class GetFacilityResponse {
   ward: string;
 
   @ApiProperty()
-  establishedYear: number;
-
-  @ApiProperty()
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
 
   @ApiProperty()
   facilityAppendixList: FacilityAppendix[];
-
-  @ApiProperty()
-  facilityScale: {
-    numberOfFloors: number;
-    totalArea: number;
-    volume: number;
-  };
 
   @ApiProperty()
   industry: {
@@ -116,18 +97,12 @@ export class GetFacilityResponse {
       facilityRecordStatus: managementHistory?.facilityRecordStatus,
       ownerType: entity.ownerType,
       pc07RecordCode: entity.pc07RecordCode,
-      commandCenter: entity.commandCenter,
+      commandCenter: { code: entity.commandCenter?.code ?? null },
       streetName: entity.streetName,
       neighborhood: entity.neighborhood,
       ward: entity.ward,
-      establishedYear: entity.establishedYear,
       fireSafetyApprovalStatus: entity.fireSafetyApprovalStatus,
       facilityAppendixList: entity.facilityAppendixList.map((fc) => fc.name),
-      facilityScale: {
-        numberOfFloors: entity.facilityScale?.numberOfFloors,
-        totalArea: entity.facilityScale?.totalArea,
-        volume: entity.facilityScale?.volume,
-      },
       industry: {
         id: entity.industry?.id,
         name: entity.industry?.name,

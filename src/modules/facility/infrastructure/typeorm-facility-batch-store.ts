@@ -32,7 +32,7 @@ export class TypeOrmFacilityBatchStore implements FacilityBatchStore {
           facility: {
             facilityAppendixList: true,
             industry: true,
-            facilityScale: true,
+
             editedBy: { profile: true },
           },
         },

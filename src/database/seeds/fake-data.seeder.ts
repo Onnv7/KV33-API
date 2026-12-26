@@ -5,7 +5,14 @@ import { AccountRepository } from '../../modules/account/infrastructure/account.
 import { RoleRepository } from '../../modules/account/infrastructure/role.repository';
 import { IndustryRepository } from '../../modules/industry/infrastructure/industry.repository';
 import { FacilityAppendixRepository } from '../../modules/facility/infrastructure/facility-appendix.repository';
-import { readSeed, type SeedAccount, type SeedFacility } from './seed-data';
+import {
+  readSeed,
+  seedFacilityCustomValues,
+  type SeedAccount,
+  type SeedFacility,
+} from './seed-data';
+import { TableColumnEntity } from '../entities/table-column.entity';
+import { IsNull } from 'typeorm';
 import { FacilityRepository } from '../../modules/facility/infrastructure/facility.repository';
 import * as bcrypt from 'bcrypt';
 import { ErrorResponseData } from '../../shared/http/constants/response.constant';
@@ -65,6 +72,12 @@ export class FakeDataProvider implements OnApplicationBootstrap {
   async seedFacilities() {
     const filePath = './src/database/seeds/data/fake/facility.data.json';
     const data = readSeed<SeedFacility>(filePath);
+    const columns = await this.facilityRepository.manager.find(
+      TableColumnEntity,
+      {
+        where: { tableName: 'facility', builtinKey: IsNull() },
+      },
+    );
     const industryList = await this.industryRepository.find();
     const officerList = await this.accountRepository.find({
       where: {
@@ -134,23 +147,13 @@ export class FakeDataProvider implements OnApplicationBootstrap {
           pc07RecordCode: facility.pc07RecordCode,
           commandCenter: {
             code: facility.commandCenter.code,
-            isDbDeclared: facility.commandCenter.isDbDeclared,
-            isTransmissionCommitted:
-              facility.commandCenter.isTransmissionCommitted,
-            hasInstalledTransmission:
-              facility.commandCenter.hasInstalledTransmission,
           },
           streetName: facility.streetName,
           neighborhood: facility.neighborhood,
           ward: facility.ward,
-          establishedYear: facility.establishedYear,
+          customValues: seedFacilityCustomValues(facility, columns),
           fireSafetyApprovalStatus: facility.fireSafetyApprovalStatus,
           facilityAppendixList: facilityAppendixList,
-          facilityScale: {
-            numberOfFloors: facility.numberOfFloors,
-            totalArea: facility.totalArea,
-            volume: facility.volume,
-          },
           industry:
             industryList[Math.floor(Math.random() * industryList.length)],
           managementHistoryList: [

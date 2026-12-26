@@ -69,6 +69,7 @@ export class FacilityExcelReader {
         { ...facilityBatch, batch: batch, facility: facility },
       ];
       for (const [colIndex, col] of row.entries()) {
+        if (!this.columns[colIndex]) continue;
         if (col === null || col === undefined || String(col).trim() === '') {
           throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
         }
@@ -97,7 +98,9 @@ export class FacilityExcelReader {
       facility.pc07RecordCode = value;
     },
     3: (facility, value) => {
-      facility.commandCenter.code = value;
+      facility.commandCenter = {
+        code: value,
+      } as FacilityEntity['commandCenter'];
     },
     6: async (facility, value) => {
       const industryCode = value;
@@ -122,9 +125,6 @@ export class FacilityExcelReader {
       } else {
         throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
       }
-    },
-    12: (facility, value) => {
-      facility.establishedYear = Number(value);
     },
     13: async (facility, value) => {
       let name: FacilityAppendix;
@@ -163,19 +163,9 @@ export class FacilityExcelReader {
         throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
       }
     },
-    17: scale('numberOfFloors'),
-    18: scale('totalArea'),
-    19: scale('volume'),
   };
 }
 type ColumnParser = (
   facility: FacilityEntity,
   value: string,
 ) => void | Promise<void>;
-function scale(key: 'numberOfFloors' | 'totalArea' | 'volume'): ColumnParser {
-  return (facility, value) => {
-    const number = Number(value);
-    if (isNaN(number)) throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
-    facility.facilityScale = { ...facility.facilityScale, [key]: number };
-  };
-}

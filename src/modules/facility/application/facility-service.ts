@@ -59,12 +59,12 @@ export class FacilityService {
     const industry = await this.industry(body.industryId, true);
     const batch = await this.openBatch(body.batchId);
     return this.store.saveCreated(
-      await this.buildFacility('single', body, industry, {
+      await this.buildFacility(body, industry, {
         account,
         batch,
         facilityRecordStatus: FacilityRecordStatus.NEW,
       }),
-      body.customValues,
+      body.customValues ?? {},
     );
   }
 
@@ -82,7 +82,7 @@ export class FacilityService {
     for (const item of body.facilityList) {
       const industry = await this.industry(item.industryId, true);
       facilities.push(
-        await this.buildFacility('list', item, industry, {
+        await this.buildFacility(item, industry, {
           account,
           batch,
           facilityRecordStatus: FacilityRecordStatus.NEW,
@@ -91,12 +91,11 @@ export class FacilityService {
     }
     await this.store.saveList(
       facilities,
-      body.facilityList.map(({ customValues }) => customValues),
+      body.facilityList.map(({ customValues }) => customValues ?? {}),
     );
   }
 
   private async buildFacility(
-    source: 'single' | 'list',
     body: FacilityInput,
     industry: NewFacility['industry'],
     history: NewFacility['managementHistoryList'][number],
@@ -111,31 +110,15 @@ export class FacilityService {
       facilityStatus: body.facilityStatus,
       ownerType: body.ownerType,
       pc07RecordCode: body.pc07RecordCode,
-      commandCenter:
-        source === 'single'
-          ? {
-              code: body.commandCenter.code,
-              isDbDeclared: body.commandCenter.isDbDeclared,
-              isTransmissionCommitted:
-                body.commandCenter.isTransmissionCommitted,
-              hasInstalledTransmission:
-                body.commandCenter.hasInstalledTransmission,
-            }
-          : { ...body.commandCenter },
+      commandCenter: { code: body.commandCenter?.code },
       streetName: body.streetName,
       neighborhood: body.neighborhood,
       ward: body.ward,
-      establishedYear: body.establishedYear,
       fireSafetyApprovalStatus: approvalStatusFor(
         names,
         body.fireSafetyApprovalStatus,
       ),
       facilityAppendixList,
-      facilityScale: {
-        numberOfFloors: body.numberOfFloors,
-        totalArea: body.totalArea,
-        volume: body.volume,
-      },
       industry,
       managementHistoryList: [history],
     });
@@ -190,25 +173,18 @@ export class FacilityService {
     facility.pc07RecordCode = body.pc07RecordCode;
     facility.commandCenter = {
       ...facility.commandCenter,
-      ...body.commandCenter,
+      code: body.commandCenter.code,
     };
     facility.streetName = body.streetName;
     facility.neighborhood = body.neighborhood;
     facility.ward = body.ward;
-    facility.establishedYear = body.establishedYear;
     facility.fireSafetyApprovalStatus = approvalStatusFor(
       names,
       body.fireSafetyApprovalStatus,
     );
     facility.facilityAppendixList = appendixList;
-    facility.facilityScale = {
-      ...facility.facilityScale,
-      numberOfFloors: body.numberOfFloors,
-      totalArea: body.totalArea,
-      volume: body.volume,
-    };
 
-    await this.store.save(facility, body.customValues);
+    await this.store.save(facility, body.customValues ?? {});
   }
 
   private async findDeletableIds(facilities: { id: string }[]) {

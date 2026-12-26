@@ -51,8 +51,13 @@ export class FacilityEntity {
   @Column({ name: 'ward' })
   ward: string;
 
-  @Column({ name: 'established_year', nullable: true })
-  establishedYear: number;
+  @Column({
+    name: 'established_year',
+    type: 'int',
+    nullable: true,
+    select: false,
+  })
+  legacyEstablishedYear?: number | null;
 
   @Column({
     name: 'fire_safety_approval_status',
@@ -65,10 +70,10 @@ export class FacilityEntity {
   @OneToOne(
     () => FacilityScaleEntity,
     (facilityScale) => facilityScale.facility,
-    { cascade: ['insert', 'update', 'remove'] },
+    { nullable: true },
   )
   @JoinColumn({ name: 'facility_scale_id' })
-  facilityScale: FacilityScaleEntity;
+  legacyFacilityScale?: FacilityScaleEntity | null;
 
   @OneToOne(
     () => CommandCenterEntity,

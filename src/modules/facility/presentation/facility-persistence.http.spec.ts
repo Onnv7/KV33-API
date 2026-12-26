@@ -1,4 +1,17 @@
-﻿import {
+jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
+  applyCustomValues: (
+    _manager: unknown,
+    _table: unknown,
+    _row: unknown,
+    current: unknown,
+    changes: Record<string, unknown>,
+  ) => Promise.resolve(Object.keys(changes).length ? changes : current),
+}));
+jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
+  lockTableColumns: jest.fn(),
+}));
+
+import {
   Global,
   Module,
   ValidationPipe,
@@ -39,11 +52,7 @@ const path = '/api/facility';
 const itemPath = `${path}/facility-1`;
 const commandCenter = {
   code: 'CC1',
-  isDbDeclared: true,
-  isTransmissionCommitted: false,
-  hasInstalledTransmission: true,
 };
-const facilityScale = { numberOfFloors: 2, totalArea: 20, volume: 60 };
 const industry = {
   id: 'industry-1',
   name: 'Industry',
@@ -65,13 +74,12 @@ const facilityBody = {
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  establishedYear: 2020,
   fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
   facilityAppendixList: [appendix.name],
   industryId: industry.id,
-  ...facilityScale,
 };
 const created = {
+  customValues: null,
   id: 'facility-1',
   name: 'Test facility',
   ownerType: 'ORGANIZATION',
@@ -80,10 +88,8 @@ const created = {
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  establishedYear: 2020,
   fireSafetyApprovalStatus: 'APPROVED_AND_ACCEPTED',
   facilityAppendixList: ['APPENDIX_3'],
-  facilityScale,
   industry: { id: 'industry-1', name: 'Industry' },
 };
 
@@ -219,14 +225,8 @@ describe('Facility HTTP persistence', () => {
       streetName: body.streetName,
       neighborhood: body.neighborhood,
       ward: body.ward,
-      establishedYear: body.establishedYear,
       fireSafetyApprovalStatus: body.fireSafetyApprovalStatus,
       facilityAppendixList: [appendix],
-      facilityScale: {
-        numberOfFloors: body.numberOfFloors,
-        totalArea: body.totalArea,
-        volume: body.volume,
-      },
       industry,
       managementHistoryList: [
         { facilityRecordStatus: body.facilityRecordStatus, account, batch },
@@ -249,7 +249,7 @@ describe('Facility HTTP persistence', () => {
     ]);
   });
 
-  it('saves the entire list in one call and clears approval without appendix 3', async () => {
+  it('saves the entire list in one transaction and clears approval without appendix 3', async () => {
     appendices.findByNames.mockResolvedValueOnce([appendix]);
     appendices.findByNames.mockResolvedValueOnce([otherAppendix]);
     const secondBody = { ...facilityBody, name: 'Second facility' };
@@ -265,15 +265,14 @@ describe('Facility HTTP persistence', () => {
 
     expect(response.status).toBe(200);
     expect(facilities.save.mock.calls).toEqual([
+      [{ ...persistedCreation(), customValues: null }],
       [
-        [
-          persistedCreation(),
-          {
-            ...persistedCreation(secondBody),
-            facilityAppendixList: [otherAppendix],
-            fireSafetyApprovalStatus: null,
-          },
-        ],
+        {
+          ...persistedCreation(secondBody),
+          facilityAppendixList: [otherAppendix],
+          fireSafetyApprovalStatus: null,
+          customValues: null,
+        },
       ],
     ]);
   });
@@ -287,10 +286,6 @@ describe('Facility HTTP persistence', () => {
       ...stored.commandCenter,
       id: 'command-1',
     } as typeof stored.commandCenter;
-    stored.facilityScale = {
-      ...stored.facilityScale,
-      id: 'scale-1',
-    } as typeof stored.facilityScale;
     stored.managementHistoryList[0].facilityRecordStatus =
       FacilityRecordStatus.ACTIVE;
     const nextIndustry = { ...industry, id: 'industry-2' };
@@ -303,20 +298,13 @@ describe('Facility HTTP persistence', () => {
       pc07RecordCode: 'PC07-new',
       commandCenter: {
         code: 'CC2',
-        isDbDeclared: false,
-        isTransmissionCommitted: true,
-        hasInstalledTransmission: false,
       },
       streetName: 'New street',
       neighborhood: 'New quarter',
       ward: 'New ward',
-      establishedYear: 2024,
       fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
       facilityAppendixList: [otherAppendix.name],
       industryId: nextIndustry.id,
-      numberOfFloors: 3,
-      totalArea: 30,
-      volume: 90,
     };
     facilities.findOne.mockResolvedValue(stored);
     industries.findOne.mockResolvedValue(nextIndustry);
@@ -337,7 +325,6 @@ describe('Facility HTTP persistence', () => {
         {
           ...expected,
           commandCenter: { ...body.commandCenter, id: 'command-1' },
-          facilityScale: { ...expected.facilityScale, id: 'scale-1' },
           industry: nextIndustry,
           fireSafetyApprovalStatus: null,
           facilityAppendixList: [otherAppendix],

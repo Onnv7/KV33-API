@@ -6,8 +6,10 @@ import {
 import { HttpStatusCode } from '../../../shared/http/constants/http.constant';
 import {
   GetAllFacilityListResponse,
+  GetFacilityResponse,
   GetFacilityListResponse,
 } from './facility.response';
+import { CreateFacilityResponse } from './facility-write.response';
 
 import {
   FacilityAppendix,
@@ -19,6 +21,7 @@ const FACILITY = {
   CREATE_FACILITY: {
     summary: 'Create a new facility',
     status: HttpStatusCode.OK,
+    dataType: CreateFacilityResponse,
   },
   CREATE_FACILITY_LIST: {
     summary: 'Create facility list',
@@ -27,6 +30,7 @@ const FACILITY = {
   GET_FACILITY_BY_ID: {
     summary: 'Get facility by ID',
     status: HttpStatusCode.OK,
+    dataType: GetFacilityResponse,
   },
   UPDATE_FACILITY: {
     summary: 'Update facility by ID',

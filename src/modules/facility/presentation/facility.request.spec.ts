@@ -15,9 +15,6 @@ import {
 
 const commandCenter = {
   code: '7925006271043',
-  isDbDeclared: true,
-  isTransmissionCommitted: false,
-  hasInstalledTransmission: true,
 };
 const facility = {
   name: 'Cơ sở A',
@@ -30,12 +27,8 @@ const facility = {
   streetName: 'Đường 1',
   neighborhood: 'Khu phố 1',
   ward: 'Phường 1',
-  establishedYear: 2020,
   fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
   facilityAppendixList: [FacilityAppendix.APPENDIX_3],
-  numberOfFloors: 1,
-  totalArea: 100,
-  volume: 300,
   industryId: 'industry-1',
 };
 
@@ -45,6 +38,39 @@ const parse = <T>(metatype: Type<T>, body: object): Promise<T> =>
   pipe.transform(body, { type: 'body', metatype }) as Promise<T>;
 
 describe('facility request validation', () => {
+  it.each([CreateFacilityRequest, UpdateFacilityDto])(
+    'accepts custom values and strips legacy fields from %p',
+    async (
+      metatype: Type<{ commandCenter: object; customValues?: object }>,
+    ) => {
+      const customValues = { year: 2020, area: 10.5, declared: true };
+      const body = await parse(metatype, {
+        ...facility,
+        customValues,
+        establishedYear: 1990,
+        numberOfFloors: 3,
+        totalArea: 100,
+        volume: 300,
+        commandCenter: {
+          ...commandCenter,
+          isDbDeclared: true,
+          isTransmissionCommitted: true,
+          hasInstalledTransmission: true,
+        },
+      });
+      expect(body.customValues).toEqual(customValues);
+      expect(body.commandCenter).toEqual(commandCenter);
+      for (const field of [
+        'establishedYear',
+        'numberOfFloors',
+        'totalArea',
+        'volume',
+      ]) {
+        expect(body).not.toHaveProperty(field);
+      }
+    },
+  );
+
   it.each([CreateFacilityRequest, UpdateFacilityDto])(
     'keeps the command center in %p',
     async (metatype: Type<{ commandCenter: object }>) => {

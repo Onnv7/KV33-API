@@ -16,6 +16,7 @@ import { FacilityEntity } from '../../../database/entities/facility.entity';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
+import { facilityCustomValues } from '../domain/facility-custom-values';
 import type {
   Facility,
   FacilityForDeletion,
@@ -87,7 +88,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
           'facility',
           null,
           null,
-          customValues,
+          customValues ?? {},
+          facilityCustomValues,
         ),
       }),
     );
@@ -97,10 +99,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
     data: NewFacility[],
     customValues: (CustomValueChanges | undefined)[] = [],
   ) {
-    if (customValues.every((changes) => changes === undefined)) {
-      await this.facilityRepository.save(data);
-      return;
-    }
     await this.facilityRepository.manager.transaction(async (manager) => {
       for (const [index, facility] of data.entries()) {
         await manager.save(FacilityEntity, {
@@ -110,7 +108,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
             'facility',
             null,
             null,
-            customValues[index],
+            customValues[index] ?? {},
+            facilityCustomValues,
           ),
         });
       }
@@ -128,7 +127,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
         },
       },
       relations: {
-        facilityScale: true,
         commandCenter: true,
         managementHistoryList: {
           batch: true,
@@ -160,7 +158,6 @@ export class TypeOrmFacilityStore implements FacilityStore {
         },
         facilityAppendixList: true,
         commandCenter: true,
-        facilityScale: true,
       },
     });
     const isInBatch = facility?.managementHistoryList.some(
@@ -173,8 +170,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
     // Force a parent update (and its editor subscriber) even for child-only edits.
     facility.updatedAt = new Date();
     await this.facilityRepository.manager.transaction(async (manager) => {
-      if (customValues !== undefined)
-        await lockTableColumns(manager, 'pessimistic_write');
+      await lockTableColumns(manager, 'pessimistic_write');
       const stored = await manager.findOneOrFail(FacilityEntity, {
         select: { id: true, customValues: true },
         where: { id: facility.id },
@@ -185,7 +181,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
         'facility',
         facility.id,
         stored.customValues,
-        customValues,
+        customValues ?? {},
+        facilityCustomValues,
       );
       await manager.save(FacilityEntity, facility);
     });

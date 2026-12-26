@@ -9,14 +9,29 @@ export class CommandCenterEntity {
   @Column({ name: 'code', unique: true, nullable: true })
   code: string;
 
-  @Column({ name: 'is_db_declared', nullable: true })
-  isDbDeclared: boolean;
+  @Column({
+    name: 'is_db_declared',
+    type: 'boolean',
+    nullable: true,
+    select: false,
+  })
+  legacyIsDbDeclared?: boolean | null;
 
-  @Column({ name: 'is_transmission_commitment', nullable: true })
-  isTransmissionCommitted: boolean;
+  @Column({
+    name: 'is_transmission_commitment',
+    type: 'boolean',
+    nullable: true,
+    select: false,
+  })
+  legacyIsTransmissionCommitted?: boolean | null;
 
-  @Column({ name: 'has_installed_transmission', nullable: true })
-  hasInstalledTransmission: boolean;
+  @Column({
+    name: 'has_installed_transmission',
+    type: 'boolean',
+    nullable: true,
+    select: false,
+  })
+  legacyHasInstalledTransmission?: boolean | null;
 
   @OneToOne(() => FacilityEntity, (facility) => facility.commandCenter, {
     onDelete: 'CASCADE',

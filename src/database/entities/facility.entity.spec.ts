@@ -1,8 +1,7 @@
 import { getMetadataArgsStorage } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
 
-// Without these cascades the scale and command center are dropped silently.
-test.each(['facilityScale', 'commandCenter'])(
+test.each(['commandCenter'])(
   'saving a facility also saves its %s',
   (propertyName) => {
     const relation = getMetadataArgsStorage().relations.find(
@@ -13,3 +12,12 @@ test.each(['facilityScale', 'commandCenter'])(
     );
   },
 );
+
+it('keeps the legacy scale nullable without cascading writes', () => {
+  const relation = getMetadataArgsStorage().relations.find(
+    (entry) =>
+      entry.target === FacilityEntity &&
+      entry.propertyName === 'legacyFacilityScale',
+  );
+  expect(relation?.options).toEqual({ nullable: true });
+});

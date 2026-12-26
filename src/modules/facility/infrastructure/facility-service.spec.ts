@@ -1,3 +1,10 @@
+jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
+  applyCustomValues: jest.fn(() => Promise.resolve(null)),
+}));
+jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
+  lockTableColumns: jest.fn(),
+}));
+
 import {
   BatchStatus,
   FacilityAppendix,
@@ -19,11 +26,10 @@ const officer = { id: 'u1', role: Role.INSPECTION_OFFICER };
 const admin = { id: 'admin', role: Role.ADMIN };
 
 describe('FacilityService.updateFacility', () => {
-  it('updates the stored command center and scale instead of replacing them', async () => {
+  it('updates the stored command center code without loading the legacy scale', async () => {
     const stored = {
       id: 'f1',
-      commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: false },
-      facilityScale: { id: 's1', numberOfFloors: 1, totalArea: 10, volume: 30 },
+      commandCenter: { id: 'cc1', code: '7925006271043' },
       managementHistoryList: [
         { batch: { id: 'batch-0' }, account: { id: 'other' } },
         {
@@ -54,11 +60,8 @@ describe('FacilityService.updateFacility', () => {
       ),
     );
     await service.updateFacility(officer, 'f1', 'batch-1', {
-      commandCenter: { code: '7925006271043', isDbDeclared: true },
+      commandCenter: { code: '7925006271043' },
       facilityAppendixList: [FacilityAppendix.APPENDIX_3],
-      numberOfFloors: 2,
-      totalArea: 20,
-      volume: 60,
     } as never);
 
     expect(findOne).toHaveBeenCalledWith(
@@ -68,13 +71,7 @@ describe('FacilityService.updateFacility', () => {
       FacilityEntity,
       expect.objectContaining({
         updatedAt: expect.any(Date) as unknown,
-        commandCenter: { id: 'cc1', code: '7925006271043', isDbDeclared: true },
-        facilityScale: {
-          id: 's1',
-          numberOfFloors: 2,
-          totalArea: 20,
-          volume: 60,
-        },
+        commandCenter: { id: 'cc1', code: '7925006271043' },
       }),
     );
   });
@@ -241,8 +238,8 @@ describe('FacilityService creating for an officer', () => {
     const assigned = expect.objectContaining({
       managementHistoryList: [expect.objectContaining({ account: owner })],
     }) as unknown;
-    expect(store.saveCreated).toHaveBeenCalledWith(assigned, undefined);
-    expect(store.saveList).toHaveBeenCalledWith([assigned], [undefined]);
+    expect(store.saveCreated).toHaveBeenCalledWith(assigned, {});
+    expect(store.saveList).toHaveBeenCalledWith([assigned], [{}]);
     expect(store.findAccount).not.toHaveBeenCalled();
   });
 

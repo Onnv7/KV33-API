@@ -13,14 +13,19 @@ export class FacilityScaleEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'number_of_floors' })
-  numberOfFloors: number;
+  @Column({
+    name: 'number_of_floors',
+    type: 'int',
+    nullable: true,
+    select: false,
+  })
+  legacyNumberOfFloors?: number | null;
 
-  @Column({ name: 'total_area' })
-  totalArea: number;
+  @Column({ name: 'total_area', type: 'int', nullable: true, select: false })
+  legacyTotalArea?: number | null;
 
-  @Column({ name: 'volume' })
-  volume: number;
+  @Column({ name: 'volume', type: 'int', nullable: true, select: false })
+  legacyVolume?: number | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
@@ -28,7 +33,7 @@ export class FacilityScaleEntity {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @OneToOne(() => FacilityEntity, (facility) => facility.facilityScale, {
+  @OneToOne(() => FacilityEntity, (facility) => facility.legacyFacilityScale, {
     onDelete: 'CASCADE',
   })
   facility: FacilityEntity;

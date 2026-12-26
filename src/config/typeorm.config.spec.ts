@@ -1,0 +1,34 @@
+import { DataSource } from 'typeorm';
+import { convertPenalties } from './convert-penalties';
+import { convertInspectionTypes } from './convert-inspection-types';
+import { convertPenaltyColumns } from './convert-penalty-columns';
+import { convertReportColumns } from './convert-report-columns';
+import { convertFacilityColumns } from './convert-facility-columns';
+import { typeOrmConfigAsync } from './typeorm.config';
+
+jest.mock('typeorm', () => ({ DataSource: jest.fn() }));
+jest.mock('./convert-penalties');
+jest.mock('./convert-inspection-types');
+jest.mock('./convert-penalty-columns');
+jest.mock('./convert-report-columns');
+jest.mock('./convert-facility-columns');
+
+it('converts facility columns after synchronization and report columns', async () => {
+  const source = { initialize: jest.fn(), synchronize: jest.fn() };
+  source.initialize.mockResolvedValue(source);
+  jest
+    .mocked(DataSource)
+    .mockImplementation(() => source as unknown as DataSource);
+  const factory = typeOrmConfigAsync.dataSourceFactory;
+  expect(await factory({ type: 'mysql' })).toBe(source);
+  const calls = [
+    source.initialize,
+    convertPenalties,
+    convertInspectionTypes,
+    source.synchronize,
+    convertPenaltyColumns,
+    convertReportColumns,
+    convertFacilityColumns,
+  ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
+  expect(calls).toEqual([...calls].sort((a, b) => a - b));
+});

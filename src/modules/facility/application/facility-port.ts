@@ -19,20 +19,13 @@ export type FacilityInput = {
   pc07RecordCode: string;
   commandCenter: {
     code: string;
-    isDbDeclared: boolean;
-    isTransmissionCommitted: boolean;
-    hasInstalledTransmission: boolean;
   };
   streetName: string;
   neighborhood: string;
   ward: string;
-  establishedYear: number;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
   facilityAppendixList: FacilityAppendix[];
   industryId: string;
-  numberOfFloors: number;
-  totalArea: number;
-  volume: number;
 };
 
 export type FacilityUpdate = FacilityInput & {
@@ -73,18 +66,11 @@ export type NewFacility = Omit<
   | 'fireSafetyApprovalStatus'
   | 'facilityAppendixList'
   | 'industryId'
-  | 'numberOfFloors'
-  | 'totalArea'
-  | 'volume'
 > & {
   industry: Industry;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus | null;
   commandCenter: FacilityInput['commandCenter'] & { id?: string };
   facilityAppendixList: Appendix[];
-  facilityScale: Pick<
-    FacilityInput,
-    'numberOfFloors' | 'totalArea' | 'volume'
-  > & { id?: string };
   managementHistoryList: {
     facilityRecordStatus: FacilityRecordStatus;
     account: Account | null;

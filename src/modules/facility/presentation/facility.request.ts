@@ -11,11 +11,9 @@ import {
   Allow,
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsDefined,
   IsEnum,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -29,18 +27,6 @@ export class CommandCenterDto {
   @IsString()
   @IsNotEmpty()
   code: string;
-
-  @ApiProperty({ example: true })
-  @IsBoolean()
-  isDbDeclared: boolean;
-
-  @ApiProperty({ example: true })
-  @IsBoolean()
-  isTransmissionCommitted: boolean;
-
-  @ApiProperty({ example: true })
-  @IsBoolean()
-  hasInstalledTransmission: boolean;
 }
 
 export class CreateFacilityRequest {
@@ -100,10 +86,6 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   ward: string;
 
-  @ApiProperty({ example: 2020 })
-  @IsNumber()
-  establishedYear: number;
-
   @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
   @IsEnum(FireSafetyApprovalStatus)
   @IsOptional()
@@ -115,21 +97,6 @@ export class CreateFacilityRequest {
   @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
   facilityAppendixList: FacilityAppendix[];
-
-  @ApiProperty({ example: 3 })
-  @IsNumber()
-  @IsNotEmpty()
-  numberOfFloors: number;
-
-  @ApiProperty({ example: 120.5 })
-  @IsNumber()
-  @IsNotEmpty()
-  totalArea: number;
-
-  @ApiProperty({ example: 300.0 })
-  @IsNumber()
-  @IsNotEmpty()
-  volume: number;
 
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()
@@ -186,10 +153,6 @@ class CreateFacilityItemDto {
   @IsNotEmpty()
   ward: string;
 
-  @ApiProperty({ example: 2020 })
-  @IsNumber()
-  establishedYear: number;
-
   @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
   @IsEnum(FireSafetyApprovalStatus)
   @IsOptional()
@@ -201,21 +164,6 @@ class CreateFacilityItemDto {
   @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
   facilityAppendixList: FacilityAppendix[];
-
-  @ApiProperty({ example: 3 })
-  @IsNumber()
-  @IsNotEmpty()
-  numberOfFloors: number;
-
-  @ApiProperty({ example: 120.5 })
-  @IsNumber()
-  @IsNotEmpty()
-  totalArea: number;
-
-  @ApiProperty({ example: 300.0 })
-  @IsNumber()
-  @IsNotEmpty()
-  volume: number;
 
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()

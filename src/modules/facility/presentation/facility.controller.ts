@@ -1,8 +1,5 @@
 import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
-import {
-  CreateFacilityResponse,
-  UpdateFacilityResponse,
-} from './facility-write.response';
+import { CreateFacilityResponse } from './facility-write.response';
 
 import { UpdateFacilityDto } from './facility-update.request';
 import {
@@ -114,7 +111,7 @@ export class FacilityController extends AppController {
     @Param('facilityId') facilityId: string,
     @Query() batchIdQuery: BatchIdQuery,
     @Body() updateFacilityDto: UpdateFacilityDto,
-  ): Promise<ResponseAPI<UpdateFacilityResponse>> {
+  ): Promise<ResponseAPI<void>> {
     await this.facilityService.updateFacility(
       request.user,
       facilityId,

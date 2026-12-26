@@ -46,10 +46,11 @@ import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/fi
 import { Role } from '../../../shared/domain/enums';
 
 import { FacilityExceptionFilter } from './facility-exception.filter';
+import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
 
 @ApiTags('FACILITY')
 @Controller('facility')
-@UseFilters(FacilityExceptionFilter)
+@UseFilters(FacilityExceptionFilter, TableColumnExceptionFilter)
 export class FacilityListController extends AppController {
   constructor(private readonly facilityService: FacilityService) {
     super();

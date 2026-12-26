@@ -92,7 +92,6 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     accountId?: string,
   ): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
-      .leftJoinAndSelect('facility.facilityScale', 'facilityScale')
       .leftJoinAndSelect('facility.facilityAppendixList', 'facilityAppendix')
       .leftJoinAndSelect('facility.commandCenter', 'commandCenter')
       .leftJoinAndSelect('facility.industry', 'industry')

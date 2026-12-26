@@ -14,7 +14,6 @@ import {
   IsDefined,
   IsEnum,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   ValidateNested,
@@ -73,10 +72,6 @@ export class UpdateFacilityDto {
   @IsNotEmpty()
   ward: string;
 
-  @ApiProperty({ example: 2020 })
-  @IsNumber()
-  establishedYear: number;
-
   @ApiProperty({ example: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED })
   @IsEnum(FireSafetyApprovalStatus)
   @IsOptional()
@@ -88,21 +83,6 @@ export class UpdateFacilityDto {
   @IsEnum(FacilityAppendix, { each: true })
   @IsNotEmpty()
   facilityAppendixList: FacilityAppendix[];
-
-  @ApiProperty({ example: 3 })
-  @IsNumber()
-  @IsNotEmpty()
-  numberOfFloors: number;
-
-  @ApiProperty({ example: 120.5 })
-  @IsNumber()
-  @IsNotEmpty()
-  totalArea: number;
-
-  @ApiProperty({ example: 300.0 })
-  @IsNumber()
-  @IsNotEmpty()
-  volume: number;
 
   @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
   @IsString()

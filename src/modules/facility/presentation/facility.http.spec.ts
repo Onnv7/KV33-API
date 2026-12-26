@@ -1,3 +1,16 @@
+jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
+  applyCustomValues: (
+    _manager: unknown,
+    _table: unknown,
+    _row: unknown,
+    current: unknown,
+    changes: Record<string, unknown>,
+  ) => Promise.resolve(Object.keys(changes).length ? changes : current),
+}));
+jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
+  lockTableColumns: jest.fn(),
+}));
+
 import {
   Global,
   Module,
@@ -44,11 +57,7 @@ const importPath = `${path}/import-from-previous-batch`;
 const query = { page: 2, pageSize: 2, batchId: 'batch-1', key: 'test' };
 const commandCenter = {
   code: 'CC1',
-  isDbDeclared: true,
-  isTransmissionCommitted: false,
-  hasInstalledTransmission: true,
 };
-const facilityScale = { numberOfFloors: 2, totalArea: 20, volume: 60 };
 const industry = {
   id: 'industry-1',
   name: 'Industry',
@@ -70,13 +79,12 @@ const facilityBody = {
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  establishedYear: 2020,
   fireSafetyApprovalStatus: FireSafetyApprovalStatus.APPROVED_AND_ACCEPTED,
   facilityAppendixList: [appendix.name],
   industryId: industry.id,
-  ...facilityScale,
 };
 const created = {
+  customValues: null,
   id: 'facility-1',
   name: 'Test facility',
   ownerType: 'ORGANIZATION',
@@ -85,10 +93,8 @@ const created = {
   streetName: 'Main Street',
   neighborhood: 'Quarter',
   ward: 'Ward',
-  establishedYear: 2020,
   fireSafetyApprovalStatus: 'APPROVED_AND_ACCEPTED',
   facilityAppendixList: ['APPENDIX_3'],
-  facilityScale,
   industry: { id: 'industry-1', name: 'Industry' },
   field: { id: 'field-1', name: 'Field' },
 };
@@ -583,7 +589,7 @@ describe('Facility HTTP contract', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual(success('Create successfully'));
     expect(excel.readDataSheet).toHaveBeenCalledWith(file);
-    expect(facilities.save).toHaveBeenCalledWith(rows);
+    expect(facilities.save).toHaveBeenCalledWith(rows[0]);
   });
 
   it('rejects invalid Excel data', async () => {
