@@ -372,8 +372,8 @@ describe('outreach HTTP', () => {
       .send({ ...body, day: yesterday })
       .expect(400);
     rows = [{ ...seed, officerId: 'other' }];
-    await http.put('/outreach/entry').send(body).expect(400);
-    await http.delete('/outreach/entry').expect(400);
+    await http.put('/outreach/entry').send(body).expect(403);
+    await http.delete('/outreach/entry').expect(403);
     rows = [seed];
     isOpen = false;
     await http

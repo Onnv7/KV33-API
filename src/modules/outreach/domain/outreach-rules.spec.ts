@@ -60,13 +60,16 @@ it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
         { ...mine, officerId: 'other' },
         open,
       ),
-    ).toBe('locked');
+    ).toBe('forbidden');
     expect(editOutreachFailure(actor, mine, closed)).toBe('locked');
     expect(editOutreachFailure(actor, { ...mine, day: yesterday }, open)).toBe(
       'locked',
     );
+    expect(
+      editOutreachFailure(actor, { ...mine, officerId: 'other' }, open),
+    ).toBe('forbidden');
     expect(editOutreachFailure(actor, { ...mine, officerId: null }, open)).toBe(
-      'locked',
+      'forbidden',
     );
     expect(resolveOfficerId(actor, undefined, mine)).toBe(actor.id);
   },

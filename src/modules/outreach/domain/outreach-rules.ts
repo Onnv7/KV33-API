@@ -50,9 +50,8 @@ export function editOutreachFailure(
 ): OutreachFailure | null {
   if (!canWriteOutreach(actor)) return 'forbidden';
   if (actor.role === Role.ADMIN) return null;
-  return isOpen && row.day === today && row.officerId === actor.id
-    ? null
-    : 'locked';
+  if (row.officerId !== actor.id) return 'forbidden';
+  return isOpen && row.day === today ? null : 'locked';
 }
 
 export function saveOutreachFailure(
