@@ -72,16 +72,17 @@ export class TableColumnResponse implements TableColumn {
   builtin: boolean;
 
   @ApiProperty({
-    enum: ['insurance', 'ownerType', 'appendix', 'approval', 'facilityStatus'],
+    enum: [
+      'insurance',
+      'ownerType',
+      'appendix',
+      'approval',
+      'facilityStatus',
+      'outreachAddress',
+    ],
     nullable: true,
   })
-  role:
-    | 'insurance'
-    | 'ownerType'
-    | 'appendix'
-    | 'approval'
-    | 'facilityStatus'
-    | null;
+  role: TableColumn['role'];
 
   @ApiProperty({
     enum: ['ownerType', 'appendix', 'facilityStatus'],

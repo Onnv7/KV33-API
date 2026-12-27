@@ -10,12 +10,14 @@ export const dataTables = {
   facility: 'facility',
   report: 'inspection',
   penalty: 'penalty',
+  outreach: 'outreach',
 } satisfies Record<ColumnTable, string>;
 
 const keptRows = {
   facility: 'is_deleted = 0',
   report: 'TRUE',
   penalty: 'TRUE',
+  outreach: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
 export function columnPath({ id }: TableColumn) {
@@ -53,6 +55,17 @@ export async function columnConflicts(
 ): Promise<ColumnConflicts> {
   if (column.builtin) {
     const field = column.fields[0];
+    if (
+      table === 'outreach' &&
+      field?.key === 'organisationName' &&
+      field.maxLength !== null
+    ) {
+      const [{ total }] = await manager.query<{ total: string | number }[]>(
+        'SELECT COUNT(*) AS total FROM outreach WHERE facility_id IS NULL AND CHAR_LENGTH(TRIM(organisation_name)) > ?',
+        [field.maxLength],
+      );
+      return { duplicates: [], outOfRange: Number(total) };
+    }
     const paths: Record<string, string> = {
       name: 'f.name',
       pc07RecordCode: 'f.pc07_record_code',

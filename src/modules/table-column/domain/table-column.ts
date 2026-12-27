@@ -11,7 +11,12 @@ export const columnColors = [
 ] as const;
 export type ColumnColor = (typeof columnColors)[number];
 
-export const columnTables = ['facility', 'report', 'penalty'] as const;
+export const columnTables = [
+  'facility',
+  'report',
+  'penalty',
+  'outreach',
+] as const;
 export type ColumnTable = (typeof columnTables)[number];
 
 export const columnTypes = [
@@ -67,6 +72,7 @@ export type TableColumn = {
     | 'appendix'
     | 'approval'
     | 'facilityStatus'
+    | 'outreachAddress'
     | null;
   linkedRole: 'ownerType' | 'appendix' | 'facilityStatus' | null;
   label: string;

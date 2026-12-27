@@ -54,10 +54,12 @@ import { CommandCenterRepository } from './modules/facility/infrastructure/comma
 import { InspectionRescheduleEntity } from './database/entities/inspection-reschedule.entity';
 import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
+import { OutreachEntity } from './database/entities/outreach.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { TableColumnModule } from './modules/table-column/table-column.module';
 import { PenaltyModule } from './modules/penalty/penalty.module';
+import { OutreachModule } from './modules/outreach/outreach.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -76,6 +78,7 @@ const childModuleList = [
   InspectionModule,
   ReportModule,
   PenaltyModule,
+  OutreachModule,
   CatalogModule,
   TableColumnModule,
 ];
@@ -111,6 +114,7 @@ const entityList = [
   InspectionRescheduleEntity,
   InspectionEntity,
   PenaltyEntity,
+  OutreachEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];

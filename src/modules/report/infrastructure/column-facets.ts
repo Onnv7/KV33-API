@@ -1,5 +1,4 @@
-import type { EntityManager, SelectQueryBuilder } from 'typeorm';
-import type { InspectionEntity } from '../../../database/entities/inspection.entity';
+import type { EntityManager, ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import {
   type ColumnTable,
   type TableColumn,
@@ -25,17 +24,21 @@ export {
 } from '../../table-column/infrastructure/column-filters';
 import type { ColumnFacetRows } from '../application/facets';
 
-type Query = SelectQueryBuilder<InspectionEntity>;
 export async function findSumColumns(
   manager: EntityManager,
   table: ColumnTable,
 ) {
-  const rows = await columnRows(manager, table)
-    .andWhere('column.builtinKey IS NULL')
-    .andWhere('column.hidden = 0')
-    .andWhere("column.type IN ('INTEGER', 'NUMBER', 'MONEY')")
-    .orderBy('column.position', 'ASC')
-    .getMany();
+  const query = columnRows(manager, table).andWhere(
+    'column.builtinKey IS NULL',
+  );
+  if (table === 'outreach') {
+    query.andWhere("column.type IN ('INTEGER', 'MONEY')");
+  } else {
+    query
+      .andWhere('column.hidden = 0')
+      .andWhere("column.type IN ('INTEGER', 'NUMBER', 'MONEY')");
+  }
+  const rows = await query.orderBy('column.position', 'ASC').getMany();
   return rows.map(customColumn);
 }
 
@@ -48,9 +51,13 @@ function optionName({ options, type }: TableColumn, id: string) {
   return options.find((option) => option.id === id)?.label ?? '';
 }
 
-export async function selectColumnFacets<Raw, Totals>(
-  totals: Query,
-  mainFigure: keyof Totals & string,
+export async function selectColumnFacets<
+  Raw,
+  Totals,
+  Entity extends ObjectLiteral,
+>(
+  totals: SelectQueryBuilder<Entity>,
+  mainFigure: (keyof Raw | keyof Totals) & string,
   facets: ColumnFacet[],
   mapTotals: (row: Raw) => Totals,
 ): Promise<ColumnFacetRows<Totals>[]> {
@@ -87,8 +94,8 @@ export async function selectColumnFacets<Raw, Totals>(
   return results;
 }
 
-export function selectColumnSums(
-  query: Query,
+export function selectColumnSums<Entity extends ObjectLiteral>(
+  query: SelectQueryBuilder<Entity>,
   table: ColumnTable,
   columns: TableColumn[],
 ) {

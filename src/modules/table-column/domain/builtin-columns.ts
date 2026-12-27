@@ -74,6 +74,15 @@ export const builtinColumns = {
     builtin('date', 'Ngày báo cáo'),
     builtin('updated', 'Cập nhật cuối'),
   ],
+  outreach: [
+    builtin('officer', 'Cán bộ thực hiện'),
+    builtin('organisation', 'Tên cơ sở / đơn vị', true, [
+      field('organisationName', 'Tên cơ sở / đơn vị', 255, false, true),
+    ]),
+    builtin('ward', 'Phường'),
+    builtin('date', 'Ngày'),
+    builtin('updated', 'Cập nhật cuối'),
+  ],
 } satisfies Record<ColumnTable, ReturnType<typeof builtin>[]>;
 
 export function defaultColumns(table: ColumnTable): TableColumn[] {

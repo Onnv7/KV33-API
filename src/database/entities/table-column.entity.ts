@@ -5,6 +5,7 @@ import type {
   ColumnRules,
   ColumnTable,
   ColumnType,
+  TableColumn,
 } from '../../modules/table-column/domain/table-column';
 
 @Entity('table_column')
@@ -20,13 +21,7 @@ export class TableColumnEntity {
   builtinKey: string | null;
 
   @Column({ type: 'varchar', length: 20, nullable: true })
-  role:
-    | 'insurance'
-    | 'ownerType'
-    | 'appendix'
-    | 'approval'
-    | 'facilityStatus'
-    | null;
+  role: TableColumn['role'];
 
   @Column({ type: 'varchar', length: 20, nullable: true })
   color: ColumnColor | null;

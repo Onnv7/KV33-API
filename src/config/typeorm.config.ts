@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import { convertInspectionTypes } from './convert-inspection-types';
 import { convertPenalties } from './convert-penalties';
 import { convertPenaltyColumns } from './convert-penalty-columns';
+import { createOutreachColumns } from './create-outreach-columns';
 import { convertReportColumns } from './convert-report-columns';
 import { convertFacilityClassification } from './convert-facility-classification';
 import { convertFacilityColumns } from './convert-facility-columns';
@@ -50,6 +51,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await prepareInspectionFacilityStatus(dataSource);
     await dataSource.synchronize();
     await convertPenaltyColumns(dataSource);
+    await createOutreachColumns(dataSource);
     await convertReportColumns(dataSource);
     await convertFacilityColumns(dataSource);
     await convertFacilityClassification(dataSource);

@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import { convertPenalties } from './convert-penalties';
 import { convertInspectionTypes } from './convert-inspection-types';
 import { convertPenaltyColumns } from './convert-penalty-columns';
+import { createOutreachColumns } from './create-outreach-columns';
 import { convertReportColumns } from './convert-report-columns';
 import { convertFacilityClassification } from './convert-facility-classification';
 import { convertFacilityColumns } from './convert-facility-columns';
@@ -14,6 +15,7 @@ jest.mock('typeorm', () => ({ DataSource: jest.fn() }));
 jest.mock('./convert-penalties');
 jest.mock('./convert-inspection-types');
 jest.mock('./convert-penalty-columns');
+jest.mock('./create-outreach-columns');
 jest.mock('./convert-report-columns');
 jest.mock('./convert-facility-columns');
 jest.mock('./convert-facility-classification');
@@ -36,11 +38,13 @@ it('converts facility columns after synchronization and report columns', async (
     prepareInspectionFacilityStatus,
     source.synchronize,
     convertPenaltyColumns,
+    createOutreachColumns,
     convertReportColumns,
     convertFacilityColumns,
     convertFacilityClassification,
     convertFacilityStatus,
     createFacilityGroups,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
+  expect(createOutreachColumns).toHaveBeenCalledWith(source);
   expect(calls).toEqual([...calls].sort((a, b) => a - b));
 });

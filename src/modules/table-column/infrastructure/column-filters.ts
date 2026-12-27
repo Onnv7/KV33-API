@@ -23,6 +23,7 @@ export const aliases = {
   facility: 'facility',
   report: 'i',
   penalty: 'penalty',
+  outreach: 'outreach',
 } satisfies Record<ColumnTable, string>;
 
 export function isMultiple({ type }: TableColumn) {
