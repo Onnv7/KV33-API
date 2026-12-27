@@ -15,6 +15,7 @@ export function customColumn(row: TableColumnEntity): TableColumn {
   return {
     id: row.id,
     builtin: false,
+    groupId: row.groupId ?? null,
     role: row.role ?? null,
     linkedRole: null,
     label: row.label,

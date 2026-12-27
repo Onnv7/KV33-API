@@ -22,6 +22,7 @@ const statusColumn: TableColumn = {
   role: 'facilityStatus',
   linkedRole: null,
   builtin: false,
+  groupId: null,
   label: 'Trạng thái cơ sở',
   type: 'SELECT',
   required: true,

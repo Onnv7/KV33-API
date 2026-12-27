@@ -11,6 +11,7 @@ const column: TableColumn = {
   id: 'classification',
   label: 'Classification',
   builtin: false,
+  groupId: null,
   hidden: false,
   locked: false,
   fields: [],

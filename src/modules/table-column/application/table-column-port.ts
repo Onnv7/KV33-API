@@ -1,4 +1,5 @@
 import type {
+  ColumnGroup,
   ColumnConflicts,
   ColumnTable,
   ColumnUsage,
@@ -10,6 +11,9 @@ export type PositionedColumn = TableColumn & { position: number };
 
 export interface TableColumnTransaction {
   columns: PositionedColumn[];
+  groups: ColumnGroup[];
+  saveGroups(this: void, groups: ColumnGroup[]): Promise<void>;
+  removeGroup(this: void, id: string): Promise<void>;
   usage(this: void, column: TableColumn): Promise<ColumnUsage>;
   conflicts(this: void, column: TableColumn): Promise<ColumnConflicts>;
   save(this: void, columns: PositionedColumn[]): Promise<void>;
@@ -17,6 +21,7 @@ export interface TableColumnTransaction {
 }
 
 export interface TableColumnStore {
+  groups(table: ColumnTable): Promise<ColumnGroup[]>;
   list(table: ColumnTable): Promise<TableColumn[]>;
   manage(table: ColumnTable): Promise<ManagedTableColumn[]>;
   change(

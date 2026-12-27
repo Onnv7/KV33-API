@@ -80,6 +80,7 @@ it('persists field overrides in rules and restores them after rename, hide and r
     getMany: jest.fn(() => Promise.resolve(rows)),
   };
   const repository = {
+    find: jest.fn().mockResolvedValue([]),
     createQueryBuilder: () => builder,
     findOneOrFail: jest.fn().mockResolvedValue({}),
     save: jest.fn((updates: TableColumnEntity[]) => {
@@ -220,6 +221,7 @@ function historyDatabase() {
     findOneOrFail: jest.fn().mockResolvedValue({}),
     save: jest.fn(),
     delete: jest.fn(),
+    find: jest.fn().mockResolvedValue([]),
   };
   const query = jest.fn((sql: string) =>
     Promise.resolve([

@@ -10,6 +10,7 @@ export function classificationColumns(): TableColumn[] {
   const base: TableColumn = {
     id: 'appendix',
     builtin: false,
+    groupId: null,
     role: 'appendix',
     linkedRole: null,
     label: 'Classification',

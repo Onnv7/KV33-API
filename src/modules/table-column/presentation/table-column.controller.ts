@@ -22,10 +22,13 @@ import {
 import { TableColumnExceptionFilter } from './table-column-exception.filter';
 import {
   AddTableColumnRequest,
+  ColumnGroupRequest,
+  ColumnGroupLayoutRequest,
   OrderTableColumnsRequest,
   UpdateTableColumnRequest,
 } from './table-column.request';
 import {
+  ColumnGroupResponse,
   ManagedTableColumnResponse,
   TableColumnResponse,
 } from './table-column.swagger';
@@ -96,6 +99,69 @@ export class TableColumnController {
   ): Promise<ResponseAPI<void>> {
     await this.columns.order(table, ids);
     return { message: 'Đã lưu thứ tự cột.' };
+  }
+
+  @ApiConfigApp({
+    summary: 'Danh sách nhóm cột',
+    dataType: [ColumnGroupResponse],
+    roles: Object.values(Role),
+  })
+  @Get('groups')
+  async groups(
+    @Param('table', tablePipe) table: ColumnTable,
+  ): Promise<ResponseAPI<ColumnGroupResponse[]>> {
+    return {
+      message: 'Đã tải danh sách nhóm cột.',
+      data: await this.columns.groups(table),
+    };
+  }
+
+  @ApiConfigApp({
+    summary: 'Thêm nhóm cột',
+    status: HttpStatus.CREATED,
+    dataType: ColumnGroupResponse,
+    roles: [Role.ADMIN],
+  })
+  @Post('groups')
+  async addGroup(
+    @Param('table', tablePipe) table: ColumnTable,
+    @Body() body: ColumnGroupRequest,
+  ): Promise<ResponseAPI<ColumnGroupResponse>> {
+    return {
+      message: 'Đã thêm nhóm cột.',
+      data: await this.columns.addGroup(table, body.name),
+    };
+  }
+
+  @ApiConfigApp({ summary: 'Sắp xếp nhóm cột', roles: [Role.ADMIN] })
+  @Put('groups/layout')
+  async layout(
+    @Param('table', tablePipe) table: ColumnTable,
+    @Body() body: ColumnGroupLayoutRequest,
+  ): Promise<ResponseAPI<void>> {
+    await this.columns.layout(table, body.groups);
+    return { message: 'Đã lưu thứ tự nhóm cột.' };
+  }
+
+  @ApiConfigApp({ summary: 'Cập nhật nhóm cột', roles: [Role.ADMIN] })
+  @Put('groups/:id')
+  async updateGroup(
+    @Param('table', tablePipe) table: ColumnTable,
+    @Param('id') id: string,
+    @Body() body: ColumnGroupRequest,
+  ): Promise<ResponseAPI<void>> {
+    await this.columns.updateGroup(table, id, body.name);
+    return { message: 'Đã cập nhật nhóm cột.' };
+  }
+
+  @ApiConfigApp({ summary: 'Xóa nhóm cột', roles: [Role.ADMIN] })
+  @Delete('groups/:id')
+  async removeGroup(
+    @Param('table', tablePipe) table: ColumnTable,
+    @Param('id') id: string,
+  ): Promise<ResponseAPI<void>> {
+    await this.columns.removeGroup(table, id);
+    return { message: 'Đã xóa nhóm cột.' };
   }
 
   @ApiConfigApp({ summary: 'Cập nhật cột', roles: [Role.ADMIN] })

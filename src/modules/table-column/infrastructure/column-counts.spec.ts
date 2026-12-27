@@ -5,6 +5,7 @@ import { countColumn } from './column-counts';
 const column: TableColumn = {
   id: 'column',
   builtin: false,
+  groupId: null,
   role: 'appendix',
   linkedRole: null,
   label: 'Classification',

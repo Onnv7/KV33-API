@@ -62,6 +62,11 @@ export class AddTableColumnRequest {
   @IsString({ message: 'Tên cột phải là văn bản.' })
   label: string;
 
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
+  @IsString({ message: 'Mã nhóm không hợp lệ.' })
+  groupId?: string | null;
+
   @ApiProperty({ enum: columnTypes })
   @IsIn(columnTypes, { message: 'Kiểu cột không hợp lệ.' })
   type: ColumnType;
@@ -123,4 +128,30 @@ export class OrderTableColumnsRequest {
   @IsArray({ message: 'Thứ tự cột phải là một danh sách.' })
   @IsString({ each: true, message: 'Mã cột không hợp lệ.' })
   ids: string[];
+}
+
+export class ColumnGroupRequest {
+  @ApiProperty({ maxLength: 100 })
+  @IsString({ message: 'Tên nhóm phải là văn bản.' })
+  name: string;
+}
+
+export class ColumnGroupLayoutItemRequest {
+  @ApiProperty()
+  @IsString({ message: 'Mã nhóm không hợp lệ.' })
+  id: string;
+
+  @ApiProperty({ type: [String] })
+  @IsArray({ message: 'Danh sách cột không hợp lệ.' })
+  @IsString({ each: true, message: 'Mã cột không hợp lệ.' })
+  columnIds: string[];
+}
+
+export class ColumnGroupLayoutRequest {
+  @ApiProperty({ type: [ColumnGroupLayoutItemRequest] })
+  @IsArray({ message: 'Danh sách nhóm không hợp lệ.' })
+  @IsObject({ each: true, message: 'Thông tin nhóm không hợp lệ.' })
+  @ValidateNested({ each: true })
+  @Type(() => ColumnGroupLayoutItemRequest)
+  groups: ColumnGroupLayoutItemRequest[];
 }

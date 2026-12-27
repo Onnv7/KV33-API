@@ -13,6 +13,7 @@ function column(
   return {
     id: 'column',
     builtin: false,
+    groupId: null,
     linkedRole: null,
     role: null,
     label: 'Cột kiểm tra',

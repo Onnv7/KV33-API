@@ -47,6 +47,7 @@ const statusColumn: TableColumn = {
   role: 'facilityStatus',
   linkedRole: null,
   builtin: false,
+  groupId: null,
   required: true,
   hidden: false,
   locked: false,

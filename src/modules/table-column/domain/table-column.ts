@@ -41,7 +41,10 @@ export type ColumnRules = {
   max?: number;
   maxLength?: number;
 };
+export type ColumnGroup = { id: string; name: string; position: number };
+
 export type TableColumn = {
+  groupId: string | null;
   id: string;
   builtin: boolean;
   role:

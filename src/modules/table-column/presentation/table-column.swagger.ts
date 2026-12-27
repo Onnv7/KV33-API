@@ -45,9 +45,20 @@ class ColumnFieldResponse implements ColumnField {
   editable: ('required' | 'maxLength')[];
 }
 
+export class ColumnGroupResponse {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  name: string;
+}
+
 export class TableColumnResponse implements TableColumn {
   @ApiProperty({ type: [ColumnFieldResponse] })
   fields: ColumnField[];
+
+  @ApiProperty({ type: String, nullable: true })
+  groupId: string | null;
 
   @ApiProperty()
   id: string;

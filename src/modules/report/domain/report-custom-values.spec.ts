@@ -5,6 +5,7 @@ import { reportCustomChanges } from './report-custom-values';
 const insurance: TableColumn = {
   id: 'insurance-id',
   builtin: false,
+  groupId: null,
   linkedRole: null,
   role: 'insurance',
   label: 'Đã mua bảo hiểm',

@@ -42,6 +42,9 @@ export class TableColumnEntity {
   @Column({ type: 'json', nullable: true })
   options: ColumnOption[] | null;
 
+  @Column({ name: 'group_id', type: 'varchar', length: 36, nullable: true })
+  groupId: string | null;
+
   @Column({ type: 'int' })
   position: number;
 

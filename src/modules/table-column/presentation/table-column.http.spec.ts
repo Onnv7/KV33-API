@@ -32,6 +32,7 @@ describe('Table column HTTP contract', () => {
   let app: INestApplication<Server>;
   let role: Role | undefined;
   let columns: PositionedColumn[];
+  let groups: { id: string; name: string; position: number }[] = [];
   const usage = new Map<string, ColumnUsage>();
   let conflicts: ColumnConflicts;
   const path = '/api/table-column/facility';
@@ -53,6 +54,7 @@ describe('Table column HTTP contract', () => {
   const usageFor = (id: string) =>
     usage.get(id) ?? { usageCount: 0, emptyCount: 0, usedOptionIds: [] };
   const store: TableColumnStore = {
+    groups: () => Promise.resolve(groups),
     list: () => Promise.resolve(publicColumns()),
     manage: () =>
       Promise.resolve(
@@ -64,6 +66,23 @@ describe('Table column HTTP contract', () => {
     change: (_, operation) =>
       operation({
         columns: sorted(),
+        groups,
+        saveGroups: (updates) => {
+          groups = [
+            ...groups.filter(
+              (item) => !updates.some((update) => update.id === item.id),
+            ),
+            ...updates,
+          ].sort((a, b) => a.position - b.position);
+          return Promise.resolve();
+        },
+        removeGroup: (id) => {
+          groups = groups.filter((group) => group.id !== id);
+          columns = columns.map((column) =>
+            column.groupId === id ? { ...column, groupId: null } : column,
+          );
+          return Promise.resolve();
+        },
         usage: ({ id, options }) => {
           const { usageCount, emptyCount, usedOptionIds } = usageFor(id);
           return Promise.resolve({
@@ -130,6 +149,7 @@ describe('Table column HTTP contract', () => {
   });
 
   beforeEach(() => {
+    groups = [];
     role = Role.ADMIN;
     usage.clear();
     conflicts = { duplicates: [], outOfRange: 0 };
@@ -140,6 +160,71 @@ describe('Table column HTTP contract', () => {
   });
 
   afterAll(() => app.close());
+
+  it('manages groups, swaps only selected positions and preserves membership on update', async () => {
+    await api().post(`${path}/groups`).send({ name: '  Quy mô  ' }).expect(201);
+    await api().post(`${path}/groups`).send({ name: 'Khác' }).expect(201);
+    const [first, second] = groups;
+    await api().post(`${path}/groups`).send({ name: 'QUY MÔ' }).expect(400);
+    await api()
+      .post(path)
+      .send({ ...input, label: 'A', groupId: first.id })
+      .expect(201);
+    await api()
+      .post(path)
+      .send({ ...input, label: 'B' })
+      .expect(201);
+    await api()
+      .post(path)
+      .send({ ...input, label: 'C' })
+      .expect(201);
+    const [a, b, c] = sorted().filter((column) => !column.builtin);
+    await api().put(`${path}/${a.id}`).send({ label: 'A mới' }).expect(200);
+    expect(columns.find((column) => column.id === a.id).groupId).toBe(first.id);
+    await api()
+      .put(`${path}/groups/layout`)
+      .send({
+        groups: [
+          { id: second.id, columnIds: [c.id, a.id] },
+          { id: first.id, columnIds: [] },
+        ],
+      })
+      .expect(200);
+    expect(
+      sorted()
+        .filter((column) => !column.builtin)
+        .map(({ id, groupId }) => ({ id, groupId })),
+    ).toEqual([
+      { id: c.id, groupId: second.id },
+      { id: b.id, groupId: null },
+      { id: a.id, groupId: second.id },
+    ]);
+    await api()
+      .put(`${path}/groups/layout`)
+      .send({
+        groups: [
+          { id: first.id, columnIds: ['name'] },
+          { id: second.id, columnIds: [] },
+        ],
+      })
+      .expect(400);
+    await api().delete(`${path}/groups/${second.id}`).expect(200);
+    expect(columns.find((column) => column.id === a.id).groupId).toBeNull();
+    expect(columns.find((column) => column.id === c.id).groupId).toBeNull();
+    const response = await api().get(`${path}/groups`).expect(200);
+    expect(response.body as unknown).toMatchObject({
+      data: [{ id: first.id, name: first.name }],
+    });
+  });
+
+  it('allows group reads to signed-in roles and restricts writes', async () => {
+    role = Role.INSPECTION_OFFICER;
+    await api().get(`${path}/groups`).expect(200);
+    await api().post(`${path}/groups`).send({ name: 'A' }).expect(403);
+    await api().put(`${path}/groups/layout`).send({ groups: [] }).expect(403);
+    await api().put(`${path}/groups/id`).send({ name: 'A' }).expect(403);
+    await api().delete(`${path}/groups/id`).expect(403);
+  });
 
   it('returns all columns including hidden ones to signed-in users', async () => {
     columns[1].hidden = true;

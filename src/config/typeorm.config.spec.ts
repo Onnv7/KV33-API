@@ -7,6 +7,7 @@ import { convertFacilityClassification } from './convert-facility-classification
 import { convertFacilityColumns } from './convert-facility-columns';
 import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
 import { convertFacilityStatus } from './convert-facility-status';
+import { createFacilityGroups } from './create-facility-groups';
 import { typeOrmConfigAsync } from './typeorm.config';
 
 jest.mock('typeorm', () => ({ DataSource: jest.fn() }));
@@ -18,6 +19,7 @@ jest.mock('./convert-facility-columns');
 jest.mock('./convert-facility-classification');
 jest.mock('./prepare-inspection-facility-status');
 jest.mock('./convert-facility-status');
+jest.mock('./create-facility-groups');
 
 it('converts facility columns after synchronization and report columns', async () => {
   const source = { initialize: jest.fn(), synchronize: jest.fn() };
@@ -38,6 +40,7 @@ it('converts facility columns after synchronization and report columns', async (
     convertFacilityColumns,
     convertFacilityClassification,
     convertFacilityStatus,
+    createFacilityGroups,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
   expect(calls).toEqual([...calls].sort((a, b) => a - b));
 });

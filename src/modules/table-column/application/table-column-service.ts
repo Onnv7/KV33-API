@@ -18,6 +18,7 @@ type OptionInput = Omit<ColumnOption, 'id'> & { id?: string };
 
 export type AddTableColumn = {
   label: string;
+  groupId?: string | null;
   type: ColumnType;
   required: boolean;
   rules?: ColumnRules;
@@ -86,8 +87,117 @@ export class TableColumnService {
     return this.store.manage(table);
   }
 
+  async groups(table: ColumnTable) {
+    return (await this.store.groups(table)).map(({ id, name }) => ({
+      id,
+      name,
+    }));
+  }
+
+  async addGroup(table: ColumnTable, name: string) {
+    const id = randomUUID();
+    let normalized = '';
+    await this.store.change(table, async ({ groups, saveGroups }) => {
+      normalized = this.groupName(groups, name);
+      if (groups.length >= 20) throw new TableColumnError('invalid');
+      await saveGroups([
+        {
+          id,
+          name: normalized,
+          position: groups.length
+            ? Math.max(...groups.map((group) => group.position)) + 1
+            : 0,
+        },
+      ]);
+    });
+    return { id, name: normalized };
+  }
+
+  updateGroup(table: ColumnTable, id: string, name: string) {
+    return this.store.change(table, async ({ groups, saveGroups }) => {
+      const group = groups.find((item) => item.id === id);
+      if (!group) throw new TableColumnError('not-found');
+      await saveGroups([{ ...group, name: this.groupName(groups, name, id) }]);
+    });
+  }
+
+  removeGroup(table: ColumnTable, id: string) {
+    return this.store.change(table, async ({ groups, removeGroup }) => {
+      if (!groups.some((group) => group.id === id))
+        throw new TableColumnError('not-found');
+      await removeGroup(id);
+    });
+  }
+
+  layout(table: ColumnTable, layout: { id: string; columnIds: string[] }[]) {
+    return this.store.change(
+      table,
+      async ({ groups, columns, saveGroups, save }) => {
+        const groupIds = new Set(layout.map((group) => group.id));
+        const ids = layout.flatMap((group) => group.columnIds);
+        if (
+          layout.length !== groups.length ||
+          groupIds.size !== groups.length ||
+          groups.some((group) => !groupIds.has(group.id)) ||
+          new Set(ids).size !== ids.length ||
+          ids.some(
+            (id) =>
+              !columns.some((column) => column.id === id && !column.builtin),
+          )
+        )
+          throw new TableColumnError('invalid');
+        const updates = columns
+          .filter((column) => !column.builtin)
+          .map((column): typeof column => ({ ...column, groupId: null }));
+        for (const group of layout) {
+          const selected = group.columnIds.map((id) =>
+            updates.find((column) => column.id === id),
+          );
+          const positions = selected
+            .map((column) => column.position)
+            .sort((a, b) => a - b);
+          selected.forEach((column, index) => {
+            column.groupId = group.id;
+            column.position = positions[index];
+          });
+        }
+        await saveGroups(
+          layout.map((group, position) => ({
+            ...groups.find((item) => item.id === group.id),
+            position,
+          })),
+        );
+        await save(updates);
+      },
+    );
+  }
+
+  private groupName(
+    groups: { id: string; name: string }[],
+    name: string,
+    id?: string,
+  ) {
+    const normalized = name.trim();
+    if (!normalized || Array.from(normalized).length > 100)
+      throw new TableColumnError('invalid');
+    if (
+      groups.some(
+        (group) =>
+          group.id !== id &&
+          group.name.toLowerCase() === normalized.toLowerCase(),
+      )
+    )
+      throw new TableColumnError('duplicate');
+    return normalized;
+  }
+
   add(table: ColumnTable, input: AddTableColumn) {
-    return this.store.change(table, async ({ columns, save }) => {
+    return this.store.change(table, async ({ columns, groups, save }) => {
+      if (
+        input.groupId != null &&
+        !groups.some(({ id }) => id === input.groupId)
+      )
+        throw new TableColumnError('invalid');
       if (columns.filter((column) => !column.builtin).length >= 50) {
         throw new TableColumnError('invalid');
       }
@@ -95,6 +205,7 @@ export class TableColumnService {
         {
           id: randomUUID(),
           builtin: false,
+          groupId: input.groupId ?? null,
           role: null,
           linkedRole: null,
           label: uniqueLabel(columns, input.label),
@@ -133,10 +244,17 @@ export class TableColumnService {
   update(table: ColumnTable, id: string, input: UpdateTableColumn) {
     return this.store.change(
       table,
-      async ({ columns, save, usage, conflicts }) => {
+      async ({ columns, groups, save, usage, conflicts }) => {
         const column = columns.find((entry) => entry.id === id);
         if (!column) throw new TableColumnError('not-found');
 
+        if (
+          input.groupId !== undefined &&
+          (column.builtin ||
+            (input.groupId !== null &&
+              !groups.some((group) => group.id === input.groupId)))
+        )
+          throw new TableColumnError('invalid');
         const hidden = input.hidden ?? column.hidden;
         if (
           column.builtin &&
@@ -204,6 +322,7 @@ export class TableColumnService {
 
         const updated = {
           ...column,
+          groupId: input.groupId === undefined ? column.groupId : input.groupId,
           label,
           hidden,
           type,

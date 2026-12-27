@@ -80,6 +80,7 @@ export function defaultColumns(table: ColumnTable): TableColumn[] {
   return builtinColumns[table].map(({ key, label, locked, fields }) => ({
     id: key,
     builtin: true,
+    groupId: null,
     role: null,
     linkedRole:
       table === 'penalty'

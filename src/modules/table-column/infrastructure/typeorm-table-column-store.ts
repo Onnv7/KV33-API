@@ -1,5 +1,6 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
+import { ColumnGroupEntity } from '../../../database/entities/column-group.entity';
 import { TableColumnEntity } from '../../../database/entities/table-column.entity';
 import type {
   PositionedColumn,
@@ -56,6 +57,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
   return {
     id: column.id,
     builtin: column.builtin,
+    groupId: column.builtin ? null : column.groupId,
     role: column.role,
     linkedRole: column.linkedRole,
     label: column.label,
@@ -126,6 +128,13 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
     return initializeTableColumnLock(this.dataSource.manager);
   }
 
+  groups(table: ColumnTable) {
+    return this.dataSource.getRepository(ColumnGroupEntity).find({
+      where: { tableName: table },
+      order: { position: 'ASC' },
+    });
+  }
+
   async list(table: ColumnTable) {
     const rows = await columnRows(this.dataSource.manager, table).getMany();
     const columns = effectiveColumns(table, rows).map(publicColumn);
@@ -170,9 +179,27 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
         .setLock('pessimistic_write')
         .getMany();
       const repository = manager.getRepository(TableColumnEntity);
+      const groupRepository = manager.getRepository(ColumnGroupEntity);
+      const groups = await groupRepository.find({
+        where: { tableName: table },
+        order: { position: 'ASC' },
+      });
       const builtinIds = new Map(rows.map((row) => [row.builtinKey, row.id]));
       await operation({
         columns: effectiveColumns(table, rows),
+        groups,
+        saveGroups: async (items) => {
+          await groupRepository.save(
+            items.map((item) => ({ ...item, tableName: table })),
+          );
+        },
+        removeGroup: async (id) => {
+          await repository.update(
+            { tableName: table, groupId: id },
+            { groupId: null },
+          );
+          await groupRepository.delete({ id, tableName: table });
+        },
         usage: (column) => columnUsage(manager, table, column),
         conflicts: (column) => columnConflicts(manager, table, column),
         save: async (columns) => {
@@ -182,6 +209,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
               tableName: table,
               builtinKey: column.builtin ? column.id : null,
               role: column.role,
+              groupId: column.builtin ? null : column.groupId,
               label: column.label,
               type: column.type,
               required: column.required,
