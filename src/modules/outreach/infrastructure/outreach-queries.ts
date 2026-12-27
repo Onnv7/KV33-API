@@ -1,4 +1,6 @@
 import type { EntityManager } from 'typeorm';
+import { AccountEntity } from '../../../database/entities/account.entity';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
 import { OutreachEntity } from '../../../database/entities/outreach.entity';
 import { fullName, lastUpdateOf } from '../../../shared/domain/last-update';
 import {
@@ -21,6 +23,25 @@ import type {
   OutreachSummaryQuery,
   StoredOutreach,
 } from '../application/outreach-port';
+
+export async function queryOutreachOfficers(manager: EntityManager) {
+  const accounts = await manager.getRepository(AccountEntity).find({
+    where: [
+      { status: AccountStatus.ACTIVE, role: { name: Role.INSPECTION_OFFICER } },
+      {
+        status: AccountStatus.ACTIVE,
+        role: { name: Role.FIREFIGHTING_OFFICER },
+      },
+    ],
+    relations: { profile: true },
+    select: { id: true, profile: { firstName: true, lastName: true } },
+    order: { profile: { lastName: 'ASC', firstName: 'ASC' } },
+  });
+  return accounts.map((account) => ({
+    id: account.id,
+    fullName: fullName(account) ?? '',
+  }));
+}
 
 export function outreachOf(
   row: OutreachEntity,

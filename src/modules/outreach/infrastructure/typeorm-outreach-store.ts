@@ -18,6 +18,7 @@ import type {
 import type { OutreachOfficer } from '../domain/outreach-rules';
 import {
   outreachOf,
+  queryOutreachOfficers,
   queryOutreach,
   queryOutreachSummary,
 } from './outreach-queries';
@@ -102,6 +103,10 @@ export class TypeOrmOutreachStore implements OutreachStore {
 
   summary(query: OutreachSummaryQuery) {
     return queryOutreachSummary(this.dataSource.manager, query);
+  }
+
+  officers() {
+    return queryOutreachOfficers(this.dataSource.manager);
   }
 
   change<T>(

@@ -93,6 +93,7 @@ export interface OutreachTransaction {
 export interface OutreachStore {
   list(query: OutreachListQuery): Promise<ReportPage<StoredOutreach>>;
   summary(query: OutreachSummaryQuery): Promise<OutreachSummary>;
+  officers(): Promise<{ id: string; fullName: string }[]>;
   change<T>(
     operation: (transaction: OutreachTransaction) => Promise<T>,
   ): Promise<T>;

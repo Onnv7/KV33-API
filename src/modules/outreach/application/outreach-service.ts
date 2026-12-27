@@ -70,6 +70,12 @@ export class OutreachService {
     return this.store.summary(scope(actor, query));
   }
 
+  async officers(actor: Actor) {
+    if (![Role.ADMIN, Role.LEADER, Role.DEPUTY].includes(actor.role))
+      throw new OutreachError('forbidden');
+    return this.store.officers();
+  }
+
   async save(actor: Actor, id: string | null, input: OutreachInput) {
     if (!canWriteOutreach(actor)) throw new OutreachError('forbidden');
     const clock = await this.clock();

@@ -33,6 +33,11 @@ export class OutreachResponse {
   lastUpdate?: ReportLastUpdateResponse;
 }
 
+export class OutreachOfficerResponse {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() fullName: string;
+}
+
 export class OutreachPageResponse extends PaginationResponse {
   @ApiProperty({ type: [OutreachResponse] }) items: OutreachResponse[];
 }

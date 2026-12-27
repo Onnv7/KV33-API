@@ -162,6 +162,12 @@ describe('outreach HTTP', () => {
   const store: OutreachStore = {
     list,
     summary: summarize,
+    officers: jest.fn(() =>
+      Promise.resolve([
+        { id: 'firefighter', fullName: 'Firefighter Officer' },
+        { id: 'inspector', fullName: 'Inspection Officer' },
+      ]),
+    ),
     change: (work) => work(transaction),
   };
 
@@ -212,6 +218,30 @@ describe('outreach HTTP', () => {
   });
 
   afterAll(async () => app.close());
+
+  it.each([Role.ADMIN, Role.LEADER, Role.DEPUTY])(
+    'lists outreach officers for %s',
+    async (reader) => {
+      role = reader;
+      await request(app.getHttpServer())
+        .get('/outreach/officers')
+        .expect(200)
+        .expect(({ body }: Response) => {
+          expect((body as OutreachHttpBody).data).toEqual([
+            { id: 'firefighter', fullName: 'Firefighter Officer' },
+            { id: 'inspector', fullName: 'Inspection Officer' },
+          ]);
+        });
+    },
+  );
+
+  it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
+    'rejects outreach officer list for %s',
+    async (reader) => {
+      role = reader;
+      await request(app.getHttpServer()).get('/outreach/officers').expect(403);
+    },
+  );
 
   it.each(Object.values(Role))(
     'lists and summarizes with report scope for %s',

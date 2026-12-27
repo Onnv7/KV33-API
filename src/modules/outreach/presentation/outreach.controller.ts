@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { UserContextType } from '../../../shared/auth-context/auth-context.provider';
+import { Role } from '../../../shared/domain/enums';
 import { ResponseMessage } from '../../../shared/http/constants/response.constant';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import type { ResponseAPI } from '../../../shared/http/response.model';
@@ -26,6 +27,7 @@ import {
   SaveOutreachRequest,
 } from './outreach.request';
 import {
+  OutreachOfficerResponse,
   OutreachPageResponse,
   OutreachResponse,
   OutreachSummaryResponse,
@@ -68,6 +70,21 @@ export class OutreachController {
     return {
       message: ResponseMessage.GET,
       data: await this.outreach.summary(user, query),
+    };
+  }
+
+  @ApiConfigApp({
+    summary: 'Danh sách cán bộ tuyên truyền',
+    roles: [Role.ADMIN, Role.LEADER, Role.DEPUTY],
+    dataType: OutreachOfficerResponse,
+  })
+  @Get('officers')
+  async officers(
+    @Req() { user }: AuthenticatedRequest,
+  ): Promise<ResponseAPI<OutreachOfficerResponse[]>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.outreach.officers(user),
     };
   }
 
