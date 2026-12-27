@@ -24,6 +24,7 @@ export function customColumn(row: TableColumnEntity): TableColumn {
     options: row.options ?? [],
     hidden: row.hidden,
     locked: false,
+    fields: [],
   };
 }
 
@@ -41,10 +42,11 @@ export async function applyCustomValues(
     columns: TableColumn[],
     values: CustomValues | null,
   ) => CustomValues | null,
+  columnsLocked = false,
 ): Promise<CustomValues | null> {
   if (changes === undefined) return current;
 
-  await lockTableColumns(manager, 'pessimistic_write');
+  if (!columnsLocked) await lockTableColumns(manager, 'pessimistic_write');
   const rows = await columnRows(manager, table)
     .andWhere('column.builtinKey IS NULL')
     .setLock('pessimistic_read')

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  Allow,
   ArrayMaxSize,
   IsArray,
   IsBoolean,
@@ -91,6 +92,26 @@ export class UpdateTableColumnRequest extends PartialType(
     skipNullProperties: false,
   },
 ) {
+  @ApiPropertyOptional({
+    type: 'array',
+    items: {
+      type: 'object',
+      required: ['key'],
+      properties: {
+        key: { type: 'string' },
+        required: { type: 'boolean' },
+        maxLength: {
+          type: 'integer',
+          nullable: true,
+          minimum: 1,
+          maximum: 255,
+        },
+      },
+    },
+  })
+  @Allow()
+  fields?: import('../domain/table-column').FieldInput[];
+
   @ApiPropertyOptional()
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsBoolean({ message: 'Trạng thái ẩn của cột không hợp lệ.' })

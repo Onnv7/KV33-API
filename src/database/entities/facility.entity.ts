@@ -45,17 +45,22 @@ export class FacilityEntity {
   })
   legacyOwnerType?: OwnerType | null;
 
-  @Column({ name: 'pc07_record_code', unique: true, nullable: true })
-  pc07RecordCode: string;
+  @Column({
+    name: 'pc07_record_code',
+    type: 'varchar',
+    unique: true,
+    nullable: true,
+  })
+  pc07RecordCode: string | null;
 
-  @Column({ name: 'street_name' })
-  streetName: string;
+  @Column({ name: 'street_name', type: 'varchar', nullable: true })
+  streetName: string | null;
 
-  @Column({ name: 'neighborhood' })
-  neighborhood: string;
+  @Column({ name: 'neighborhood', type: 'varchar', nullable: true })
+  neighborhood: string | null;
 
-  @Column({ name: 'ward' })
-  ward: string;
+  @Column({ name: 'ward', type: 'varchar', nullable: true })
+  ward: string | null;
 
   @Column({
     name: 'established_year',
@@ -94,7 +99,7 @@ export class FacilityEntity {
     cascade: ['insert', 'update'],
   })
   @JoinColumn({ name: 'industry_id' })
-  industry: IndustryEntity;
+  industry: IndustryEntity | null;
 
   @Column({ name: 'is_deleted', type: 'boolean', default: false })
   isDeleted: boolean;

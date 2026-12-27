@@ -41,7 +41,7 @@ describe('facility request validation', () => {
   it.each([CreateFacilityRequest, UpdateFacilityDto])(
     'accepts custom values and strips legacy fields from %p',
     async (
-      metatype: Type<{ commandCenter: object; customValues?: object }>,
+      metatype: Type<{ commandCenter?: object; customValues?: object }>,
     ) => {
       const customValues = { year: 2020, area: 10.5, declared: true };
       const body = await parse(metatype, {
@@ -76,7 +76,7 @@ describe('facility request validation', () => {
 
   it.each([CreateFacilityRequest, UpdateFacilityDto])(
     'keeps the command center in %p',
-    async (metatype: Type<{ commandCenter: object }>) => {
+    async (metatype: Type<{ commandCenter?: object }>) => {
       const body = await parse(metatype, facility);
       expect(body.commandCenter).toEqual(commandCenter);
     },
@@ -89,4 +89,43 @@ describe('facility request validation', () => {
     });
     expect(body.facilityList[0].commandCenter).toEqual(commandCenter);
   });
+
+  it.each([CreateFacilityRequest, UpdateFacilityDto])(
+    'leaves built-in required and length checks to the current constraints in %p',
+    async (metatype: Type<{ name: string }>) => {
+      const body = { ...facility };
+      for (const key of [
+        'pc07RecordCode',
+        'commandCenter',
+        'streetName',
+        'neighborhood',
+        'ward',
+        'industryId',
+      ])
+        delete body[key];
+      await expect(parse(metatype, body)).resolves.toBeDefined();
+      await expect(
+        parse(metatype, {
+          ...body,
+          streetName: null,
+          neighborhood: '',
+          ward: ' ',
+          commandCenter: { code: null },
+        }),
+      ).resolves.toBeDefined();
+      for (const key of [
+        'pc07RecordCode',
+        'streetName',
+        'neighborhood',
+        'ward',
+        'industryId',
+      ]) {
+        await expect(parse(metatype, { ...body, [key]: 1 })).rejects.toThrow();
+      }
+      await expect(
+        parse(metatype, { ...body, commandCenter: { code: 1 } }),
+      ).rejects.toThrow();
+      await expect(parse(metatype, { ...body, name: '' })).rejects.toThrow();
+    },
+  );
 });

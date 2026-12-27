@@ -438,4 +438,98 @@ describe('Table column HTTP contract', () => {
     const response = await api().get(path).expect(200);
     expect(response.body).toMatchObject({ data: reversed });
   });
+  it('updates built-in constraints and keeps them through rename, hide and reorder', async () => {
+    const endpoint = `${path}/facilityCodes`;
+    await api()
+      .put(endpoint)
+      .send({
+        fields: [{ key: 'pc07RecordCode', required: false, maxLength: 20 }],
+      })
+      .expect(200);
+    await api()
+      .put(endpoint)
+      .send({ label: 'Codes', hidden: true })
+      .expect(200);
+    await api()
+      .put(`${path}/order`)
+      .send({
+        ids: sorted()
+          .reverse()
+          .map(({ id }) => id),
+      })
+      .expect(200);
+    for (const suffix of ['', '/manage']) {
+      const response = await api()
+        .get(path + suffix)
+        .expect(200);
+      expect((response.body as { data: TableColumn[] }).data).toContainEqual(
+        expect.objectContaining({
+          id: 'facilityCodes',
+          hidden: true,
+          label: 'Codes',
+          rules: {
+            fields: { pc07RecordCode: { required: false, maxLength: 20 } },
+          },
+          fields: expect.arrayContaining([
+            expect.objectContaining({
+              key: 'pc07RecordCode',
+              required: false,
+              unique: true,
+              maxLength: 20,
+              editable: ['required', 'maxLength'],
+            }),
+          ]) as unknown,
+        }),
+      );
+    }
+  });
+
+  it.each([
+    { fields: null },
+    { fields: {} },
+    { fields: [{ key: 'unknown', required: false }] },
+    { fields: [{ key: 'pc07RecordCode', unique: true }] },
+    { fields: [{ key: 'pc07RecordCode', required: null }] },
+    { fields: [{ key: 'pc07RecordCode', maxLength: 256 }] },
+  ])('returns the existing invalid error for field input %j', async (body) => {
+    const response = await api()
+      .put(`${path}/facilityCodes`)
+      .send(body)
+      .expect(400);
+    expect(response.body).toMatchObject({ error: { subErrorCode: 741 } });
+  });
+
+  it('rejects unsupported fields and allows required changes without rejecting existing empty rows', async () => {
+    await api()
+      .put(`${path}/name`)
+      .send({ fields: [{ key: 'name', required: false }] })
+      .expect(400);
+    await api().put(`${path}/facilityStatus`).send({ fields: [] }).expect(400);
+    await api().post(path).send(input).expect(201);
+    await api().put(`${path}/${custom().id}`).send({ fields: [] }).expect(400);
+    usage.set('address', { usageCount: 1, emptyCount: 4, usedOptionIds: [] });
+    const response = await api()
+      .put(`${path}/address`)
+      .send({ fields: [{ key: 'ward', required: true }] })
+      .expect(200);
+    expect(response.body).toMatchObject({ message: 'Đã cập nhật cột.' });
+  });
+
+  it('checks lowered built-in length limits even while hidden and names the field', async () => {
+    await api().put(`${path}/facilityCodes`).send({ hidden: true }).expect(200);
+    conflicts = { duplicates: [], outOfRange: 2 };
+    const response = await api()
+      .put(`${path}/facilityCodes`)
+      .send({ fields: [{ key: 'commandCenterCode', maxLength: 10 }] })
+      .expect(400);
+    expect(response.body).toMatchObject({
+      error: {
+        subErrorCode: 749,
+        errorMessage: expect.stringContaining(
+          'Mã trung tâm chỉ huy',
+        ) as unknown,
+      },
+    });
+    expect(columns.find(({ id }) => id === 'facilityCodes').rules).toEqual({});
+  });
 });

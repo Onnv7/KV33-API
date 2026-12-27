@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { AppError } from '../../../shared/http/response.model';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
+import { FacilityError } from '../domain/facility-error';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { IndustryRepository } from '../../industry/infrastructure/industry.repository';
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
@@ -50,13 +51,8 @@ export class FacilityExcelReader {
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
 
-      if (
-        row[1] === null ||
-        row[1] === undefined ||
-        String(row[1]).trim() === ''
-      ) {
-        break;
-      }
+      if (row.every((value) => value == null || String(value).trim() === ''))
+        continue;
       const facility: FacilityEntity = new FacilityEntity();
       facility.managementHistoryList = [
         { ...facilityBatch, batch: batch, facility: facility },
@@ -64,7 +60,7 @@ export class FacilityExcelReader {
       for (const [colIndex, col] of row.entries()) {
         if (!this.columns[colIndex]) continue;
         if (col === null || col === undefined || String(col).trim() === '') {
-          throw new AppError(ErrorResponseData.DATA_SEND_INVALID);
+          continue;
         }
         await this.columns[colIndex]?.(facility, String(col).trim());
       }
@@ -91,6 +87,7 @@ export class FacilityExcelReader {
       facility.industry = await this.industryRepository.findOne({
         where: { code: industryCode },
       });
+      if (!facility.industry) throw new FacilityError('industry-not-found');
     },
     8: (facility, value) => {
       facility.streetName = value;

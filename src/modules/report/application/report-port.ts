@@ -64,7 +64,7 @@ export type StoredSchedule = {
     id: string;
     name: string;
     address: string;
-    ward: string;
+    ward: string | null;
     pc07RecordCode: string | null;
   };
   facilityValues: CustomValues | null;

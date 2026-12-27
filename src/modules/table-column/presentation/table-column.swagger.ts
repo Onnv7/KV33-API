@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   columnTypes,
   type ColumnRules,
+  type ColumnField,
   type ColumnType,
   type ManagedTableColumn,
   type TableColumn,
@@ -19,6 +20,8 @@ class ColumnOptionResponse {
 }
 
 class ColumnRulesResponse implements ColumnRules {
+  @ApiProperty({ type: Object, required: false })
+  fields?: ColumnRules['fields'];
   @ApiProperty({ required: false })
   unique?: boolean;
 
@@ -32,7 +35,20 @@ class ColumnRulesResponse implements ColumnRules {
   maxLength?: number;
 }
 
+class ColumnFieldResponse implements ColumnField {
+  @ApiProperty() key: string;
+  @ApiProperty() label: string;
+  @ApiProperty() required: boolean;
+  @ApiProperty() unique: boolean;
+  @ApiProperty({ type: Number, nullable: true }) maxLength: number | null;
+  @ApiProperty({ enum: ['required', 'maxLength'], isArray: true })
+  editable: ('required' | 'maxLength')[];
+}
+
 export class TableColumnResponse implements TableColumn {
+  @ApiProperty({ type: [ColumnFieldResponse] })
+  fields: ColumnField[];
+
   @ApiProperty()
   id: string;
 

@@ -1,3 +1,7 @@
+jest.mock('./apply-builtin-fields', () => ({
+  facilityFields: jest.fn(),
+  applyBuiltinFields: jest.fn(),
+}));
 jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
   applyCustomValues: jest.fn(() => Promise.resolve(null)),
 }));

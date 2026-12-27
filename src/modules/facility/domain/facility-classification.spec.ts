@@ -14,6 +14,7 @@ export function classificationColumns(): TableColumn[] {
     required: false,
     hidden: false,
     locked: false,
+    fields: [],
     rules: {},
     options: [
       'APPENDIX_2_GROUP_1',

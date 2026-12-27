@@ -24,6 +24,7 @@ const column: TableColumn = {
   type: 'MULTI_DROPLIST',
   hidden: false,
   locked: false,
+  fields: [],
   required: true,
   rules: {},
   options: [],

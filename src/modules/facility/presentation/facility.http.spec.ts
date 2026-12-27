@@ -1,3 +1,7 @@
+jest.mock('../infrastructure/apply-builtin-fields', () => ({
+  facilityFields: jest.fn(),
+  applyBuiltinFields: jest.fn(),
+}));
 jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
   applyCustomValues: (
     _manager: unknown,
@@ -934,5 +938,18 @@ describe('Facility HTTP contract', () => {
     expect(response.body).toEqual(
       failure({ errorCode: 8, errorMessage: message }, { message }),
     );
+  });
+  it('keeps duplicate-key failures as the existing generic HTTP 500 response', async () => {
+    facilities.save.mockRejectedValueOnce(
+      Object.assign(new Error('Duplicate entry'), { code: 'ER_DUP_ENTRY' }),
+    );
+    const response = await api()
+      .post(path)
+      .send({ ...facilityBody, batchId: batch.id });
+    expect(response.status).toBe(500);
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { errorCode: 2, errorMessage: 'Duplicate entry' },
+    });
   });
 });

@@ -171,7 +171,7 @@ function selectSchedule(query: Query) {
     .addSelect('facility.id', 'facilityId')
     .addSelect('facility.name', 'name')
     .addSelect(
-      "CONCAT_WS(', ', facility.streetName, facility.neighborhood, facility.ward)",
+      "CONCAT_WS(', ', NULLIF(TRIM(facility.streetName), ''), NULLIF(TRIM(facility.neighborhood), ''), NULLIF(TRIM(facility.ward), ''))",
       'address',
     )
     .addSelect('facility.ward', 'ward')

@@ -10,32 +10,32 @@ export class CreateFacilityResponse {
   @ApiProperty()
   name: string;
 
-  @ApiProperty()
-  pc07RecordCode: string;
+  @ApiProperty({ type: String, nullable: true })
+  pc07RecordCode: string | null;
 
   @ApiProperty({ type: () => CommandCenterDto, required: true })
   commandCenter: CommandCenterDto;
 
-  @ApiProperty()
-  streetName: string;
+  @ApiProperty({ type: String, nullable: true })
+  streetName: string | null;
 
-  @ApiProperty()
-  neighborhood: string;
+  @ApiProperty({ type: String, nullable: true })
+  neighborhood: string | null;
 
-  @ApiProperty()
-  ward: string;
+  @ApiProperty({ type: String, nullable: true })
+  ward: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   industry: {
     id: string;
     name: string;
-  };
+  } | null;
 
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   field: {
     id: string;
     name: string;
-  };
+  } | null;
 
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;
@@ -45,19 +45,17 @@ export class CreateFacilityResponse {
       id: entity.id,
       customValues: entity.customValues ?? null,
       name: entity.name,
-      pc07RecordCode: entity.pc07RecordCode,
+      pc07RecordCode: entity.pc07RecordCode ?? null,
       commandCenter: { code: entity.commandCenter?.code ?? null },
-      streetName: entity.streetName,
-      neighborhood: entity.neighborhood,
-      ward: entity.ward,
-      industry: {
-        id: entity.industry?.id,
-        name: entity.industry?.name,
-      },
-      field: {
-        id: entity.industry?.field.id,
-        name: entity.industry?.field.name,
-      },
+      streetName: entity.streetName ?? null,
+      neighborhood: entity.neighborhood ?? null,
+      ward: entity.ward ?? null,
+      industry: entity.industry
+        ? { id: entity.industry.id, name: entity.industry.name }
+        : null,
+      field: entity.industry?.field
+        ? { id: entity.industry.field.id, name: entity.industry.field.name }
+        : null,
     };
   }
 }

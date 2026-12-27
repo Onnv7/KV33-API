@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { normalizeRules } from '../domain/column-rules';
+import { builtinFields, updateBuiltinFields } from '../domain/builtin-columns';
 import {
   type ColumnOption,
   type ColumnRules,
   type ColumnTable,
   type ColumnType,
+  type FieldInput,
   type TableColumn,
   TableColumnError,
   hasOptions,
@@ -22,7 +24,10 @@ export type AddTableColumn = {
   options: OptionInput[];
 };
 
-export type UpdateTableColumn = Partial<AddTableColumn> & { hidden?: boolean };
+export type UpdateTableColumn = Partial<AddTableColumn> & {
+  hidden?: boolean;
+  fields?: FieldInput[];
+};
 
 function uniqueLabel(columns: TableColumn[], label: string, id?: string) {
   const normalized = normalizeLabel(label);
@@ -99,6 +104,7 @@ export class TableColumnService {
           rules: normalizeRules(input.type, input.rules ?? {}),
           hidden: false,
           locked: false,
+          fields: [],
           position: columns.at(-1).position + 1,
         },
       ]);
@@ -148,11 +154,33 @@ export class TableColumnService {
             ? column.label
             : uniqueLabel(columns, input.label, id);
         if (column.builtin) {
-          if (hidden !== column.hidden || label !== column.label) {
-            await save([{ ...column, label, hidden }]);
+          const rules =
+            input.fields === undefined
+              ? column.rules
+              : updateBuiltinFields(table, id, column.rules, input.fields);
+          const fields = builtinFields(table, id, rules);
+          for (const field of fields) {
+            const previous = column.fields.find(({ key }) => key === field.key);
+            if (
+              field.maxLength !== null &&
+              (previous.maxLength === null ||
+                field.maxLength < previous.maxLength)
+            ) {
+              const { outOfRange } = await conflicts({
+                ...column,
+                fields: [field],
+              });
+              if (outOfRange) {
+                throw new TableColumnError('rows-out-of-range', field.label, [
+                  String(outOfRange),
+                ]);
+              }
+            }
           }
+          await save([{ ...column, label, hidden, rules, fields }]);
           return;
         }
+        if (input.fields !== undefined) throw new TableColumnError('invalid');
 
         const type = input.type ?? column.type;
         const options =

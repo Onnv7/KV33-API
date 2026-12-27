@@ -6,8 +6,8 @@ export class CommandCenterEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'code', unique: true, nullable: true })
-  code: string;
+  @Column({ name: 'code', type: 'varchar', unique: true, nullable: true })
+  code: string | null;
 
   @Column({
     name: 'is_db_declared',

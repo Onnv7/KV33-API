@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { applyBuiltinFields, facilityFields } from './apply-builtin-fields';
 import { FacilityExcelReader } from './facility-excel.reader';
 import { FacilityRepository } from './facility.repository';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
@@ -63,8 +64,10 @@ export class TypeOrmFacilityStore implements FacilityStore {
     data: NewFacility,
     customValues?: CustomValueChanges,
   ): Promise<Facility> {
-    return this.facilityRepository.manager.transaction(async (manager) =>
-      manager.save(FacilityEntity, {
+    return this.facilityRepository.manager.transaction(async (manager) => {
+      await lockTableColumns(manager, 'pessimistic_write');
+      applyBuiltinFields(data, await facilityFields(manager));
+      return manager.save(FacilityEntity, {
         ...data,
         customValues: await applyCustomValues(
           manager,
@@ -74,9 +77,10 @@ export class TypeOrmFacilityStore implements FacilityStore {
           customValues ?? {},
           facilityCustomValues,
           facilityClassification,
+          true,
         ),
-      }),
-    );
+      });
+    });
   }
 
   async saveList(
@@ -84,7 +88,14 @@ export class TypeOrmFacilityStore implements FacilityStore {
     customValues: (CustomValueChanges | undefined)[] = [],
   ) {
     await this.facilityRepository.manager.transaction(async (manager) => {
+      await lockTableColumns(manager, 'pessimistic_write');
+      const fields = await facilityFields(manager);
       for (const [index, facility] of data.entries()) {
+        applyBuiltinFields(
+          facility,
+          fields,
+          `Dòng ${index + 1}${facility.name ? `: ${facility.name}` : ''}`,
+        );
         await manager.save(FacilityEntity, {
           ...facility,
           customValues: await applyCustomValues(
@@ -95,6 +106,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
             customValues[index] ?? {},
             facilityCustomValues,
             facilityClassification,
+            true,
           ),
         });
       }
@@ -159,6 +171,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
         where: { id: facility.id },
         lock: { mode: 'pessimistic_write' },
       });
+      applyBuiltinFields(facility, await facilityFields(manager));
       facility.customValues = await applyCustomValues(
         manager,
         'facility',
@@ -167,6 +180,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
         customValues ?? {},
         facilityCustomValues,
         facilityClassification,
+        true,
       );
       await manager.save(FacilityEntity, facility);
     });

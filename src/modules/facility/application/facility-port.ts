@@ -12,14 +12,14 @@ import type {
 export type FacilityInput = {
   name: string;
   facilityStatus: FacilityStatus;
-  pc07RecordCode: string;
-  commandCenter: {
-    code: string;
-  };
-  streetName: string;
-  neighborhood: string;
-  ward: string;
-  industryId: string;
+  pc07RecordCode?: string | null;
+  commandCenter?: {
+    code?: string | null;
+  } | null;
+  streetName?: string | null;
+  neighborhood?: string | null;
+  ward?: string | null;
+  industryId?: string | null;
 };
 
 export type FacilityUpdate = FacilityInput & {
@@ -55,8 +55,8 @@ export type NewFacility = Omit<
   FacilityInput,
   'commandCenter' | 'industryId'
 > & {
-  industry: Industry;
-  commandCenter: FacilityInput['commandCenter'] & { id?: string };
+  industry: Industry | null;
+  commandCenter: { code: string | null; id?: string };
   managementHistoryList: {
     facilityRecordStatus: FacilityRecordStatus;
     account: Account | null;

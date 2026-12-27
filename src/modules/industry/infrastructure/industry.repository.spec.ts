@@ -13,6 +13,7 @@ const column: TableColumn = {
   builtin: false,
   hidden: false,
   locked: false,
+  fields: [],
   role: 'appendix',
   linkedRole: null,
   type: 'MULTI_DROPLIST',
@@ -27,6 +28,15 @@ const column: TableColumn = {
 };
 
 function repository() {
+  const missingQuery = {
+    innerJoin: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
+    addSelect: jest.fn().mockReturnThis(),
+    setParameter: jest.fn().mockReturnThis(),
+    getRawOne: jest.fn().mockResolvedValue({ quantity: '0' }),
+  };
   const query = {
     leftJoin: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
@@ -63,10 +73,10 @@ function repository() {
     ]),
   };
   const store = new IndustryRepository({
-    createEntityManager: () => ({}),
+    createEntityManager: () => ({ createQueryBuilder: () => missingQuery }),
   } as unknown as DataSource);
   jest.spyOn(store, 'createQueryBuilder').mockReturnValue(query as never);
-  return { store, query };
+  return { store, query, missingQuery };
 }
 
 it.each([undefined, 'account'])(
@@ -179,3 +189,44 @@ it('returns an empty option list if the visible appendix column no longer has ch
   });
   expect(result.fields[0].counts).toEqual({});
 });
+
+it.each([undefined, 'account'])(
+  'includes missing industries in the none bucket with scope %s',
+  async (accountId) => {
+    jest.mocked(visibleColumns).mockResolvedValue([column]);
+    const { store, missingQuery } = repository();
+    missingQuery.getRawOne.mockResolvedValue({
+      quantity: '2',
+      count0: '1',
+      count2: '1',
+    });
+    const result = await store.getFieldStatistics('batch', accountId);
+    expect(result.fields).toContainEqual({
+      id: 'none',
+      name: 'Chưa có',
+      quantity: 2,
+      counts: { GROUP: 1, UNUSED: 0, HIDDEN: 1 },
+      industryList: [
+        {
+          id: 'none',
+          name: 'Chưa có',
+          quantity: 2,
+          counts: { GROUP: 1, UNUSED: 0, HIDDEN: 1 },
+        },
+      ],
+    });
+    expect(missingQuery.innerJoin).toHaveBeenCalledWith(
+      'facility.managementHistoryList',
+      'managementHistory',
+      expect.stringContaining('managementHistory.batch = :batchId'),
+      { batchId: 'batch', ...(accountId ? { accountId } : {}) },
+    );
+    expect(missingQuery.where).toHaveBeenCalledWith(
+      'facility.isDeleted = :isDeleted',
+      { isDeleted: false },
+    );
+    expect(missingQuery.andWhere).toHaveBeenCalledWith(
+      'facility.industry IS NULL',
+    );
+  },
+);

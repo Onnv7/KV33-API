@@ -24,14 +24,22 @@ const column: TableColumn = {
   type: 'SELECT',
   hidden: false,
   locked: false,
+  fields: [],
   required: false,
   rules: {},
   options: [],
 };
 
-it.each(['pending', 'report', 'penalty'])(
-  'returns only visible facility custom values on %s rows',
-  async (kind) => {
+it.each([
+  { kind: 'pending', empty: false },
+  { kind: 'report', empty: false },
+  { kind: 'penalty', empty: false },
+  { kind: 'pending', empty: true },
+  { kind: 'report', empty: true },
+  { kind: 'penalty', empty: true },
+])(
+  'returns visible values and safe optional facility fields on $kind rows, empty=$empty',
+  async ({ kind, empty }) => {
     jest
       .mocked(visibleColumns)
       .mockResolvedValue([
@@ -48,9 +56,9 @@ it.each(['pending', 'report', 'penalty'])(
       inspectionId: 'inspection',
       facilityId: 'facility',
       name: 'Facility',
-      address: 'Address',
-      ward: 'Ward',
-      pc07RecordCode: 'PC07',
+      address: empty ? '' : 'Address',
+      ward: empty ? null : 'Ward',
+      pc07RecordCode: empty ? null : 'PC07',
       typeId: 'type',
       typeName: 'Type',
       scheduledOn: '2026-12-01',
@@ -72,8 +80,8 @@ it.each(['pending', 'report', 'penalty'])(
       appendixNames: 'APPENDIX_3',
       facilityGroup: 1,
       inAppendix7: 1,
-      field: 'Field',
-      industry: 'Industry',
+      field: empty ? null : 'Field',
+      industry: empty ? null : 'Industry',
       customValues: null,
     };
     const query = {
@@ -114,6 +122,25 @@ it.each(['pending', 'report', 'penalty'])(
     expect(page.items[0].facility).not.toHaveProperty('appendices');
     expect(page.items[0].facility).not.toHaveProperty('group');
     expect(page.items[0].facility).not.toHaveProperty('inAppendix7');
+    expect(page.items[0].facility).toMatchObject({
+      address: raw.address,
+      ward: raw.ward,
+      pc07RecordCode: raw.pc07RecordCode,
+    });
+    expect(query.addSelect).toHaveBeenCalledWith(
+      "CONCAT_WS(', ', NULLIF(TRIM(facility.streetName), ''), NULLIF(TRIM(facility.neighborhood), ''), NULLIF(TRIM(facility.ward), ''))",
+      'address',
+    );
+    if (kind === 'penalty') {
+      expect(page.items[0].facility).toMatchObject({
+        field: raw.field,
+        industry: raw.industry,
+      });
+      expect(query.leftJoin).toHaveBeenCalledWith(
+        'facility.industry',
+        'facetIndustry',
+      );
+    }
     expect(JSON.stringify(query.addSelect.mock.calls)).not.toMatch(
       /facility\.ownerType|facility_appendix|appendixGroup/,
     );

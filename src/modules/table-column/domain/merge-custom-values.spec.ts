@@ -22,6 +22,7 @@ function column(
     options: [],
     hidden: false,
     locked: false,
+    fields: [],
     ...overrides,
   };
 }

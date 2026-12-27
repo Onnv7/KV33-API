@@ -23,7 +23,19 @@ export const columnTypes = [
 export type ColumnType = (typeof columnTypes)[number];
 
 export type ColumnOption = { id: string; label: string; hidden: boolean };
+export type FieldConstraint = 'required' | 'maxLength';
+export type FieldRules = { required?: boolean; maxLength?: number | null };
+export type ColumnField = {
+  key: string;
+  label: string;
+  required: boolean;
+  unique: boolean;
+  maxLength: number | null;
+  editable: FieldConstraint[];
+};
+export type FieldInput = FieldRules & { key: string };
 export type ColumnRules = {
+  fields?: Record<string, FieldRules>;
   unique?: boolean;
   min?: number;
   max?: number;
@@ -41,6 +53,7 @@ export type TableColumn = {
   options: ColumnOption[];
   hidden: boolean;
   locked: boolean;
+  fields: ColumnField[];
 };
 
 export type ColumnUsage = {
@@ -72,6 +85,7 @@ export class TableColumnError extends Error {
     readonly reason: TableColumnFailure,
     readonly label?: string,
     readonly conflicts: string[] = [],
+    readonly detail?: string,
   ) {
     super(reason);
   }

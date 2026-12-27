@@ -6,10 +6,10 @@ import {
   Allow,
   ArrayMinSize,
   IsArray,
-  IsDefined,
   IsEnum,
   IsNotEmpty,
   IsOptional,
+  IsObject,
   IsString,
   IsUUID,
   ValidateNested,
@@ -18,10 +18,10 @@ import {
 import { Type } from 'class-transformer';
 
 export class CommandCenterDto {
-  @ApiProperty({ example: '7925006271043' })
+  @ApiPropertyOptional({ example: '7925006271043' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  code: string;
+  code?: string | null;
 }
 
 export class CreateFacilityRequest {
@@ -43,43 +43,44 @@ export class CreateFacilityRequest {
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
 
-  @ApiProperty({ example: '43954PC0326/701CK' })
+  @ApiPropertyOptional({ example: '43954PC0326/701CK' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  pc07RecordCode: string;
+  pc07RecordCode?: string | null;
 
   @ApiProperty({
-    required: true,
+    required: false,
     type: () => CommandCenterDto,
   })
-  @IsDefined()
+  @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => CommandCenterDto)
-  commandCenter: CommandCenterDto;
+  commandCenter?: CommandCenterDto | null;
 
   @ApiProperty({ example: '54d11268-3589-4244-adb2-caa155f6b6cf' })
   @IsString()
   batchId: string;
 
-  @ApiProperty({ example: 'Số 123, Đường ABC' })
+  @ApiPropertyOptional({ example: 'Số 123, Đường ABC' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  streetName: string;
+  streetName?: string | null;
 
-  @ApiProperty({ example: 'Thắng Lợi 1' })
+  @ApiPropertyOptional({ example: 'Thắng Lợi 1' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  neighborhood: string;
+  neighborhood?: string | null;
 
-  @ApiProperty({ example: 'Dĩ An' })
+  @ApiPropertyOptional({ example: 'Dĩ An' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  ward: string;
+  ward?: string | null;
 
-  @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
+  @ApiPropertyOptional({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  industryId: string;
+  industryId?: string | null;
 
   @ApiPropertyOptional({ type: Object })
   @Allow()
@@ -97,39 +98,40 @@ class CreateFacilityItemDto {
   @IsNotEmpty()
   facilityStatus: FacilityStatus;
 
-  @ApiProperty({ example: '43954PC0326/701CK' })
+  @ApiPropertyOptional({ example: '43954PC0326/701CK' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  pc07RecordCode: string;
+  pc07RecordCode?: string | null;
 
   @ApiProperty({
     required: false,
     type: () => CommandCenterDto,
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => CommandCenterDto)
-  commandCenter: CommandCenterDto;
+  commandCenter?: CommandCenterDto | null;
 
-  @ApiProperty({ example: 'Số 123, Đường ABC' })
+  @ApiPropertyOptional({ example: 'Số 123, Đường ABC' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  streetName: string;
+  streetName?: string | null;
 
-  @ApiProperty({ example: 'Thắng Lợi 1' })
+  @ApiPropertyOptional({ example: 'Thắng Lợi 1' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  neighborhood: string;
+  neighborhood?: string | null;
 
-  @ApiProperty({ example: 'Dĩ An' })
+  @ApiPropertyOptional({ example: 'Dĩ An' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  ward: string;
+  ward?: string | null;
 
-  @ApiProperty({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
+  @ApiPropertyOptional({ example: LocalSwaggerConstant.INDUSTRY_ID.example })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  industryId: string;
+  industryId?: string | null;
 
   @ApiPropertyOptional({ type: Object })
   @Allow()

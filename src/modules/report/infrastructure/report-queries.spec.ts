@@ -33,6 +33,7 @@ const column: TableColumn = {
   rules: {},
   hidden: false,
   locked: false,
+  fields: [],
 };
 const numericColumn: TableColumn = {
   ...column,

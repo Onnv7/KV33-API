@@ -28,7 +28,7 @@ class PenaltyFacilityResponse {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() address: string;
-  @ApiProperty() ward: string;
+  @ApiProperty({ type: String, nullable: true }) ward: string | null;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
 }
 

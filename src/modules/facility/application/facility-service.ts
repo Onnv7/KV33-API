@@ -29,7 +29,9 @@ export class FacilityService {
     return batch;
   }
 
-  private async industry(id: string, withField: boolean) {
+  private async industry(id: string | null | undefined, withField: boolean) {
+    if (!id?.trim()) return null;
+    id = id.trim();
     const industry = await this.store.findIndustry(id, withField);
     if (!industry) throw new FacilityError('industry-not-found');
     return industry;
@@ -102,7 +104,7 @@ export class FacilityService {
       name: body.name,
       facilityStatus: body.facilityStatus,
       pc07RecordCode: body.pc07RecordCode,
-      commandCenter: { code: body.commandCenter?.code },
+      commandCenter: { code: body.commandCenter?.code ?? null },
       streetName: body.streetName,
       neighborhood: body.neighborhood,
       ward: body.ward,
@@ -154,7 +156,7 @@ export class FacilityService {
     facility.pc07RecordCode = body.pc07RecordCode;
     facility.commandCenter = {
       ...facility.commandCenter,
-      code: body.commandCenter.code,
+      code: body.commandCenter?.code ?? null,
     };
     facility.streetName = body.streetName;
     facility.neighborhood = body.neighborhood;

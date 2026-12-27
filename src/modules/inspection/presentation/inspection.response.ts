@@ -11,14 +11,14 @@ class FacilityInspectionSchedule {
   @ApiProperty()
   name: string;
 
-  @ApiProperty()
-  streetName: string;
+  @ApiProperty({ type: String, nullable: true })
+  streetName: string | null;
 
-  @ApiProperty()
-  neighborhood: string;
+  @ApiProperty({ type: String, nullable: true })
+  neighborhood: string | null;
 
-  @ApiProperty()
-  ward: string;
+  @ApiProperty({ type: String, nullable: true })
+  ward: string | null;
 }
 
 export class InspectionRegistrationBatch {

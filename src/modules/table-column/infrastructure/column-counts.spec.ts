@@ -12,6 +12,7 @@ const column: TableColumn = {
   required: false,
   hidden: false,
   locked: false,
+  fields: [],
   rules: {},
   options: [
     { id: 'unused', label: 'Unused', hidden: false },

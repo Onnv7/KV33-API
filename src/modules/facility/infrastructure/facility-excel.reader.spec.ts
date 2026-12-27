@@ -1,5 +1,7 @@
 import * as XLSX from 'xlsx';
 import { FacilityExcelReader } from './facility-excel.reader';
+import { applyBuiltinFields } from './apply-builtin-fields';
+import { defaultColumns } from '../../table-column/domain/builtin-columns';
 
 it('ignores removed fields and keeps the remaining legacy Excel column indices', async () => {
   const industry = { id: 'industry-1' };
@@ -56,4 +58,58 @@ it('ignores removed fields and keeps the remaining legacy Excel column indices',
   expect(facility.legacyFireSafetyApprovalStatus).toBeUndefined();
   expect(facility.legacyEstablishedYear).toBeUndefined();
   expect(facility.legacyFacilityScale).toBeUndefined();
+});
+
+it('keeps blank optional Excel cells for validation inside the write transaction', async () => {
+  const industries = { findOne: jest.fn() };
+  const reader = new FacilityExcelReader(
+    industries as never,
+    { getAuthContext: () => ({ user: { id: 'officer' } }) } as never,
+    { findOne: jest.fn().mockResolvedValue({ id: 'officer' }) } as never,
+    { findOne: jest.fn().mockResolvedValue({ id: 'batch' }) } as never,
+  );
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([
+      ['Header'],
+      [null, ' Facility ', null, ' ', null, null, null, null, null, null, null],
+    ]),
+    'Data',
+  );
+  const [facility] = await reader.readDataSheet(
+    XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer,
+  );
+  expect(facility.name).toBe('Facility');
+  expect(facility.pc07RecordCode).toBeUndefined();
+  expect(facility.commandCenter).toBeUndefined();
+  expect(facility.industry).toBeUndefined();
+  expect(industries.findOne).not.toHaveBeenCalled();
+});
+
+it('reports missing names on populated Excel rows instead of silently ending the import', async () => {
+  const reader = new FacilityExcelReader(
+    {} as never,
+    { getAuthContext: () => ({ user: { id: 'officer' } }) } as never,
+    { findOne: jest.fn().mockResolvedValue({ id: 'officer' }) } as never,
+    { findOne: jest.fn().mockResolvedValue({ id: 'batch' }) } as never,
+  );
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([
+      ['Header'],
+      [null, null, 'PC07'],
+      [null, 'Second', 'PC08'],
+    ]),
+    'Data',
+  );
+  const rows = await reader.readDataSheet(
+    XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer,
+  );
+  expect(rows).toHaveLength(2);
+  const fields = defaultColumns('facility').flatMap(({ fields }) => fields);
+  expect(() => applyBuiltinFields(rows[0], fields, 'Dòng 1')).toThrow(
+    'required-value',
+  );
 });

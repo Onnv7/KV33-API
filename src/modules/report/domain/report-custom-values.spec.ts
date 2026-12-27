@@ -14,6 +14,7 @@ const insurance: TableColumn = {
   options: [],
   hidden: false,
   locked: false,
+  fields: [],
 };
 
 it('clears existing and submitted insurance when insurance is not required', () => {

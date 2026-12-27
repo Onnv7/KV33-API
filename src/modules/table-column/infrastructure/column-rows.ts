@@ -51,6 +51,25 @@ export async function columnConflicts(
   table: ColumnTable,
   column: TableColumn,
 ): Promise<ColumnConflicts> {
+  if (column.builtin) {
+    const field = column.fields[0];
+    const paths: Record<string, string> = {
+      name: 'f.name',
+      pc07RecordCode: 'f.pc07_record_code',
+      commandCenterCode: 'c.code',
+      streetName: 'f.street_name',
+      neighborhood: 'f.neighborhood',
+    };
+    const path = paths[field?.key];
+    if (table !== 'facility' || !path || field.maxLength === null) {
+      return { duplicates: [], outOfRange: 0 };
+    }
+    const [{ total }] = await manager.query<{ total: string | number }[]>(
+      `SELECT COUNT(*) AS total FROM facility f LEFT JOIN command_center c ON c.id = f.command_center_id WHERE f.is_deleted = 0 AND CHAR_LENGTH(TRIM(${path})) > ?`,
+      [field.maxLength],
+    );
+    return { duplicates: [], outOfRange: Number(total) };
+  }
   const path = columnPath(column);
   const { unique, min, max, maxLength } = column.rules;
   const source = `FROM \`${dataTables[table]}\` WHERE ${keptRows[table]} AND JSON_CONTAINS_PATH(custom_values, 'one', ?) = 1`;

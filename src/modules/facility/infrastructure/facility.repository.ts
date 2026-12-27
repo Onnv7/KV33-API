@@ -137,9 +137,15 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     }
 
     if (filters?.industry?.length) {
-      queryBuilder.andWhere('industry.id IN (:...industryIds)', {
-        industryIds: filters.industry,
-      });
+      const industryIds = filters.industry.filter((id) => id !== 'none');
+      queryBuilder.andWhere(
+        new Brackets((query) => {
+          if (industryIds.length)
+            query.where('industry.id IN (:...industryIds)', { industryIds });
+          if (filters.industry.includes('none'))
+            query.orWhere('industry.id IS NULL');
+        }),
+      );
     }
 
     applyColumnFilters(

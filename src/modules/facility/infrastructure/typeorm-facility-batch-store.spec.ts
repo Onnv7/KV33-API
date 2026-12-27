@@ -83,6 +83,35 @@ describe('TypeOrmFacilityBatchStore previous-batch import', () => {
     ).rejects.toThrow('db down');
   });
 
+  it('copies histories for facilities with null built-in values without changing their constraints or data', async () => {
+    const facility = {
+      id: 'nullable',
+      industry: null,
+      commandCenter: { id: 'center', code: null },
+      pc07RecordCode: null,
+      streetName: null,
+      neighborhood: null,
+      ward: null,
+    };
+    const save = jest.fn().mockResolvedValue([]);
+    const previous = {
+      managementHistoryList: [
+        {
+          id: 'nullable-history',
+          facility,
+          facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+        },
+      ],
+    };
+    await createService(
+      { find: () => Promise.resolve([opened, previous]) },
+      { save },
+    ).importFacilityFromPreviousBatch();
+    expect(save).toHaveBeenCalledWith([
+      expect.objectContaining({ facility, batch: opened }),
+    ]);
+  });
+
   it('requires a previous batch', async () => {
     await expect(
       createService(

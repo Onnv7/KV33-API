@@ -6,7 +6,7 @@ import type {
   TableColumnStore,
   TableColumnTransaction,
 } from '../application/table-column-port';
-import { defaultColumns } from '../domain/builtin-columns';
+import { builtinFields, defaultColumns } from '../domain/builtin-columns';
 import type {
   ColumnTable,
   ColumnUsage,
@@ -39,6 +39,8 @@ function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
       return {
         ...column,
         label: row?.label ?? column.label,
+        rules: row?.rules ?? {},
+        fields: builtinFields(table, column.id, row?.rules ?? {}),
         hidden: column.locked ? false : (row?.hidden ?? column.hidden),
         position: row?.position ?? index,
       };
@@ -63,6 +65,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
     options: column.options,
     hidden: column.hidden,
     locked: column.locked,
+    fields: column.fields,
   };
 }
 

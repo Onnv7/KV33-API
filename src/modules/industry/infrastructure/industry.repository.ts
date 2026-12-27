@@ -1,4 +1,10 @@
-import { Repository, DataSource } from 'typeorm';
+import {
+  Repository,
+  DataSource,
+  type ObjectLiteral,
+  type SelectQueryBuilder,
+} from 'typeorm';
+import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { IndustryEntity } from '../../../database/entities/industry.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -23,6 +29,8 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       (column) => column.role === 'appendix',
     );
     const options = column?.options ?? [];
+    const historyScope = `managementHistory.batch = :batchId ${accountId ? 'AND managementHistory.account = :accountId' : ''}`;
+    const scopeParameters = { batchId, ...(accountId ? { accountId } : {}) };
     const query = this.createQueryBuilder('industry')
       .leftJoin('industry.field', 'field')
       .leftJoin(
@@ -34,12 +42,8 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .leftJoin(
         'facility.managementHistoryList',
         'managementHistory',
-        `managementHistory.batch = :batchId
-        ${accountId ? 'AND managementHistory.account = :accountId' : ''}`,
-        {
-          batchId,
-          ...(accountId ? { accountId } : {}),
-        },
+        historyScope,
+        scopeParameters,
       )
       .select('field.id', 'fieldId')
       .addSelect('field.name', 'fieldName')
@@ -60,14 +64,33 @@ export class IndustryRepository extends Repository<IndustryEntity> {
       .orderBy('field.name', 'ASC')
       .addOrderBy('industry.name', 'ASC');
 
-    options.forEach(({ id }, index) => {
-      query
-        .addSelect(
-          `COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL AND JSON_CONTAINS(JSON_EXTRACT(facility.customValues, '${columnPath(column)}'), JSON_QUOTE(:option${index})) = 1 THEN facility.id END)`,
-          `count${index}`,
+    const addOptionCounts = <Entity extends ObjectLiteral>(
+      query: SelectQueryBuilder<Entity>,
+    ) => {
+      options.forEach(({ id }, index) =>
+        query
+          .addSelect(
+            `COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL AND JSON_CONTAINS(JSON_EXTRACT(facility.customValues, '${columnPath(column)}'), JSON_QUOTE(:option${index})) = 1 THEN facility.id END)`,
+            `count${index}`,
+          )
+          .setParameter(`option${index}`, id),
+      );
+      return query;
+    };
+    addOptionCounts(query);
+    const missingQuery = addOptionCounts(
+      this.manager
+        .createQueryBuilder(FacilityEntity, 'facility')
+        .innerJoin(
+          'facility.managementHistoryList',
+          'managementHistory',
+          historyScope,
+          scopeParameters,
         )
-        .setParameter(`option${index}`, id);
-    });
+        .where('facility.isDeleted = :isDeleted', { isDeleted: false })
+        .andWhere('facility.industry IS NULL')
+        .select('COUNT(DISTINCT facility.id)', 'quantity'),
+    );
     const result = await query.getRawMany<
       {
         fieldId: string;
@@ -77,6 +100,17 @@ export class IndustryRepository extends Repository<IndustryEntity> {
         quantity: string;
       } & Record<string, string>
     >();
+    const missing = await missingQuery.getRawOne<Record<string, string>>();
+    if (Number(missing?.quantity) > 0) {
+      result.push({
+        ...missing,
+        fieldId: 'none',
+        fieldName: 'Chưa có',
+        industryId: 'none',
+        industryName: 'Chưa có',
+        quantity: missing.quantity,
+      });
+    }
 
     const fieldMap = new Map<string, FieldStatistic>();
 

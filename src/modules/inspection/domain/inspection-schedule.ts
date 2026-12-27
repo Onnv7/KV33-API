@@ -9,9 +9,9 @@ import type { LastUpdate } from '../../../shared/domain/last-update';
 type InspectionFacility = {
   id: string;
   name: string;
-  streetName: string;
-  neighborhood: string;
-  ward: string;
+  streetName: string | null;
+  neighborhood: string | null;
+  ward: string | null;
   pc07RecordCode: string | null;
 };
 

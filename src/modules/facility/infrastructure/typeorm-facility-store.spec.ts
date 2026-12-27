@@ -1,3 +1,7 @@
+jest.mock('./apply-builtin-fields', () => ({
+  facilityFields: jest.fn(),
+  applyBuiltinFields: jest.fn(),
+}));
 import type { Facility, NewFacility } from '../application/facility-port';
 import { TypeOrmFacilityStore } from './typeorm-facility-store';
 import type { CustomValues } from '../../table-column/domain/table-column';

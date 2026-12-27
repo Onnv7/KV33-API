@@ -29,32 +29,32 @@ export class GetFacilityResponse {
   @ApiProperty()
   facilityRecordStatus: FacilityRecordStatus;
 
-  @ApiProperty()
-  pc07RecordCode: string;
+  @ApiProperty({ type: String, nullable: true })
+  pc07RecordCode: string | null;
 
   @ApiProperty({ type: () => CommandCenterDto, required: true })
   commandCenter: CommandCenterDto;
 
-  @ApiProperty()
-  streetName: string;
+  @ApiProperty({ type: String, nullable: true })
+  streetName: string | null;
 
-  @ApiProperty()
-  neighborhood: string;
+  @ApiProperty({ type: String, nullable: true })
+  neighborhood: string | null;
 
-  @ApiProperty()
-  ward: string;
+  @ApiProperty({ type: String, nullable: true })
+  ward: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   industry: {
     id: string;
     name: string;
-  };
+  } | null;
 
-  @ApiProperty()
+  @ApiProperty({ nullable: true })
   field: {
     id: string;
     name: string;
-  };
+  } | null;
 
   @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
 
@@ -83,19 +83,17 @@ export class GetFacilityResponse {
       name: entity.name,
       facilityStatus: entity.facilityStatus,
       facilityRecordStatus: managementHistory?.facilityRecordStatus,
-      pc07RecordCode: entity.pc07RecordCode,
+      pc07RecordCode: entity.pc07RecordCode ?? null,
       commandCenter: { code: entity.commandCenter?.code ?? null },
-      streetName: entity.streetName,
-      neighborhood: entity.neighborhood,
-      ward: entity.ward,
-      industry: {
-        id: entity.industry?.id,
-        name: entity.industry?.name,
-      },
-      field: {
-        id: entity.industry?.field.id,
-        name: entity.industry?.field.name,
-      },
+      streetName: entity.streetName ?? null,
+      neighborhood: entity.neighborhood ?? null,
+      ward: entity.ward ?? null,
+      industry: entity.industry
+        ? { id: entity.industry.id, name: entity.industry.name }
+        : null,
+      field: entity.industry?.field
+        ? { id: entity.industry.field.id, name: entity.industry.field.name }
+        : null,
       ...adminUpdate(role, lastUpdateOf(entity)),
       managementOfficer: fullName(managementHistory?.account) ?? '',
       managementOfficerId: managementHistory?.account?.id ?? null,

@@ -28,7 +28,7 @@ const definitions: Record<
     name: 'facetIndustry.name',
     joins: [industryJoin],
   },
-  ward: { id: "NULLIF(facility.ward, '')" },
+  ward: { id: "NULLIF(TRIM(facility.ward), '')" },
   facilityStatus: { id: 'facility.facilityStatus' },
   type: {
     id: 'facetType.id',
@@ -98,7 +98,10 @@ export async function selectFacets<Raw, Totals>(
         facet,
         rows.map(({ facetId, facetName, ...raw }): FacetRow & Totals => ({
           id: facetId,
-          name: facetName,
+          name:
+            facetId === 'none' && ['ward', 'industry'].includes(facet)
+              ? 'Chưa có'
+              : facetName,
           ...mapTotals(raw as Raw),
         })),
       ] as const;

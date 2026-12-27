@@ -20,6 +20,7 @@ const column: TableColumn = {
   required: false,
   hidden: false,
   locked: false,
+  fields: [],
   rules: {},
   options: [{ id: 'APPENDIX_3', label: 'Third', hidden: false }],
 };
