@@ -1,4 +1,9 @@
-import type { EntityManager, ObjectLiteral, SelectQueryBuilder } from 'typeorm';
+import {
+  Brackets,
+  type EntityManager,
+  type ObjectLiteral,
+  type SelectQueryBuilder,
+} from 'typeorm';
 import {
   hasOptions,
   type ColumnTable,
@@ -54,28 +59,41 @@ export function applyColumnFilters<Entity extends ObjectLiteral>(
   query: SelectQueryBuilder<Entity>,
   { columns = [], columnFacets }: ResolvedFilters<{ columns?: string[] }>,
 ) {
+  const valuesByColumn = new Map<string, { param: string; value: string }[]>();
   columns.forEach((filter, index) => {
     const separator = filter.indexOf(':');
     const id = filter.slice(0, separator);
-    const value = filter.slice(separator + 1);
+    valuesByColumn.set(id, [
+      ...(valuesByColumn.get(id) ?? []),
+      { param: `columnFilter${index}`, value: filter.slice(separator + 1) },
+    ]);
+  });
+  for (const [id, values] of valuesByColumn) {
     const facet = columnFacets.find(({ column }) => column.id === id);
     if (!facet) {
       query.andWhere('1 = 0');
-      return;
+      continue;
     }
     const { table, column } = facet;
-    const param = `columnFilter${index}`;
-    if (value === 'none') {
-      query.andWhere(`${columnValue(facet)} IS NULL`);
-    } else if (isMultiple(column)) {
-      query.andWhere(
-        `JSON_CONTAINS(${aliases[table]}.customValues, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
-        { [param]: value },
-      );
-    } else {
-      query.andWhere(`${columnValue(facet)} = :${param}`, { [param]: value });
-    }
-  });
+    query.andWhere(
+      new Brackets((either) => {
+        for (const { param, value } of values) {
+          if (value === 'none') {
+            either.orWhere(`${columnValue(facet)} IS NULL`);
+          } else if (isMultiple(column)) {
+            either.orWhere(
+              `JSON_CONTAINS(${aliases[table]}.customValues, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
+              { [param]: value },
+            );
+          } else {
+            either.orWhere(`${columnValue(facet)} = :${param}`, {
+              [param]: value,
+            });
+          }
+        }
+      }),
+    );
+  }
   return query;
 }
 

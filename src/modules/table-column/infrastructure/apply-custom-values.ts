@@ -28,6 +28,18 @@ export function customColumn(row: TableColumnEntity): TableColumn {
   };
 }
 
+export type ValueRules = {
+  isOptional: (
+    columns: TableColumn[],
+    column: TableColumn,
+    values: CustomValues,
+  ) => boolean;
+  finalize: (
+    columns: TableColumn[],
+    values: CustomValues | null,
+  ) => CustomValues | null;
+};
+
 export async function applyCustomValues(
   manager: EntityManager,
   table: ColumnTable,
@@ -38,10 +50,7 @@ export async function applyCustomValues(
     columns: TableColumn[],
     changes: CustomValueChanges,
   ) => CustomValueChanges,
-  finalizeValues?: (
-    columns: TableColumn[],
-    values: CustomValues | null,
-  ) => CustomValues | null,
+  valueRules?: ValueRules,
   columnsLocked = false,
 ): Promise<CustomValues | null> {
   if (changes === undefined) return current;
@@ -57,8 +66,10 @@ export async function applyCustomValues(
     columns,
     current,
     prepareChanges ? prepareChanges(columns, changes) : changes,
+    valueRules &&
+      ((column, values) => valueRules.isOptional(columns, column, values)),
   );
-  const merged = finalizeValues ? finalizeValues(columns, values) : values;
+  const merged = valueRules ? valueRules.finalize(columns, values) : values;
   for (const column of columns) {
     const value = merged?.[column.id];
     if (

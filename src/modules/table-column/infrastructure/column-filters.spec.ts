@@ -1,5 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
-import type { EntityManager, SelectQueryBuilder } from 'typeorm';
+import { Brackets, type EntityManager, type SelectQueryBuilder } from 'typeorm';
 import { FacilityFilterQuery } from '../../../shared/http/dto/query.dto';
 import { FacetFilterRequest } from '../../report/presentation/facet.request';
 import { applyColumnFilters as reportFilters } from '../../report/infrastructure/column-facets';
@@ -25,6 +25,15 @@ const column: TableColumn = {
   options: [{ id: 'APPENDIX_3', label: 'Third', hidden: false }],
 };
 
+function conditions(andWhere: jest.Mock) {
+  return (andWhere.mock.calls as [Brackets | string][]).map(([where]) => {
+    if (typeof where === 'string') return [[where]];
+    const orWhere = jest.fn();
+    where.whereFactory({ orWhere } as never);
+    return orWhere.mock.calls as [string, object?][];
+  });
+}
+
 it('uses the same implementation for facility and report filters', () => {
   expect(reportFilters).toBe(applyColumnFilters);
 });
@@ -43,7 +52,7 @@ it.each([
     columns: [`${column.id}:${value}`],
     columnFacets: [{ table: 'facility', column: { ...column, type } }],
   });
-  const [sql, parameters] = andWhere.mock.calls[0] as [string, object];
+  const [[[sql, parameters]]] = conditions(andWhere);
   expect(parameters).toEqual({ columnFilter0: value });
   expect(sql).toContain('facility.customValues');
   expect(sql).toContain(column.id);
@@ -60,9 +69,27 @@ it('combines filters with AND, supports none and rejects missing or hidden colum
     columns: [`${column.id}:none`, 'unavailable:true'],
     columnFacets: [{ table: 'facility', column }],
   });
-  expect(andWhere.mock.calls).toEqual([
-    [expect.stringContaining('IS NULL')],
-    ['1 = 0'],
+  expect(conditions(andWhere)).toEqual([
+    [[expect.stringContaining('IS NULL')]],
+    [['1 = 0']],
+  ]);
+});
+
+it('accepts any of several values chosen for one column', () => {
+  const andWhere = jest.fn();
+  const query = { andWhere } as unknown as SelectQueryBuilder<object>;
+  applyColumnFilters(query, {
+    columns: [`${column.id}:APPENDIX_3`, `${column.id}:none`],
+    columnFacets: [{ table: 'facility', column }],
+  });
+  expect(conditions(andWhere)).toEqual([
+    [
+      [
+        expect.stringContaining('JSON_CONTAINS'),
+        { columnFilter0: 'APPENDIX_3' },
+      ],
+      [expect.stringContaining('IS NULL')],
+    ],
   ]);
 });
 

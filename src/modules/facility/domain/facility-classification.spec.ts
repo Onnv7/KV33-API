@@ -1,7 +1,10 @@
 import type { TableColumn } from '../../table-column/domain/table-column';
 import { mergeCustomValues } from '../../table-column/domain/merge-custom-values';
 import { FacilityError } from './facility-error';
-import { facilityClassification } from './facility-classification';
+import {
+  classificationRules,
+  facilityClassification,
+} from './facility-classification';
 
 export function classificationColumns(): TableColumn[] {
   const base: TableColumn = {
@@ -101,16 +104,14 @@ it.each([
   expect(facilityClassification(columns, values)).toEqual(values);
 });
 
-it.each(['hidden', 'type', 'role', 'option-missing', 'option-hidden'])(
-  'keeps approval when its own column or selected option is unavailable: %s',
+it.each(['hidden', 'type', 'role'])(
+  'keeps approval when its own column is unavailable: %s',
   (condition) => {
     const columns = classificationColumns();
     const column = columns[1];
     if (condition === 'hidden') column.hidden = true;
     if (condition === 'type') column.type = 'ENUM';
     if (condition === 'role') column.role = null;
-    if (condition === 'option-missing') column.options = [];
-    if (condition === 'option-hidden') column.options[0].hidden = true;
     const values = { approval: 'APPROVED_AND_ACCEPTED' };
     expect(facilityClassification(columns, values)).toEqual(values);
   },
@@ -141,3 +142,25 @@ it.each([
     expect(facilityClassification(columns, values)).toEqual(values);
   },
 );
+
+it('drops an approval whose option was hidden once appendix 3 is removed', () => {
+  const columns = classificationColumns();
+  columns[1].options[0].hidden = true;
+  expect(
+    facilityClassification(columns, {
+      appendix: ['APPENDIX_7'],
+      approval: 'APPROVED_AND_ACCEPTED',
+    }),
+  ).toEqual({ appendix: ['APPENDIX_7'] });
+});
+
+it('requires a mandatory approval only for appendix 3', () => {
+  const columns = classificationColumns();
+  columns[1].required = true;
+  const merge = (appendix: string[]) =>
+    mergeCustomValues(columns, null, { appendix }, (column, values) =>
+      classificationRules.isOptional(columns, column, values),
+    );
+  expect(merge(['APPENDIX_7'])).toEqual({ appendix: ['APPENDIX_7'] });
+  expect(() => merge(['APPENDIX_3'])).toThrow();
+});

@@ -4,11 +4,7 @@ import type {
   TableColumn,
 } from '../../table-column/domain/table-column';
 
-export function facilityClassification(
-  columns: TableColumn[],
-  merged: CustomValues | null,
-): CustomValues | null {
-  const values = { ...merged };
+function appendixRule(columns: TableColumn[]) {
   const appendix = columns.find(
     (column) =>
       column.role === 'appendix' &&
@@ -17,6 +13,38 @@ export function facilityClassification(
   );
   const available = (id: string) =>
     appendix?.options.some((option) => option.id === id && !option.hidden);
+  return { appendix, available };
+}
+
+function isApproval(column: TableColumn) {
+  return (
+    column.role === 'approval' && !column.hidden && column.type === 'SELECT'
+  );
+}
+
+function outsideAppendix3(columns: TableColumn[], values: CustomValues) {
+  const { appendix, available } = appendixRule(columns);
+  const selected = appendix && values[appendix.id];
+  return Boolean(
+    available('APPENDIX_3') &&
+    (!Array.isArray(selected) || !selected.includes('APPENDIX_3')),
+  );
+}
+
+function classificationOptional(
+  columns: TableColumn[],
+  column: TableColumn,
+  values: CustomValues,
+) {
+  return isApproval(column) && outsideAppendix3(columns, values);
+}
+
+export function facilityClassification(
+  columns: TableColumn[],
+  merged: CustomValues | null,
+): CustomValues | null {
+  const values = { ...merged };
+  const { appendix, available } = appendixRule(columns);
   const selected = appendix && values[appendix.id];
   if (
     Array.isArray(selected) &&
@@ -27,22 +55,13 @@ export function facilityClassification(
   ) {
     throw new FacilityError('invalid-data');
   }
-  if (
-    appendix &&
-    available('APPENDIX_3') &&
-    (!Array.isArray(selected) || !selected.includes('APPENDIX_3'))
-  ) {
-    for (const column of columns) {
-      const value = values[column.id];
-      if (
-        column.role === 'approval' &&
-        !column.hidden &&
-        column.type === 'SELECT' &&
-        column.options.some((option) => option.id === value && !option.hidden)
-      ) {
-        delete values[column.id];
-      }
-    }
+  if (outsideAppendix3(columns, values)) {
+    for (const column of columns.filter(isApproval)) delete values[column.id];
   }
   return Object.keys(values).length ? values : null;
 }
+
+export const classificationRules = {
+  isOptional: classificationOptional,
+  finalize: facilityClassification,
+};

@@ -10,7 +10,7 @@ import { FacilityEntity } from '../../../database/entities/facility.entity';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
-import { facilityClassification } from '../domain/facility-classification';
+import { classificationRules } from '../domain/facility-classification';
 import { facilityCustomValues } from '../domain/facility-custom-values';
 import type {
   Facility,
@@ -76,7 +76,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
           null,
           customValues ?? {},
           facilityCustomValues,
-          facilityClassification,
+          classificationRules,
           true,
         ),
       });
@@ -105,7 +105,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
             null,
             customValues[index] ?? {},
             facilityCustomValues,
-            facilityClassification,
+            classificationRules,
             true,
           ),
         });
@@ -179,7 +179,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
         stored.customValues,
         customValues ?? {},
         facilityCustomValues,
-        facilityClassification,
+        classificationRules,
         true,
       );
       await manager.save(FacilityEntity, facility);

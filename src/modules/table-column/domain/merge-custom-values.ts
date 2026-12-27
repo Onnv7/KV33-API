@@ -117,6 +117,8 @@ export function mergeCustomValues(
   columns: readonly TableColumn[],
   current: CustomValues | null,
   changes: CustomValueChanges | undefined,
+  isOptional: (column: TableColumn, values: CustomValues) => boolean = () =>
+    false,
 ): CustomValues | null {
   if (changes === undefined) return current;
   if (
@@ -163,6 +165,7 @@ export function mergeCustomValues(
     if (
       !column.hidden &&
       column.required &&
+      !isOptional(column, values) &&
       (!Object.hasOwn(values, column.id) || isEmpty(values[column.id]))
     ) {
       throw new TableColumnError('required-value', column.label);

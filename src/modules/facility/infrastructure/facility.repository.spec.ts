@@ -1,4 +1,4 @@
-import type { DataSource } from 'typeorm';
+import { Brackets, type DataSource } from 'typeorm';
 import { FacilityRecordStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
 import { countColumn } from '../../table-column/infrastructure/column-counts';
@@ -142,7 +142,11 @@ it.each([false, true])(
       ['facility'],
       options.filters,
     );
-    expect(queries[0].andWhere).toHaveBeenCalledWith(
+    const orWhere = jest.fn();
+    for (const [where] of queries[0].andWhere.mock.calls as [unknown][]) {
+      if (where instanceof Brackets) where.whereFactory({ orWhere } as never);
+    }
+    expect(orWhere).toHaveBeenCalledWith(
       expect.stringContaining('JSON_CONTAINS(facility.customValues'),
       { columnFilter0: 'APPENDIX_3' },
     );
