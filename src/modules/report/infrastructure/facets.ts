@@ -29,7 +29,6 @@ const definitions: Record<
     joins: [industryJoin],
   },
   ward: { id: "NULLIF(TRIM(facility.ward), '')" },
-  facilityStatus: { id: 'facility.facilityStatus' },
   type: {
     id: 'facetType.id',
     name: 'facetType.name',

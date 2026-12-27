@@ -4,21 +4,19 @@ import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
-  IsIn,
   IsString,
   Matches,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { facetEnumValues, type FacetFilters } from '../application/facets';
+import type { FacetFilters } from '../application/facets';
 
-function FacetFilter(values?: string[]) {
+function FacetFilter() {
   return applyDecorators(
-    ApiPropertyOptional({ maxLength: 100, enum: values }),
+    ApiPropertyOptional({ maxLength: 100 }),
     ValidateIf((_, value: unknown) => value !== undefined),
     IsString(),
     MaxLength(100),
-    ...(values ? [IsIn(values)] : []),
   );
 }
 
@@ -26,7 +24,6 @@ export class FacetFilterRequest implements FacetFilters {
   @FacetFilter() field?: string;
   @FacetFilter() industry?: string;
   @FacetFilter() ward?: string;
-  @FacetFilter(facetEnumValues.facilityStatus) facilityStatus?: string;
   @FacetFilter() type?: string;
   @FacetFilter() officer?: string;
 

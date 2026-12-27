@@ -1,9 +1,5 @@
 import type { CustomValues } from '../../table-column/domain/table-column';
-import {
-  Role,
-  type FacilityStatus,
-  InspectionStatus,
-} from '../../../shared/domain/enums';
+import { Role, InspectionStatus } from '../../../shared/domain/enums';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
 type InspectionFacility = {
@@ -82,7 +78,7 @@ export function isLateReport({
 
 export type InspectionResult = {
   inspectedOn: string | null;
-  facilityStatus: FacilityStatus;
+  facilityStatus: { id: string; label: string } | null;
   note: string | null;
 };
 

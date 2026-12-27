@@ -1,3 +1,4 @@
+import { recordedFacilityStatus } from '../../table-column/domain/facility-status';
 import {
   visibleColumns,
   visibleValues,
@@ -89,7 +90,10 @@ export class TypeOrmInspectionStore implements InspectionStore {
         result: inspection.reportedAt
           ? {
               inspectedOn: inspection.inspectedOn ?? null,
-              facilityStatus: inspection.facilityStatus,
+              facilityStatus: recordedFacilityStatus(
+                columns,
+                inspection.facilityStatus,
+              ),
               note: inspection.note ?? null,
             }
           : null,

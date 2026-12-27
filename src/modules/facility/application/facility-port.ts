@@ -1,7 +1,6 @@
 import type {
   BatchStatus,
   FacilityRecordStatus,
-  FacilityStatus,
 } from '../../../shared/domain/enums';
 
 import type {
@@ -11,7 +10,6 @@ import type {
 
 export type FacilityInput = {
   name: string;
-  facilityStatus: FacilityStatus;
   pc07RecordCode?: string | null;
   commandCenter?: {
     code?: string | null;

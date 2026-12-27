@@ -102,10 +102,12 @@ it('converts an empty database in one transaction and preserves the default orde
   await convertFacilityColumns(source);
   expect(transaction).toHaveBeenCalledTimes(1);
   expect(query.mock.calls[0][0]).toContain("'migration', 'facility-columns'");
+  expect(
+    rows.find(({ builtin_key }) => builtin_key === 'facilityStatus'),
+  ).toMatchObject({ label: 'Trạng thái cơ sở', position: 2 });
   expect(await effectiveOrder(rows)).toEqual([
     'Tên cơ sở',
     'Trạng thái hồ sơ',
-    'Trạng thái cơ sở',
     'Mã PC07 / Mã Trung tâm chỉ huy',
     'Địa chỉ',
     'Năm thành lập',
@@ -168,7 +170,6 @@ it('keeps partial overrides and custom columns in order, including tied position
   expect(await effectiveOrder(rows)).toEqual([
     'Name override',
     'Trạng thái hồ sơ',
-    'Trạng thái cơ sở',
     'Center',
     'Đã cam kết truyền tin?',
     'Đã lắp đặt thiết bị truyền tin?',

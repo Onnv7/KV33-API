@@ -8,13 +8,11 @@ import { Transform } from 'class-transformer';
 import {
   Allow,
   IsBoolean,
-  IsEnum,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
-import { FacilityStatus } from '../../../shared/domain/enums';
 import { FacetFilterRequest } from './facet.request';
 
 class OfficerFilterRequest {
@@ -89,9 +87,10 @@ export class ReportSummaryRequest extends IntersectionType(
 }
 
 export class SaveReportRequest {
-  @ApiProperty({ enum: FacilityStatus })
-  @IsEnum(FacilityStatus)
-  facilityStatus: FacilityStatus;
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @IsString()
+  facilityStatus?: string;
 
   @ApiProperty()
   @IsBoolean()

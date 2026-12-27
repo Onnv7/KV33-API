@@ -97,6 +97,7 @@ export class ReportService {
       columnFacets,
       sumColumns,
       insuranceAvailable,
+      facilityStatusColumn,
     } = await this.store.groups(
       scope(actor, query),
       this.vietnamDay(this.now()),
@@ -109,6 +110,7 @@ export class ReportService {
         days,
         sumColumns,
         insuranceAvailable,
+        facilityStatusColumn,
       ),
       facets,
       columnFacets,

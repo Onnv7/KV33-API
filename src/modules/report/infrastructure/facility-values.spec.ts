@@ -40,12 +40,19 @@ it.each([
 ])(
   'returns visible values and safe optional facility fields on $kind rows, empty=$empty',
   async ({ kind, empty }) => {
-    jest
-      .mocked(visibleColumns)
-      .mockResolvedValue([
-        column,
-        { ...column, id: 'text', type: 'TEXT', role: null },
-      ]);
+    jest.mocked(visibleColumns).mockResolvedValue([
+      column,
+      {
+        ...column,
+        id: 'status',
+        role: 'facilityStatus',
+        options: [
+          { id: 'ACTIVE', label: 'Current', hidden: false },
+          { id: 'INACTIVE', label: 'Recorded', hidden: true },
+        ],
+      },
+      { ...column, id: 'text', type: 'TEXT', role: null },
+    ]);
     jest
       .mocked(withColumnFacets)
       .mockImplementation((_manager, _tables, filters) =>
@@ -65,7 +72,9 @@ it.each([
       postponed: 0,
       officerId: 'officer',
       officerName: 'Officer',
+      facilityStatus: kind === 'pending' ? null : 'INACTIVE',
       facilityValues: JSON.stringify({
+        status: 'ACTIVE',
         owner: 'ORGANIZATION',
         text: 'Visible text',
         hidden: 'Hidden value',
@@ -115,6 +124,7 @@ it.each([
           ? await queryReports(manager, filters)
           : await queryPenalties(manager, filters);
     expect(page.items[0].facilityValues).toEqual({
+      status: 'ACTIVE',
       owner: 'ORGANIZATION',
       text: 'Visible text',
     });
@@ -132,6 +142,7 @@ it.each([
       'address',
     );
     if (kind === 'penalty') {
+      expect(page.items[0].facility).not.toHaveProperty('status');
       expect(page.items[0].facility).toMatchObject({
         field: raw.field,
         industry: raw.industry,
@@ -140,9 +151,14 @@ it.each([
         'facility.industry',
         'facetIndustry',
       );
+    } else {
+      expect(page.items[0]).toHaveProperty(
+        'facilityStatus',
+        kind === 'pending' ? null : { id: 'INACTIVE', label: 'Recorded' },
+      );
     }
     expect(JSON.stringify(query.addSelect.mock.calls)).not.toMatch(
-      /facility\.ownerType|facility_appendix|appendixGroup/,
+      /facility\.ownerType|facility_appendix|appendixGroup|facility\.facilityStatus/,
     );
     expect(visibleColumns).toHaveBeenCalledWith(manager, 'facility');
   },

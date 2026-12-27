@@ -1,10 +1,7 @@
-import { FacilityStatus } from '../../../shared/domain/enums';
-
 export const facetNames = [
   'field',
   'industry',
   'ward',
-  'facilityStatus',
   'type',
   'officer',
 ] as const;
@@ -21,8 +18,4 @@ export type ColumnFacetRows<T> = {
   label: string;
   multiple: boolean;
   rows: (FacetRow & T)[];
-};
-
-export const facetEnumValues = {
-  facilityStatus: [...Object.values(FacilityStatus), 'none'],
 };

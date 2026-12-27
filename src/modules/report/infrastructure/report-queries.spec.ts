@@ -82,7 +82,6 @@ beforeEach(() => {
     field: [],
     industry: [],
     ward: [],
-    facilityStatus: [],
     type: [],
     officer: [],
   });
@@ -149,5 +148,42 @@ it.each([
       expect(sql).toContain('JSON_EXTRACT(i.customValues');
       expect(sql).toContain("'false') <> 'true'");
     }
+  },
+);
+
+it.each([
+  { table: 'facility' as const, type: 'SELECT' as const, available: true },
+  { table: 'facility' as const, type: 'TEXT' as const, available: false },
+  { table: 'report' as const, type: 'SELECT' as const, available: false },
+])(
+  'uses only the facility SELECT role for recorded status summary labels: %j',
+  async ({ table, type, available }) => {
+    const statusColumn: TableColumn = {
+      ...column,
+      id: 'status',
+      role: 'facilityStatus',
+      type,
+      options: [{ id: 'ACTIVE', label: 'Renamed', hidden: false }],
+    };
+    jest.mocked(withColumnFacets).mockResolvedValue({
+      ...range,
+      columnFacets: [{ table, column: statusColumn }],
+    });
+    const query = builder();
+    const manager = {
+      createQueryBuilder: () => query,
+      findBy: jest.fn().mockResolvedValue([]),
+    } as unknown as EntityManager;
+    const result = await queryReportGroups(manager, range, '2026-12-26');
+    expect(result.facilityStatusColumn).toEqual(
+      available ? statusColumn : null,
+    );
+    expect(query.addSelect).toHaveBeenCalledWith(
+      'i.facilityStatus',
+      'facilityStatus',
+    );
+    expect(JSON.stringify(query.addSelect.mock.calls)).not.toContain(
+      'facility.facilityStatus',
+    );
   },
 );

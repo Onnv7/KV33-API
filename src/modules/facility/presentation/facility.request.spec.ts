@@ -4,7 +4,6 @@ import { ValidationPipe, type Type } from '@nestjs/common';
 import {
   FacilityAppendix,
   FacilityRecordStatus,
-  FacilityStatus,
   FireSafetyApprovalStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
@@ -18,7 +17,6 @@ const commandCenter = {
 };
 const facility = {
   name: 'Cơ sở A',
-  facilityStatus: FacilityStatus.ACTIVE,
   facilityRecordStatus: FacilityRecordStatus.NEW,
   ownerType: OwnerType.INDIVIDUAL,
   pc07RecordCode: 'PC07-1',

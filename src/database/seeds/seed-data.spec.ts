@@ -46,6 +46,7 @@ it('seeds classification by role after label overrides and orders appendix value
     'APPENDIX_2_GROUP_1',
   ].map((id) => ({ id, label: id, hidden: false }));
   const values = seedFacilityCustomValues(facility, [
+    { id: 'status', role: 'facilityStatus', label: 'Renamed status' },
     { id: 'owner', role: 'ownerType', label: 'Renamed owner' },
     { id: 'approval', role: 'approval', label: 'Renamed approval' },
     {
@@ -56,6 +57,7 @@ it('seeds classification by role after label overrides and orders appendix value
     },
   ]);
   expect(values).toEqual({
+    status: facility.facilityStatus,
     owner: facility.ownerType,
     approval: facility.fireSafetyApprovalStatus,
     appendix: options

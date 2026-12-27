@@ -1,6 +1,8 @@
 import { InspectionRepository } from '../../modules/inspection/infrastructure/inspection.repository';
 import { BatchStatus, Role } from '../../shared/domain/enums';
 import { ManagementHistoryEntity } from '../entities/management-history.entity';
+import { TableColumnEntity } from '../entities/table-column.entity';
+import { IsNull } from 'typeorm';
 
 const INSPECTION_COUNT = 150;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -19,17 +21,36 @@ export async function seedInspectionSchedule(
     },
   );
   if (!histories.length) return;
+  const statusColumn = await inspectionRepository.manager.findOneBy(
+    TableColumnEntity,
+    {
+      tableName: 'facility',
+      builtinKey: IsNull(),
+      role: 'facilityStatus',
+      type: 'SELECT',
+      hidden: false,
+    },
+  );
 
   for (let i = 0; i < INSPECTION_COUNT; i++) {
     const { account, facility } =
       histories[Math.floor(Math.random() * histories.length)];
     const date = randomDateWithinDays(40);
     const isReported = date.getTime() < Date.now() && Math.random() < 0.5;
+    const status = statusColumn
+      ? facility.customValues?.[statusColumn.id]
+      : null;
     await inspectionRepository.save({
       account,
       facility,
       type: { id: 'PERIODIC' },
       reportedAt: isReported ? date : null,
+      facilityStatus:
+        isReported &&
+        typeof status === 'string' &&
+        statusColumn.options.some(({ id }) => id === status)
+          ? status
+          : null,
       inspectedOn: isReported ? localDay(date) : null,
       inspectionRescheduleList: [{ date }],
     });

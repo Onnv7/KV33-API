@@ -504,7 +504,10 @@ describe('Table column HTTP contract', () => {
       .put(`${path}/name`)
       .send({ fields: [{ key: 'name', required: false }] })
       .expect(400);
-    await api().put(`${path}/facilityStatus`).send({ fields: [] }).expect(400);
+    await api()
+      .put(`${path}/facilityRecordStatus`)
+      .send({ fields: [] })
+      .expect(400);
     await api().post(path).send(input).expect(201);
     await api().put(`${path}/${custom().id}`).send({ fields: [] }).expect(400);
     usage.set('address', { usageCount: 1, emptyCount: 4, usedOptionIds: [] });

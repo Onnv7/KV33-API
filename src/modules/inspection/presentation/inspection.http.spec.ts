@@ -235,7 +235,10 @@ describe('Inspection HTTP contract', () => {
       expect(response.body).toMatchObject({
         data: {
           facilityList: [
-            { facility: { pc07RecordCode: 'PC07' }, result: report },
+            {
+              facility: { pc07RecordCode: 'PC07' },
+              result: { ...report, facilityStatus: null },
+            },
             { result: null },
           ],
         },

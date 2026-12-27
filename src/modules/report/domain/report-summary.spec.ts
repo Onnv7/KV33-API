@@ -1,3 +1,4 @@
+import type { TableColumn } from '../../table-column/domain/table-column';
 import { FacilityStatus } from '../../../shared/domain/enums';
 import { summarizeReports, type ReportGroup } from './report-summary';
 
@@ -16,9 +17,24 @@ const sumColumns = [
   { id: 'guidelines', label: 'Số hướng dẫn', type: 'INTEGER' as const },
 ];
 
-function countDefaults(keys: string[]) {
-  return Object.fromEntries(keys.map((key) => [key, 0]));
-}
+const statusColumn: TableColumn = {
+  id: 'status',
+  role: 'facilityStatus',
+  linkedRole: null,
+  builtin: false,
+  label: 'Trạng thái cơ sở',
+  type: 'SELECT',
+  required: true,
+  hidden: false,
+  locked: false,
+  fields: [],
+  rules: {},
+  options: Object.values(FacilityStatus).map((id) => ({
+    id,
+    label: id,
+    hidden: false,
+  })),
+};
 
 describe('summarizeReports', () => {
   it('returns zero for every enum key and count when there are no rows', () => {
@@ -32,7 +48,7 @@ describe('summarizeReports', () => {
       postponed: 0,
       pending: 0,
       officers: [],
-      byFacilityStatus: countDefaults(Object.values(FacilityStatus)),
+      facilityStatuses: [],
       byType: [],
       byDay: [],
     });
@@ -93,6 +109,7 @@ describe('summarizeReports', () => {
       byDay,
       sumColumns,
       true,
+      statusColumn,
     );
     expect(totals).toEqual({
       visits: 4,
@@ -103,11 +120,17 @@ describe('summarizeReports', () => {
       late: 2,
       postponed: 3,
       pending: 4,
-      byFacilityStatus: {
-        ...countDefaults(Object.values(FacilityStatus)),
-        [FacilityStatus.ACTIVE]: 2,
-        [FacilityStatus.INACTIVE]: 1,
-      },
+      facilityStatuses: [
+        { id: 'ACTIVE', label: 'ACTIVE', count: 2 },
+        {
+          id: 'TEMPORARILY_SUSPENDED',
+          label: 'TEMPORARILY_SUSPENDED',
+          count: 0,
+        },
+        { id: 'INACTIVE', label: 'INACTIVE', count: 1 },
+        { id: 'DISSOLVED', label: 'DISSOLVED', count: 0 },
+        { id: 'none', label: 'Chưa có', count: 1 },
+      ],
       byType,
       byDay,
       officers: [
@@ -141,4 +164,39 @@ describe('summarizeReports', () => {
       ],
     });
   });
+});
+
+it('uses admin option order and current labels, includes hidden choices only when used, and counts missing choices as none', () => {
+  const column = {
+    ...statusColumn,
+    options: [
+      { id: 'new', label: 'Mới', hidden: false },
+      { id: 'INACTIVE', label: 'Đã ngưng', hidden: true },
+      { id: 'unused', label: 'Ẩn', hidden: true },
+      { id: 'ACTIVE', label: 'Hoạt động', hidden: false },
+    ],
+  };
+  const reports = [
+    report,
+    { ...report, facilityStatus: 'INACTIVE', visits: 1 },
+    { ...report, facilityStatus: null, visits: 3 },
+    { ...report, facilityStatus: 'removed', visits: 4 },
+  ];
+  expect(
+    summarizeReports(reports, [], [], [], [], false, column).facilityStatuses,
+  ).toEqual([
+    { id: 'new', label: 'Mới', count: 0 },
+    { id: 'INACTIVE', label: 'Đã ngưng', count: 1 },
+    { id: 'ACTIVE', label: 'Hoạt động', count: 2 },
+    { id: 'none', label: 'Chưa có', count: 7 },
+  ]);
+  expect(
+    summarizeReports(reports, [], [], [], [], false, null).facilityStatuses,
+  ).toEqual([]);
+  expect(
+    summarizeReports([], [], [], [], [], false, column).facilityStatuses,
+  ).toEqual([
+    { id: 'new', label: 'Mới', count: 0 },
+    { id: 'ACTIVE', label: 'Hoạt động', count: 0 },
+  ]);
 });

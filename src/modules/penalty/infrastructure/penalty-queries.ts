@@ -70,7 +70,6 @@ function penaltyOf(row: RawPenalty, columns: TableColumn[]): StoredPenalty {
       pc07RecordCode: row.pc07RecordCode,
       field: row.field,
       industry: row.industry,
-      status: row.status,
     },
     inspectionType: { id: row.typeId, name: row.typeName },
     officerId: row.officerId,
@@ -129,7 +128,6 @@ export async function queryPenalties(
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
     .addSelect('facility.customValues', 'facilityValues')
-    .addSelect('facility.facilityStatus', 'status')
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
     .addSelect('i.reportedAt', 'inspectionReportedAt')

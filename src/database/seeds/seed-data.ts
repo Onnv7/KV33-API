@@ -4,6 +4,7 @@ import type {
   FacilityAppendix,
   OwnerType,
   FireSafetyApprovalStatus,
+  FacilityStatus,
 } from '../../shared/domain/enums';
 import type { FacilityInput } from '../../modules/facility/application/facility-port';
 import type {
@@ -22,6 +23,7 @@ export type SeedFacility = Omit<
   FacilityInput,
   'industryId' | 'commandCenter'
 > & {
+  facilityStatus: FacilityStatus;
   facilityAppendixList: FacilityAppendix[];
   ownerType: OwnerType;
   fireSafetyApprovalStatus: FireSafetyApprovalStatus;
@@ -72,19 +74,21 @@ export function seedFacilityCustomValues(
   return Object.fromEntries(
     columns.flatMap(({ id, label, role, options }) => {
       const value =
-        role === 'ownerType'
-          ? facility.ownerType
-          : role === 'approval'
-            ? facility.fireSafetyApprovalStatus
-            : role === 'appendix'
-              ? (options ?? [])
-                  .filter((option) =>
-                    facility.facilityAppendixList.includes(
-                      option.id as FacilityAppendix,
-                    ),
-                  )
-                  .map(({ id }) => id)
-              : values.get(label);
+        role === 'facilityStatus'
+          ? facility.facilityStatus
+          : role === 'ownerType'
+            ? facility.ownerType
+            : role === 'approval'
+              ? facility.fireSafetyApprovalStatus
+              : role === 'appendix'
+                ? (options ?? [])
+                    .filter((option) =>
+                      facility.facilityAppendixList.includes(
+                        option.id as FacilityAppendix,
+                      ),
+                    )
+                    .map(({ id }) => id)
+                : values.get(label);
       return value == null || value === false ? [] : [[id, value]];
     }),
   );

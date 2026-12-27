@@ -1,9 +1,6 @@
 import type { Role } from '../../../shared/domain/enums';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  FacilityRecordStatus,
-  FacilityStatus,
-} from '../../../shared/domain/enums';
+import { FacilityRecordStatus } from '../../../shared/domain/enums';
 import {
   adminUpdate,
   lastUpdateOf,
@@ -22,9 +19,6 @@ export class GetFacilityResponse {
 
   @ApiProperty()
   name: string;
-
-  @ApiProperty()
-  facilityStatus: FacilityStatus;
 
   @ApiProperty()
   facilityRecordStatus: FacilityRecordStatus;
@@ -81,7 +75,6 @@ export class GetFacilityResponse {
     return {
       id: entity.id,
       name: entity.name,
-      facilityStatus: entity.facilityStatus,
       facilityRecordStatus: managementHistory?.facilityRecordStatus,
       pc07RecordCode: entity.pc07RecordCode ?? null,
       commandCenter: { code: entity.commandCenter?.code ?? null },

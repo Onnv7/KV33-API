@@ -29,7 +29,6 @@ import {
   BatchStatus,
   FacilityAppendix,
   FacilityRecordStatus,
-  FacilityStatus,
   Role,
 } from '../../../shared/domain/enums';
 import {
@@ -68,7 +67,6 @@ const account = {
 const batch = { id: 'batch-1', status: BatchStatus.OPEN };
 const facilityBody = {
   name: 'Test facility',
-  facilityStatus: FacilityStatus.ACTIVE,
   facilityRecordStatus: FacilityRecordStatus.NEW,
 
   pc07RecordCode: 'PC07',
@@ -96,7 +94,6 @@ const created = {
 function facilityEntity() {
   return {
     ...created,
-    facilityStatus: facilityBody.facilityStatus,
     industry,
 
     managementHistoryList: [
@@ -218,7 +215,6 @@ describe('Facility HTTP persistence', () => {
     return {
       id: 'facility-1',
       name: body.name,
-      facilityStatus: body.facilityStatus,
 
       pc07RecordCode: body.pc07RecordCode,
       commandCenter: body.commandCenter,
@@ -289,7 +285,6 @@ describe('Facility HTTP persistence', () => {
     const body = {
       ...facilityBody,
       name: 'Updated facility',
-      facilityStatus: FacilityStatus.INACTIVE,
       facilityRecordStatus: FacilityRecordStatus.ENDED,
 
       pc07RecordCode: 'PC07-new',

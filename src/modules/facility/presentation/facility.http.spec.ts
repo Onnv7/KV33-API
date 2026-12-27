@@ -29,7 +29,6 @@ import {
   BatchStatus,
   FacilityAppendix,
   FacilityRecordStatus,
-  FacilityStatus,
   Role,
 } from '../../../shared/domain/enums';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
@@ -73,7 +72,6 @@ const account = {
 const batch = { id: 'batch-1', status: BatchStatus.OPEN };
 const facilityBody = {
   name: 'Test facility',
-  facilityStatus: FacilityStatus.ACTIVE,
   facilityRecordStatus: FacilityRecordStatus.NEW,
 
   pc07RecordCode: 'PC07',
@@ -100,7 +98,6 @@ const created = {
 };
 const detail = {
   ...created,
-  facilityStatus: 'ACTIVE',
   facilityRecordStatus: 'NEW',
 
   managementOfficer: 'Test Officer',
@@ -112,7 +109,6 @@ const detail = {
 function facilityEntity() {
   return {
     ...created,
-    facilityStatus: facilityBody.facilityStatus,
     industry,
 
     managementHistoryList: [
@@ -292,13 +288,19 @@ describe('Facility HTTP contract', () => {
       expect(facilities.save).toHaveBeenCalledTimes(1);
     });
 
-    it('stores the operating status', async () => {
-      const facilityStatus = FacilityStatus.TEMPORARILY_SUSPENDED;
+    it('ignores the former operating status field', async () => {
       await api()
         .post(route)
-        .send(payload({ ...facilityBody, facilityStatus }));
-      expect(facilities.create).toHaveBeenCalledWith(
-        expect.objectContaining({ facilityStatus }),
+        .send(
+          payload({
+            ...facilityBody,
+            facilityStatus: 'ACTIVE',
+          } as typeof facilityBody),
+        );
+      expect(facilities.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          facilityStatus: expect.anything() as unknown,
+        }),
       );
     });
 
@@ -396,19 +398,17 @@ describe('Facility HTTP contract', () => {
     expect(facilities.save).not.toHaveBeenCalled();
   });
 
-  it('updates the operating status and ends an active record', async () => {
+  it('ends an active record', async () => {
     facilities.findOne.mockResolvedValue(
       storedWithRecordStatus(FacilityRecordStatus.ACTIVE),
     );
-    const facilityStatus = FacilityStatus.INACTIVE;
     const facilityRecordStatus = FacilityRecordStatus.ENDED;
     await api()
       .put(itemPath)
       .query({ batchId: batch.id })
-      .send({ ...facilityBody, facilityStatus, facilityRecordStatus });
+      .send({ ...facilityBody, facilityRecordStatus });
     expect(facilities.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        facilityStatus,
         managementHistoryList: [
           expect.objectContaining({ facilityRecordStatus }),
         ],

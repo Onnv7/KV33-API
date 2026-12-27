@@ -102,7 +102,6 @@ export class FacilityService {
   ): NewFacility {
     return this.store.create({
       name: body.name,
-      facilityStatus: body.facilityStatus,
       pc07RecordCode: body.pc07RecordCode,
       commandCenter: { code: body.commandCenter?.code ?? null },
       streetName: body.streetName,
@@ -151,7 +150,6 @@ export class FacilityService {
     const industry = await this.industry(body.industryId, false);
     facility.industry = industry;
     facility.name = body.name;
-    facility.facilityStatus = body.facilityStatus;
     history.facilityRecordStatus = body.facilityRecordStatus;
     facility.pc07RecordCode = body.pc07RecordCode;
     facility.commandCenter = {

@@ -43,7 +43,6 @@ export const builtinColumns = {
       field('name', 'Tên cơ sở', 255, false, true),
     ]),
     builtin('facilityRecordStatus', 'Trạng thái hồ sơ'),
-    builtin('facilityStatus', 'Trạng thái cơ sở'),
     builtin('facilityCodes', 'Mã PC07 / Mã Trung tâm chỉ huy', false, [
       field('pc07RecordCode', 'Mã hồ sơ PC07', 255, true),
       field('commandCenterCode', 'Mã trung tâm chỉ huy', 255, true),
@@ -89,7 +88,9 @@ export function defaultColumns(table: ColumnTable): TableColumn[] {
           : key === 'appendix'
             ? 'appendix'
             : null
-        : null,
+        : table === 'report' && key === 'status'
+          ? 'facilityStatus'
+          : null,
     label,
     type: null,
     required: false,

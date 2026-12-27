@@ -132,9 +132,10 @@ export class FacilityEntity {
     name: 'facility_status',
     type: 'enum',
     enum: FacilityStatus,
-    default: FacilityStatus.ACTIVE,
+    nullable: true,
+    select: false,
   })
-  facilityStatus: FacilityStatus;
+  legacyFacilityStatus?: FacilityStatus | null;
 
   @OneToMany(
     () => ManagementHistoryEntity,

@@ -9,7 +9,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
-import { FacilityStatus, Role } from '../../../shared/domain/enums';
+import { Role } from '../../../shared/domain/enums';
 import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
@@ -52,7 +52,6 @@ const summary = {
     field: [],
     industry: [],
     ward: [],
-    facilityStatus: [],
     type: [],
     officer: [],
   },
@@ -70,7 +69,6 @@ const row: StoredPenalty = {
 
     field: 'Field',
     industry: 'Industry',
-    status: FacilityStatus.ACTIVE,
   },
   inspectionType: { id: 'type-1', name: 'Type' },
   officerId,
@@ -246,17 +244,15 @@ describe('Penalty HTTP contract', () => {
     );
   });
 
-  it.each([
-    'columns=bad',
-    'facilityStatus=bad',
-    'ward=A&ward=B',
-    `type=${'a'.repeat(101)}`,
-  ])('rejects invalid filter %s', async (filter) => {
-    await api().get(`${path}?${filter}`).expect(400);
-    await api().get(`${path}/summary?${filter}`).query(range).expect(400);
-    expect(list).not.toHaveBeenCalled();
-    expect(summarize).not.toHaveBeenCalled();
-  });
+  it.each(['columns=bad', 'ward=A&ward=B', `type=${'a'.repeat(101)}`])(
+    'rejects invalid filter %s',
+    async (filter) => {
+      await api().get(`${path}?${filter}`).expect(400);
+      await api().get(`${path}/summary?${filter}`).query(range).expect(400);
+      expect(list).not.toHaveBeenCalled();
+      expect(summarize).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([Role.INSPECTION_OFFICER, Role.LEADER, Role.DEPUTY, Role.ADMIN])(
     'applies list and summary scope for %s',

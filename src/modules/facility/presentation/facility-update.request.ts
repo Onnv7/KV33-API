@@ -1,10 +1,7 @@
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { SwaggerConstant as LocalSwaggerConstant } from './facility.swagger';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  FacilityRecordStatus,
-  FacilityStatus,
-} from '../../../shared/domain/enums';
+import { FacilityRecordStatus } from '../../../shared/domain/enums';
 import {
   Allow,
   IsArray,
@@ -24,11 +21,6 @@ export class UpdateFacilityDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-
-  @ApiProperty({ example: FacilityStatus.TEMPORARILY_SUSPENDED })
-  @IsEnum(FacilityStatus)
-  @IsNotEmpty()
-  facilityStatus: FacilityStatus;
 
   @ApiProperty({ example: FacilityRecordStatus.ACTIVE })
   @IsEnum(FacilityRecordStatus)

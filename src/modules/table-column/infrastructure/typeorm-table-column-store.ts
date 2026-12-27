@@ -94,6 +94,21 @@ async function columnUsage(
     `SELECT COUNT(*) AS emptyCount FROM \`${dataTables[table]}\` WHERE ${filledRows[table]} AND COALESCE(JSON_CONTAINS_PATH(custom_values, 'one', ?), 0) = 0`,
     [path],
   );
+  if (table === 'facility' && column.role === 'facilityStatus') {
+    const [history] = await manager.query<
+      Record<string, string | number | null>[]
+    >(
+      `SELECT COUNT(*) AS usageCount${column.options
+        .map((_, index) => `, SUM(facility_status = ?) AS option_${index}`)
+        .join('')} FROM inspection WHERE facility_status IS NOT NULL`,
+      column.options.map(({ id }) => id),
+    );
+    usage.usageCount = Number(usage.usageCount) + Number(history.usageCount);
+    column.options.forEach((_, index) => {
+      usage[`option_${index}`] =
+        Number(usage[`option_${index}`]) + Number(history[`option_${index}`]);
+    });
+  }
   return {
     usageCount: Number(usage.usageCount),
     emptyCount: Number(emptyCount),
@@ -114,7 +129,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
   async list(table: ColumnTable) {
     const rows = await columnRows(this.dataSource.manager, table).getMany();
     const columns = effectiveColumns(table, rows).map(publicColumn);
-    if (table !== 'penalty') return columns;
+    if (table !== 'penalty' && table !== 'report') return columns;
     const facility = await columnRows(this.dataSource.manager, 'facility')
       .andWhere('column.builtinKey IS NULL')
       .andWhere('column.hidden = 0')
@@ -122,7 +137,12 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
     return columns.filter(
       (column) =>
         !column.linkedRole ||
-        facility.some((source) => source.role === column.linkedRole),
+        facility.some(
+          (source) =>
+            source.role === column.linkedRole &&
+            (column.linkedRole !== 'facilityStatus' ||
+              source.type === 'SELECT'),
+        ),
     );
   }
 

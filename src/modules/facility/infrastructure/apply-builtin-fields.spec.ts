@@ -42,18 +42,17 @@ function setup(rules: Record<string, ColumnRules> = {}) {
     {} as never,
     {} as never,
   );
-  const facility = (changes: Partial<NewFacility> = {}): NewFacility =>
-    ({
-      name: 'Facility',
-      pc07RecordCode: ' PC07 ',
-      commandCenter: { id: 'center', code: ' CC ' },
-      streetName: ' Street ',
-      neighborhood: ' Quarter ',
-      ward: ' Ward ',
-      industry: { id: 'industry', name: 'Industry' },
-      managementHistoryList: [],
-      ...changes,
-    }) as NewFacility;
+  const facility = (changes: Partial<NewFacility> = {}): NewFacility => ({
+    name: 'Facility',
+    pc07RecordCode: ' PC07 ',
+    commandCenter: { id: 'center', code: ' CC ' },
+    streetName: ' Street ',
+    neighborhood: ' Quarter ',
+    ward: ' Ward ',
+    industry: { id: 'industry', name: 'Industry' },
+    managementHistoryList: [],
+    ...changes,
+  });
   const write = (operation: string, data: NewFacility) =>
     operation === 'single'
       ? store.saveCreated(data)

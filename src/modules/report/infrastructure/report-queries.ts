@@ -1,4 +1,8 @@
 import {
+  facilityStatusColumn,
+  recordedFacilityStatus,
+} from '../../table-column/domain/facility-status';
+import {
   visibleColumns,
   visibleValues,
 } from '../../table-column/infrastructure/column-filters';
@@ -53,8 +57,12 @@ const reportedDay = vietnamDaySql('i.reportedAt');
 const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
 type Query = SelectQueryBuilder<InspectionEntity>;
-type RawSchedule = Omit<StoredSchedule, 'facility' | 'postponed' | 'type'> &
+type RawSchedule = Omit<
+  StoredSchedule,
+  'facility' | 'postponed' | 'type' | 'facilityStatus'
+> &
   Omit<StoredSchedule['facility'], 'id'> & {
+    facilityStatus: string | null;
     typeId: string;
     typeName: string;
     facilityId: string;
@@ -83,6 +91,7 @@ type RawReport = RawSchedule &
 function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
   return {
     facilityValues: visibleValues(row.facilityValues, columns),
+    facilityStatus: recordedFacilityStatus(columns, row.facilityStatus),
     id: row.id,
     officerId: row.officerId,
     officerName: row.officerName,
@@ -107,7 +116,6 @@ function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
   return {
     ...scheduleOf(row, columns),
     reportedOn: inspectionToday(row.reportedAt),
-    facilityStatus: row.facilityStatus,
     insuranceRequired: nullableBoolean(row.insuranceRequired),
     note: row.note,
     hasPenalty: Boolean(row.hasPenalty),
@@ -164,6 +172,7 @@ function selectSchedule(query: Query) {
   return query
     .innerJoin('i.type', 'type')
     .addSelect('i.id', 'id')
+    .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
     .addSelect("DATE_FORMAT(schedule.latest, '%Y-%m-%d')", 'scheduledOn')
@@ -207,7 +216,6 @@ export async function queryReports(
     .leftJoin('i.editedBy', 'editor')
     .leftJoin('editor.profile', 'editorProfile')
     .addSelect('i.reportedAt', 'reportedAt')
-    .addSelect('i.facilityStatus', 'facilityStatus')
     .addSelect('i.insuranceRequired', 'insuranceRequired')
     .addSelect('i.note', 'note')
     .addSelect('i.customValues', 'customValues')
@@ -390,5 +398,11 @@ export async function queryReportGroups(
     columnFacets,
     sumColumns: columns.map(({ id, label, type }) => ({ id, label, type })),
     insuranceAvailable: Boolean(insurance),
+    facilityStatusColumn:
+      facilityStatusColumn(
+        filters.columnFacets
+          .filter(({ table }) => table === 'facility')
+          .map(({ column }) => column),
+      ) ?? null,
   };
 }

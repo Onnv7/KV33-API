@@ -1,5 +1,4 @@
 import type { SumColumn } from '../../table-column/domain/sum-columns';
-import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import type {
@@ -33,7 +32,6 @@ export type StoredPenalty = {
   facility: StoredSchedule['facility'] & {
     field: string | null;
     industry: string | null;
-    status: FacilityStatus | null;
   };
   inspectionType: StoredSchedule['type'];
   officerId: string;

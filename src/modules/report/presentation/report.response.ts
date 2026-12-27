@@ -7,7 +7,15 @@ import {
 import type { ColumnFacetRows, Facets } from '../application/facets';
 import type { ReportFacetTotals } from '../application/report-port';
 import { columnFacetSchema, facetSchema } from './facet.swagger';
-import { FacilityStatus } from '../../../shared/domain/enums';
+
+class FacilityStatusResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() label: string;
+}
+
+class FacilityStatusCountResponse extends FacilityStatusResponse {
+  @ApiProperty() count: number;
+}
 
 class CatalogItemResponse {
   @ApiProperty() id: string;
@@ -39,6 +47,8 @@ class PendingReportResponse {
     string,
     unknown
   > | null;
+  @ApiProperty({ type: FacilityStatusResponse, nullable: true })
+  facilityStatus: FacilityStatusResponse | null;
   @ApiProperty() id: string;
   @ApiProperty() officerId: string;
   @ApiProperty() officerName: string;
@@ -68,8 +78,6 @@ class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;
   @ApiProperty() late: boolean;
-  @ApiProperty({ enum: FacilityStatus, nullable: true })
-  facilityStatus: FacilityStatus | null;
   @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
     boolean | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
@@ -111,12 +119,6 @@ class OfficerReportSummaryResponse {
   @ApiProperty() pending: number;
 }
 
-function countProperties(keys: string[]) {
-  return Object.fromEntries(
-    keys.map((key) => [key, { type: 'integer' as const, minimum: 0 }]),
-  );
-}
-
 class InsuranceTotalsResponse {
   @ApiProperty() required: number;
   @ApiProperty() bought: number;
@@ -147,13 +149,8 @@ export class ReportSummaryResponse {
 
   @ApiProperty({ type: [SumColumnResponse] }) sumColumns: SumColumnResponse[];
   @ApiProperty() late: number;
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: false,
-    properties: countProperties(Object.values(FacilityStatus)),
-    required: Object.values(FacilityStatus),
-  })
-  byFacilityStatus: Record<FacilityStatus, number>;
+  @ApiProperty({ type: [FacilityStatusCountResponse] })
+  facilityStatuses: FacilityStatusCountResponse[];
 
   @ApiProperty({ type: [CatalogVisitsResponse] })
   byType: CatalogVisitsResponse[];

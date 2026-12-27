@@ -3,7 +3,6 @@ import {
   ApiProperty,
   ApiPropertyOptional,
 } from '@nestjs/swagger';
-import { FacilityStatus } from '../../../shared/domain/enums';
 import { SumColumnResponse } from '../../table-column/presentation/sum-column.response';
 import type { ColumnFacetRows, Facets } from '../../report/application/facets';
 import {
@@ -23,8 +22,6 @@ class InspectionTypeResponse {
 class PenaltyFacilityResponse {
   @ApiProperty({ type: String, nullable: true }) field: string | null;
   @ApiProperty({ type: String, nullable: true }) industry: string | null;
-  @ApiProperty({ enum: FacilityStatus, nullable: true })
-  status: FacilityStatus | null;
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() address: string;

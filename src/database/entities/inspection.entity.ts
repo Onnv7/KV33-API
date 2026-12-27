@@ -13,7 +13,6 @@ import {
 } from 'typeorm';
 import { FacilityEntity } from './facility.entity';
 import { CoordinatingAgencyEntity } from './coordinating-agency.entity';
-import { FacilityStatus } from '../../shared/domain/enums';
 import { InspectionTypeEntity } from './inspection-type.entity';
 import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
@@ -55,11 +54,11 @@ export class InspectionEntity {
 
   @Column({
     name: 'facility_status',
-    type: 'enum',
-    enum: FacilityStatus,
-    default: FacilityStatus.ACTIVE,
+    type: 'varchar',
+    length: 36,
+    nullable: true,
   })
-  facilityStatus?: FacilityStatus;
+  facilityStatus: string | null;
 
   @Column({ name: 'guideline_count', type: 'int', nullable: true })
   legacyGuidelineCount?: number | null;

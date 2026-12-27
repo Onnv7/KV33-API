@@ -3,7 +3,7 @@ import {
   emptySums,
   type SumColumn,
 } from '../../table-column/domain/sum-columns';
-import { FacilityStatus } from '../../../shared/domain/enums';
+import type { TableColumn } from '../../table-column/domain/table-column';
 
 export type InsuranceTotals = {
   required: number;
@@ -13,7 +13,7 @@ export type InsuranceTotals = {
 
 type Officer = { officerId: string; officerName: string };
 export type ReportGroup = Officer & {
-  facilityStatus: FacilityStatus | null;
+  facilityStatus: string | null;
   visits: number;
   late: number;
   sums: Record<string, number>;
@@ -28,8 +28,24 @@ export type DayVisits = {
 };
 export type ScheduleGroup = Officer & { postponed: number; pending: number };
 
-function zeroCounts<K extends string>(keys: K[]) {
-  return Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
+function facilityStatusTotals(
+  reports: ReportGroup[],
+  column: TableColumn | null,
+) {
+  if (!column) return [];
+  const counts = new Map<string, number>();
+  for (const { facilityStatus, visits } of reports) {
+    const id = column.options.some((option) => option.id === facilityStatus)
+      ? facilityStatus
+      : 'none';
+    counts.set(id, (counts.get(id) ?? 0) + visits);
+  }
+  const totals = column.options
+    .filter(({ id, hidden }) => !hidden || counts.has(id))
+    .map(({ id, label }) => ({ id, label, count: counts.get(id) ?? 0 }));
+  if (counts.has('none'))
+    totals.push({ id: 'none', label: 'Chưa có', count: counts.get('none') });
+  return totals;
 }
 
 function officerCounts(
@@ -55,6 +71,7 @@ export function summarizeReports(
   byDay: DayVisits[],
   sumColumns: SumColumn[],
   insuranceAvailable: boolean,
+  facilityStatusColumn: TableColumn | null = null,
 ) {
   const totals = {
     visits: 0,
@@ -65,7 +82,7 @@ export function summarizeReports(
     late: 0,
     postponed: 0,
     pending: 0,
-    byFacilityStatus: zeroCounts(Object.values(FacilityStatus)),
+    facilityStatuses: facilityStatusTotals(reports, facilityStatusColumn),
     byType,
     byDay,
     sumColumns,
@@ -81,7 +98,7 @@ export function summarizeReports(
 
   for (const row of reports) {
     const officer = findOfficer(row);
-    const { visits, late, sums, facilityStatus } = row;
+    const { visits, late, sums } = row;
     officer.visits += visits;
     officer.late += late;
     addSums(officer.sums, sums);
@@ -93,8 +110,6 @@ export function summarizeReports(
       totals.insurance.bought += row.insurance.bought;
       totals.insurance.missing += row.insurance.missing;
     }
-    if (facilityStatus !== null)
-      totals.byFacilityStatus[facilityStatus] += visits;
   }
 
   for (const row of schedules) {

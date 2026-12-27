@@ -5,6 +5,8 @@ import { convertPenaltyColumns } from './convert-penalty-columns';
 import { convertReportColumns } from './convert-report-columns';
 import { convertFacilityClassification } from './convert-facility-classification';
 import { convertFacilityColumns } from './convert-facility-columns';
+import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
+import { convertFacilityStatus } from './convert-facility-status';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   TypeOrmModuleAsyncOptions,
@@ -44,11 +46,13 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     const dataSource = await new DataSource(options).initialize();
     await convertPenalties(dataSource);
     await convertInspectionTypes(dataSource);
+    await prepareInspectionFacilityStatus(dataSource);
     await dataSource.synchronize();
     await convertPenaltyColumns(dataSource);
     await convertReportColumns(dataSource);
     await convertFacilityColumns(dataSource);
     await convertFacilityClassification(dataSource);
+    await convertFacilityStatus(dataSource);
     return dataSource;
   },
 

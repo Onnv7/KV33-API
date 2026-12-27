@@ -3,8 +3,8 @@ import type { PenaltyInput } from '../../penalty/domain/penalty-rules';
 import type {
   CustomValueChanges,
   CustomValues,
+  TableColumn,
 } from '../../table-column/domain/table-column';
-import type { FacilityStatus } from '../../../shared/domain/enums';
 import type { LastUpdate } from '../../../shared/domain/last-update';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import type { ReportClock, ReportFailure } from '../domain/report-rules';
@@ -20,7 +20,7 @@ import type { ColumnFacetRows, FacetFilters, Facets } from './facets';
 export type CatalogItem = { id: string; name: string };
 
 export type ReportFields = {
-  facilityStatus: FacilityStatus;
+  facilityStatus?: string;
   insuranceRequired: boolean;
   note?: string | null;
   penalty?: PenaltyInput;
@@ -68,6 +68,7 @@ export type StoredSchedule = {
     pc07RecordCode: string | null;
   };
   facilityValues: CustomValues | null;
+  facilityStatus: { id: string; label: string } | null;
   type: CatalogItem;
   scheduledOn: string | null;
   postponed: boolean;
@@ -75,7 +76,6 @@ export type StoredSchedule = {
 
 export type StoredReport = StoredSchedule & {
   reportedOn: string;
-  facilityStatus: FacilityStatus | null;
   insuranceRequired: boolean | null;
   note: string | null;
   hasPenalty: boolean;
@@ -101,6 +101,7 @@ export interface ReportStore {
     types: CatalogVisits[];
     sumColumns: SumColumn[];
     insuranceAvailable: boolean;
+    facilityStatusColumn: TableColumn | null;
     days: DayVisits[];
     facets: Facets<ReportFacetTotals>;
     columnFacets: ColumnFacetRows<ReportFacetTotals>[];

@@ -35,7 +35,6 @@ const emptyFacets: Facets<ReportFacetTotals> = {
   field: [],
   industry: [],
   ward: [],
-  facilityStatus: [],
   type: [],
   officer: [],
 };
@@ -45,6 +44,7 @@ const schedule: StoredSchedule = {
   officerId: actorId,
   officerName: 'Officer One',
   facilityValues: null,
+  facilityStatus: null,
   facility: {
     id: 'facility-1',
     name: 'Facility One',
@@ -171,6 +171,7 @@ describe('Report HTTP contract', () => {
       types: [],
       sumColumns: [],
       insuranceAvailable: false,
+      facilityStatusColumn: null,
       days: [],
       facets: emptyFacets,
       columnFacets: [],
@@ -182,6 +183,22 @@ describe('Report HTTP contract', () => {
   });
 
   const api = () => request(app.getHttpServer());
+  it.each([undefined, '550e8400-e29b-41d4-a716-446655440000'])(
+    'accepts an optional string status id in the report request: %s',
+    async (facilityStatus) => {
+      const fields = {
+        insuranceRequired: false,
+        ...(facilityStatus === undefined ? {} : { facilityStatus }),
+      };
+      await api().put(itemPath).send(fields).expect(200);
+      expect(store.save).toHaveBeenCalledWith(
+        expect.anything(),
+        'inspection-1',
+        { ...fields, customValues: {} },
+        expect.anything(),
+      );
+    },
+  );
   const readers = [
     Role.ADMIN,
     Role.LEADER,
@@ -484,6 +501,7 @@ describe('Report HTTP contract', () => {
       types: [],
       sumColumns: [],
       insuranceAvailable: false,
+      facilityStatusColumn: null,
       days: [{ day: '2026-12-25', visits: 1, late: 1, sums: {} }],
       facets,
       columnFacets: [],
@@ -501,6 +519,7 @@ describe('Report HTTP contract', () => {
             sumColumns: [],
             facets,
             columnFacets: [],
+            facilityStatuses: [],
 
             late: 1,
             byDay: [{ day: '2026-12-25', visits: 1, late: 1 }],

@@ -156,3 +156,133 @@ it('persists field overrides in rules and restores them after rename, hide and r
   ).toEqual({ fields: { pc07RecordCode: { required: false, maxLength: 20 } } });
   expect(manager.query).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  { role: null, type: 'SELECT', available: false },
+  { role: 'facilityStatus', type: 'TEXT', available: false },
+  { role: 'facilityStatus', type: 'SELECT', available: true },
+])(
+  'only exposes the linked report status for a visible SELECT source: %j',
+  async ({ role, type, available }) => {
+    const { store } = database([]);
+    const builders: unknown[] = [];
+    const manager = {
+      getRepository: () => ({
+        createQueryBuilder: () => {
+          const builder = {
+            where: jest.fn().mockReturnThis(),
+            andWhere: jest.fn().mockReturnThis(),
+            getMany: jest
+              .fn()
+              .mockResolvedValue(builders.length ? [{ role, type }] : []),
+          };
+          builders.push(builder);
+          return builder;
+        },
+      }),
+    };
+    const source = new TypeOrmTableColumnStore({
+      manager,
+    } as unknown as DataSource);
+    expect(
+      (await source.list('report')).some(({ id }) => id === 'status'),
+    ).toBe(available);
+    expect(
+      (await store.manage('report')).find(({ id }) => id === 'status')
+        .linkedRole,
+    ).toBe('facilityStatus');
+  },
+);
+
+function historyDatabase() {
+  const column = {
+    id: 'status',
+    builtinKey: null,
+    label: 'Status',
+    type: 'SELECT',
+    role: 'facilityStatus',
+    required: true,
+    hidden: true,
+    position: 3,
+    options: [
+      { id: 'ACTIVE', label: 'Active', hidden: false },
+      { id: 'INACTIVE', label: 'Inactive', hidden: false },
+    ],
+  };
+  const builder = {
+    where: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    setLock: jest.fn().mockReturnThis(),
+    getMany: jest.fn().mockResolvedValue([column]),
+  };
+  const repository = {
+    createQueryBuilder: () => builder,
+    findOneOrFail: jest.fn().mockResolvedValue({}),
+    save: jest.fn(),
+    delete: jest.fn(),
+  };
+  const query = jest.fn((sql: string) =>
+    Promise.resolve([
+      sql.includes('emptyCount')
+        ? { emptyCount: 5 }
+        : sql.includes('FROM inspection')
+          ? { usageCount: 2, option_0: 2, option_1: 0 }
+          : { usageCount: 0, option_0: 0, option_1: 0 },
+    ]),
+  );
+  const manager = { getRepository: () => repository, query };
+  const source = {
+    manager,
+    transaction: (_level: string, run: (manager: object) => unknown) =>
+      run(manager),
+  } as unknown as DataSource;
+  const store = new TypeOrmTableColumnStore(source);
+  return { store, query, service: new TableColumnService(store), repository };
+}
+
+it('counts inspection history in status usage and used options even with no facility value and a hidden column', async () => {
+  const { store, query } = historyDatabase();
+  const column = (await store.manage('facility')).find(
+    ({ role }) => role === 'facilityStatus',
+  );
+  expect(column).toMatchObject({
+    usageCount: 2,
+    emptyCount: 5,
+    usedOptionIds: ['ACTIVE'],
+  });
+  expect(query).toHaveBeenCalledWith(
+    expect.stringContaining(
+      'FROM inspection WHERE facility_status IS NOT NULL',
+    ),
+    ['ACTIVE', 'INACTIVE'],
+  );
+  expect(
+    JSON.stringify(
+      query.mock.calls.filter(([sql]) => !sql.includes('emptyCount')),
+    ),
+  ).not.toMatch(/is_deleted|reportedAt/);
+});
+
+it.each(['remove', 'retype', 'option'])(
+  'blocks %s of a status used only in inspection history',
+  async (operation) => {
+    const { service, repository } = historyDatabase();
+    const result =
+      operation === 'remove'
+        ? service.remove('facility', 'status')
+        : service.update(
+            'facility',
+            'status',
+            operation === 'retype'
+              ? { type: 'TEXT' }
+              : {
+                  options: [
+                    { id: 'INACTIVE', label: 'Inactive', hidden: false },
+                  ],
+                },
+          );
+    await expect(result).rejects.toMatchObject({ reason: 'in-use' });
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.delete).not.toHaveBeenCalled();
+  },
+);
