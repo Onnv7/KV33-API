@@ -109,6 +109,11 @@ it('persists field overrides in rules and restores them after rename, hide and r
   } as unknown as DataSource;
   const store = new TypeOrmTableColumnStore(source);
   const service = new TableColumnService(store);
+  await service.update('facility', 'facilityCodes', { color: 'blue' });
+  const effective = (await store.list('facility')).find(
+    ({ id }) => id === 'facilityCodes',
+  );
+  expect(effective).toMatchObject({ color: 'blue', hidden: false });
   await service.update('facility', 'facilityCodes', {
     fields: [{ key: 'pc07RecordCode', required: false, maxLength: 20 }],
   });
@@ -134,6 +139,7 @@ it('persists field overrides in rules and restores them after rename, hide and r
     expect(columns.map(({ id }) => id)).toEqual(order);
     expect(columns.find(({ id }) => id === 'facilityCodes')).toMatchObject({
       hidden: true,
+      color: 'blue',
       label: 'Codes',
       rules: { fields: { pc07RecordCode: { required: false, maxLength: 20 } } },
       fields: [

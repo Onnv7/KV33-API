@@ -1,3 +1,16 @@
+export const columnColors = [
+  'auto',
+  'red',
+  'orange',
+  'amber',
+  'green',
+  'teal',
+  'blue',
+  'violet',
+  'pink',
+] as const;
+export type ColumnColor = (typeof columnColors)[number];
+
 export const columnTables = ['facility', 'report', 'penalty'] as const;
 export type ColumnTable = (typeof columnTables)[number];
 
@@ -44,6 +57,7 @@ export type ColumnRules = {
 export type ColumnGroup = { id: string; name: string; position: number };
 
 export type TableColumn = {
+  color: ColumnColor | null;
   groupId: string | null;
   id: string;
   builtin: boolean;

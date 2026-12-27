@@ -1,5 +1,6 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import type {
+  ColumnColor,
   ColumnOption,
   ColumnRules,
   ColumnTable,
@@ -26,6 +27,9 @@ export class TableColumnEntity {
     | 'approval'
     | 'facilityStatus'
     | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  color: ColumnColor | null;
 
   @Column({ type: 'varchar', length: 100 })
   label: string;

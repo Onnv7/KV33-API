@@ -23,6 +23,7 @@ import { TableColumnExceptionFilter } from './table-column-exception.filter';
 import {
   AddTableColumnRequest,
   ColumnGroupRequest,
+  ColumnColorsRequest,
   ColumnGroupLayoutRequest,
   OrderTableColumnsRequest,
   UpdateTableColumnRequest,
@@ -162,6 +163,16 @@ export class TableColumnController {
   ): Promise<ResponseAPI<void>> {
     await this.columns.removeGroup(table, id);
     return { message: 'Đã xóa nhóm cột.' };
+  }
+
+  @ApiConfigApp({ summary: 'Cập nhật màu các cột', roles: [Role.ADMIN] })
+  @Put('colors')
+  async colors(
+    @Param('table', tablePipe) table: ColumnTable,
+    @Body() body: ColumnColorsRequest,
+  ): Promise<ResponseAPI<void>> {
+    await this.columns.colors(table, body.color);
+    return { message: 'Đã cập nhật màu các cột.' };
   }
 
   @ApiConfigApp({ summary: 'Cập nhật cột', roles: [Role.ADMIN] })

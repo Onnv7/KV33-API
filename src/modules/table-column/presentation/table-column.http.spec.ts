@@ -226,6 +226,77 @@ describe('Table column HTTP contract', () => {
     await api().delete(`${path}/groups/id`).expect(403);
   });
 
+  it('updates linked built-in columns without changing their properties', async () => {
+    columns = defaultColumns('penalty').map((column, position) => ({
+      ...column,
+      position,
+    }));
+    const original = { ...columns.find(({ id }) => id === 'owner') };
+    await api().put(`${path}/owner`).send({ color: 'teal' }).expect(200);
+    expect(columns.find(({ id }) => id === 'owner')).toEqual({
+      ...original,
+      color: 'teal',
+    });
+  });
+
+  it('sets and clears colors across columns and preserves them through other changes', async () => {
+    expect(publicColumns().every(({ color }) => color === null)).toBe(true);
+    await api()
+      .post(path)
+      .send({ ...input, color: 'red' })
+      .expect(201);
+    const id = custom().id;
+    await api().put(`${path}/name`).send({ color: 'violet' }).expect(200);
+    await api().put(`${path}/name`).send({ label: 'Tên mới' }).expect(200);
+    await api().put(`${path}/${id}`).send({ hidden: true }).expect(200);
+    await api().post(`${path}/groups`).send({ name: 'Nhóm' }).expect(201);
+    await api()
+      .put(`${path}/groups/layout`)
+      .send({ groups: [{ id: groups[0].id, columnIds: [id] }] })
+      .expect(200);
+    await api()
+      .put(`${path}/order`)
+      .send({
+        ids: publicColumns()
+          .map(({ id: columnId }) => columnId)
+          .reverse(),
+      })
+      .expect(200);
+    expect(columns.find((column) => column.id === 'name').color).toBe('violet');
+    expect(custom().color).toBe('red');
+    for (const suffix of ['', '/manage']) {
+      const response = await api()
+        .get(path + suffix)
+        .expect(200);
+      expect((response.body as { data: TableColumn[] }).data).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id, color: 'red' })]),
+      );
+    }
+    await api().put(`${path}/colors`).send({ color: 'auto' }).expect(200);
+    expect(columns.every(({ color }) => color === 'auto')).toBe(true);
+    await api().put(`${path}/colors`).send({ color: null }).expect(200);
+    expect(columns.every(({ color }) => color === null)).toBe(true);
+    for (const body of [{}, { color: 'red' }, { color: 1 }]) {
+      const response = await api().put(`${path}/colors`).send(body).expect(400);
+      expect(response.body).toMatchObject({ error: { subErrorCode: 741 } });
+    }
+    for (const method of ['post', 'put'] as const) {
+      const response =
+        method === 'post'
+          ? await api()
+              .post(path)
+              .send({ ...input, color: 'unknown' })
+              .expect(400)
+          : await api()
+              .put(`${path}/${id}`)
+              .send({ color: 'unknown' })
+              .expect(400);
+      expect(response.body).toMatchObject({ error: { subErrorCode: 741 } });
+    }
+    role = Role.INSPECTION_OFFICER;
+    await api().put(`${path}/colors`).send({ color: 'auto' }).expect(403);
+  });
+
   it('returns all columns including hidden ones to signed-in users', async () => {
     columns[1].hidden = true;
     role = Role.INSPECTION_OFFICER;

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { normalizeRules } from '../domain/column-rules';
 import { builtinFields, updateBuiltinFields } from '../domain/builtin-columns';
 import {
+  columnColors,
+  type ColumnColor,
   type ColumnOption,
   type ColumnRules,
   type ColumnTable,
@@ -18,6 +20,7 @@ type OptionInput = Omit<ColumnOption, 'id'> & { id?: string };
 
 export type AddTableColumn = {
   label: string;
+  color?: ColumnColor | null;
   groupId?: string | null;
   type: ColumnType;
   required: boolean;
@@ -29,6 +32,15 @@ export type UpdateTableColumn = Partial<AddTableColumn> & {
   hidden?: boolean;
   fields?: FieldInput[];
 };
+
+function validateColor(color: unknown) {
+  if (
+    color !== undefined &&
+    color !== null &&
+    !columnColors.includes(color as ColumnColor)
+  )
+    throw new TableColumnError('invalid');
+}
 
 function uniqueLabel(columns: TableColumn[], label: string, id?: string) {
   const normalized = normalizeLabel(label);
@@ -192,6 +204,7 @@ export class TableColumnService {
   }
 
   add(table: ColumnTable, input: AddTableColumn) {
+    validateColor(input.color);
     return this.store.change(table, async ({ columns, groups, save }) => {
       if (
         input.groupId != null &&
@@ -205,6 +218,7 @@ export class TableColumnService {
         {
           id: randomUUID(),
           builtin: false,
+          color: input.color ?? null,
           groupId: input.groupId ?? null,
           role: null,
           linkedRole: null,
@@ -219,6 +233,14 @@ export class TableColumnService {
           position: columns.at(-1).position + 1,
         },
       ]);
+    });
+  }
+
+  colors(table: ColumnTable, color: unknown) {
+    if (color !== 'auto' && color !== null)
+      throw new TableColumnError('invalid');
+    return this.store.change(table, async ({ columns, save }) => {
+      await save(columns.map((column) => ({ ...column, color })));
     });
   }
 
@@ -242,6 +264,7 @@ export class TableColumnService {
   }
 
   update(table: ColumnTable, id: string, input: UpdateTableColumn) {
+    validateColor(input.color);
     return this.store.change(
       table,
       async ({ columns, groups, save, usage, conflicts }) => {
@@ -295,7 +318,16 @@ export class TableColumnService {
               }
             }
           }
-          await save([{ ...column, label, hidden, rules, fields }]);
+          await save([
+            {
+              ...column,
+              label,
+              hidden,
+              rules,
+              fields,
+              color: input.color === undefined ? column.color : input.color,
+            },
+          ]);
           return;
         }
         if (input.fields !== undefined) throw new TableColumnError('invalid');
@@ -322,6 +354,7 @@ export class TableColumnService {
 
         const updated = {
           ...column,
+          color: input.color === undefined ? column.color : input.color,
           groupId: input.groupId === undefined ? column.groupId : input.groupId,
           label,
           hidden,

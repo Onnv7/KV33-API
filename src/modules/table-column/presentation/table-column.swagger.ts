@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  columnColors,
   columnTypes,
+  type ColumnColor,
   type ColumnRules,
   type ColumnField,
   type ColumnType,
@@ -54,6 +56,9 @@ export class ColumnGroupResponse {
 }
 
 export class TableColumnResponse implements TableColumn {
+  @ApiProperty({ enum: columnColors, nullable: true })
+  color: ColumnColor | null;
+
   @ApiProperty({ type: [ColumnFieldResponse] })
   fields: ColumnField[];
 

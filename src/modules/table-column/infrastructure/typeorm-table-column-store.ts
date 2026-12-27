@@ -39,6 +39,7 @@ function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
       const row = overrides.get(column.id);
       return {
         ...column,
+        color: row?.color ?? null,
         label: row?.label ?? column.label,
         rules: row?.rules ?? {},
         fields: builtinFields(table, column.id, row?.rules ?? {}),
@@ -57,6 +58,7 @@ function publicColumn(column: PositionedColumn): TableColumn {
   return {
     id: column.id,
     builtin: column.builtin,
+    color: column.color,
     groupId: column.builtin ? null : column.groupId,
     role: column.role,
     linkedRole: column.linkedRole,
@@ -211,6 +213,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
               role: column.role,
               groupId: column.builtin ? null : column.groupId,
               label: column.label,
+              color: column.color,
               type: column.type,
               required: column.required,
               rules: Object.keys(column.rules).length ? column.rules : null,

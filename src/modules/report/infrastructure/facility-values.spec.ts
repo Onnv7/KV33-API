@@ -21,6 +21,7 @@ const column: TableColumn = {
   role: 'ownerType',
   linkedRole: null,
   builtin: false,
+  color: null,
   groupId: null,
   type: 'SELECT',
   hidden: false,

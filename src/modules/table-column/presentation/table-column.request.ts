@@ -14,7 +14,12 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { columnTypes, type ColumnType } from '../domain/table-column';
+import {
+  columnColors,
+  columnTypes,
+  type ColumnColor,
+  type ColumnType,
+} from '../domain/table-column';
 
 export class ColumnOptionRequest {
   @ApiPropertyOptional()
@@ -58,6 +63,10 @@ export class ColumnRulesRequest {
 }
 
 export class AddTableColumnRequest {
+  @ApiPropertyOptional({ enum: columnColors, nullable: true })
+  @Allow()
+  color?: ColumnColor | null;
+
   @ApiProperty({ maxLength: 100 })
   @IsString({ message: 'Tên cột phải là văn bản.' })
   label: string;
@@ -154,4 +163,10 @@ export class ColumnGroupLayoutRequest {
   @ValidateNested({ each: true })
   @Type(() => ColumnGroupLayoutItemRequest)
   groups: ColumnGroupLayoutItemRequest[];
+}
+
+export class ColumnColorsRequest {
+  @ApiProperty({ enum: ['auto'], nullable: true })
+  @Allow()
+  color: 'auto' | null;
 }

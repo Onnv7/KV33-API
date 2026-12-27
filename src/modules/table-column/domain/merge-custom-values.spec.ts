@@ -13,6 +13,7 @@ function column(
   return {
     id: 'column',
     builtin: false,
+    color: null,
     groupId: null,
     linkedRole: null,
     role: null,
