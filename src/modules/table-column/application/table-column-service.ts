@@ -236,7 +236,7 @@ export class TableColumnService {
     });
   }
 
-  colors(table: ColumnTable, color: unknown) {
+  colors(table: ColumnTable, color: 'auto' | null) {
     if (color !== 'auto' && color !== null)
       throw new TableColumnError('invalid');
     return this.store.change(table, async ({ columns, save }) => {
