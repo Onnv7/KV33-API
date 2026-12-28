@@ -58,12 +58,7 @@ export class FiguresService {
 
   async summary(actor: Actor, range: FiguresRange) {
     if (!canReadFigures(actor)) throw new FiguresError('forbidden');
-    const { today } = await this.clock();
-    if (
-      !validRange(range.from, range.to) ||
-      !validFiguresDay(range.from, today) ||
-      !validFiguresDay(range.to, today)
-    ) {
+    if (!range.from || !range.to || !validRange(range.from, range.to)) {
       throw new FiguresError('invalid');
     }
     const { columns, rows } = await this.store.summary(range);

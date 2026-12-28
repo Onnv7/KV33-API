@@ -399,6 +399,10 @@ describe('figures HTTP', () => {
       .query({ from: today, to: yesterday })
       .expect(400);
     await http().get('/figures/summary').query({ from: today }).expect(400);
+    await http()
+      .get('/figures/summary')
+      .query({ from: today, to: tomorrow })
+      .expect(200);
     role = null;
     await http()
       .get('/figures/summary')
