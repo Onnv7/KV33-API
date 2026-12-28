@@ -9,6 +9,7 @@ import { RoleGuard } from './shared/http/guards/role.guard';
 import { AppLoggerProvider } from './shared/logger/logger.provider';
 import { AppController } from './shared/http/app.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './modules/auth/auth.module';
 import { AccountRepository } from './modules/account/infrastructure/account.repository';
 import { IndustryRepository } from './modules/industry/infrastructure/industry.repository';
@@ -62,6 +63,7 @@ import { TableColumnModule } from './modules/table-column/table-column.module';
 import { PenaltyModule } from './modules/penalty/penalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
 import { FiguresModule } from './modules/figures/figures.module';
+import { DailyWordModule } from './modules/daily-word/daily-word.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -82,6 +84,7 @@ const childModuleList = [
   PenaltyModule,
   OutreachModule,
   FiguresModule,
+  DailyWordModule,
   CatalogModule,
   TableColumnModule,
 ];
@@ -143,6 +146,7 @@ const strategyList = [JwtStrategy];
 
     TypeOrmModule.forRootAsync(typeOrmConfigAsync),
     TypeOrmModule.forFeature(entityList),
+    ScheduleModule.forRoot(),
 
     JwtModule.registerAsync(jwtConfigAsync),
 

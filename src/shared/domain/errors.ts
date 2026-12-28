@@ -21,6 +21,16 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  DAILY_WORD_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 760,
+    subErrorMessage: 'Thông tin báo cáo Word không hợp lệ.',
+  },
+  DAILY_WORD_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    subErrorCode: 761,
+    subErrorMessage: 'Không tìm thấy tệp báo cáo Word.',
+  },
   TABLE_COLUMN_NOT_FOUND: {
     errorCode: ErrorCode.NOT_FOUND,
     subErrorCode: 740,

@@ -97,7 +97,7 @@ function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
     officerName: row.officerName,
     type: { id: row.typeId, name: row.typeName },
     scheduledOn: row.scheduledOn,
-    postponed: Boolean(row.postponed),
+    postponed: rawFlag(row.postponed),
     facility: {
       id: row.facilityId,
       name: row.name,
@@ -108,8 +108,12 @@ function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
   };
 }
 
+export function rawFlag(value: number | string | null) {
+  return Boolean(Number(value));
+}
+
 function nullableBoolean(value: number | null) {
-  return value === null ? null : Boolean(Number(value));
+  return value === null ? null : rawFlag(value);
 }
 
 function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
@@ -118,7 +122,7 @@ function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
     reportedOn: inspectionToday(row.reportedAt),
     insuranceRequired: nullableBoolean(row.insuranceRequired),
     note: row.note,
-    hasPenalty: Boolean(row.hasPenalty),
+    hasPenalty: rawFlag(row.hasPenalty),
     customValues: row.customValues,
     penalty:
       row.penaltyReportedAt === null

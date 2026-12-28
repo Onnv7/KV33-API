@@ -1,7 +1,7 @@
 import type { EntityManager } from 'typeorm';
 import { FacilityStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
-import { queryReportGroups } from './report-queries';
+import { queryReportGroups, rawFlag } from './report-queries';
 import {
   findSumColumns,
   selectColumnFacets,
@@ -189,3 +189,13 @@ it.each([
     );
   },
 );
+
+it.each([
+  ['0', false],
+  ['1', true],
+  [0, false],
+  [1, true],
+  [null, false],
+])('reads the raw SQL flag %j as %j', (value, expected) => {
+  expect(rawFlag(value)).toBe(expected);
+});
