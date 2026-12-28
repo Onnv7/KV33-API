@@ -11,6 +11,7 @@ export const dataTables = {
   report: 'inspection',
   penalty: 'penalty',
   outreach: 'outreach',
+  figures: 'daily_figures',
 } satisfies Record<ColumnTable, string>;
 
 const keptRows = {
@@ -18,6 +19,7 @@ const keptRows = {
   report: 'TRUE',
   penalty: 'TRUE',
   outreach: 'TRUE',
+  figures: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
 export function columnPath({ id }: TableColumn) {

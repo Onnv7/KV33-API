@@ -3,6 +3,7 @@ import { convertPenalties } from './convert-penalties';
 import { convertInspectionTypes } from './convert-inspection-types';
 import { convertPenaltyColumns } from './convert-penalty-columns';
 import { createOutreachColumns } from './create-outreach-columns';
+import { createFiguresColumns } from './create-figures-columns';
 import { convertReportColumns } from './convert-report-columns';
 import { convertFacilityClassification } from './convert-facility-classification';
 import { convertFacilityColumns } from './convert-facility-columns';
@@ -16,6 +17,7 @@ jest.mock('./convert-penalties');
 jest.mock('./convert-inspection-types');
 jest.mock('./convert-penalty-columns');
 jest.mock('./create-outreach-columns');
+jest.mock('./create-figures-columns');
 jest.mock('./convert-report-columns');
 jest.mock('./convert-facility-columns');
 jest.mock('./convert-facility-classification');
@@ -39,6 +41,7 @@ it('converts facility columns after synchronization and report columns', async (
     source.synchronize,
     convertPenaltyColumns,
     createOutreachColumns,
+    createFiguresColumns,
     convertReportColumns,
     convertFacilityColumns,
     convertFacilityClassification,
@@ -46,5 +49,6 @@ it('converts facility columns after synchronization and report columns', async (
     createFacilityGroups,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
   expect(createOutreachColumns).toHaveBeenCalledWith(source);
+  expect(createFiguresColumns).toHaveBeenCalledWith(source);
   expect(calls).toEqual([...calls].sort((a, b) => a - b));
 });

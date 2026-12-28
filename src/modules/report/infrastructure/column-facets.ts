@@ -36,7 +36,11 @@ export async function findSumColumns(
   } else {
     query
       .andWhere('column.hidden = 0')
-      .andWhere("column.type IN ('INTEGER', 'NUMBER', 'MONEY')");
+      .andWhere(
+        table === 'figures'
+          ? "column.type IN ('INTEGER', 'NUMBER')"
+          : "column.type IN ('INTEGER', 'NUMBER', 'MONEY')",
+      );
   }
   const rows = await query.orderBy('column.position', 'ASC').getMany();
   return rows.map(customColumn);

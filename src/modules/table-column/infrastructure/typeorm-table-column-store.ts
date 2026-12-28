@@ -27,6 +27,7 @@ const filledRows = {
   report: 'reportedAt IS NOT NULL',
   penalty: 'TRUE',
   outreach: 'TRUE',
+  figures: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
 function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {

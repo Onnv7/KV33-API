@@ -83,6 +83,7 @@ export const builtinColumns = {
     builtin('date', 'Ngày'),
     builtin('updated', 'Cập nhật cuối'),
   ],
+  figures: [builtin('officer', 'Cán bộ', true)],
 } satisfies Record<ColumnTable, ReturnType<typeof builtin>[]>;
 
 export function defaultColumns(table: ColumnTable): TableColumn[] {

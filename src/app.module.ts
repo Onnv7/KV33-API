@@ -55,11 +55,13 @@ import { InspectionRescheduleEntity } from './database/entities/inspection-resch
 import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
 import { OutreachEntity } from './database/entities/outreach.entity';
+import { DailyFiguresEntity } from './database/entities/daily-figures.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { TableColumnModule } from './modules/table-column/table-column.module';
 import { PenaltyModule } from './modules/penalty/penalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
+import { FiguresModule } from './modules/figures/figures.module';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -79,6 +81,7 @@ const childModuleList = [
   ReportModule,
   PenaltyModule,
   OutreachModule,
+  FiguresModule,
   CatalogModule,
   TableColumnModule,
 ];
@@ -115,6 +118,7 @@ const entityList = [
   InspectionEntity,
   PenaltyEntity,
   OutreachEntity,
+  DailyFiguresEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];

@@ -16,6 +16,7 @@ export const columnTables = [
   'report',
   'penalty',
   'outreach',
+  'figures',
 ] as const;
 export type ColumnTable = (typeof columnTables)[number];
 
@@ -115,6 +116,7 @@ export class TableColumnError extends Error {
     readonly label?: string,
     readonly conflicts: string[] = [],
     readonly detail?: string,
+    readonly officerId?: string,
   ) {
     super(reason);
   }

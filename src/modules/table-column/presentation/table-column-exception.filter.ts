@@ -46,6 +46,9 @@ export class TableColumnExceptionFilter implements ExceptionFilter<TableColumnEr
       response.subErrorMessage = `Cột “${error.label}” đang có ${error.conflicts[0]} dòng nằm ngoài giới hạn.`;
     }
     if (error.detail) response.subErrorMessage = error.detail;
+    if (error.officerId) {
+      response.subErrorMessage = `${response.subErrorMessage} (Mã cán bộ: ${error.officerId})`;
+    }
     this.handler.catch(
       new AppError({ ...response, errorMessage: response.subErrorMessage }),
       host,
