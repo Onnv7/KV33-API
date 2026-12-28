@@ -126,18 +126,22 @@ it.each([undefined, 'account'])(
   },
 );
 
-it.each([false, true])(
-  'uses the shared custom filters for the account list: %s',
-  async (scoped) => {
+it.each([
+  [undefined, 5],
+  ['account', 5],
+  [undefined, 0],
+  ['account', 0],
+] as const)(
+  'uses the shared custom filters for account %s with page size %i',
+  async (accountId: string | undefined, pageSize: number) => {
     const { store, queries } = repository();
     const options = {
       batchId: 'batch',
       page: 2,
-      pageSize: 5,
+      pageSize,
       filters: { columns: ['column:APPENDIX_3'] },
     };
-    if (scoped)
-      await store.findAllByAccount({ ...options, accountId: 'account' });
+    if (accountId) await store.findAllByAccount({ ...options, accountId });
     else await store.findAllWithFilters(options);
     expect(withColumnFacets).toHaveBeenCalledWith(
       store.manager,
@@ -152,8 +156,18 @@ it.each([false, true])(
       expect.stringContaining('JSON_CONTAINS(facility.customValues'),
       { columnFilter0: 'APPENDIX_3' },
     );
-    expect(queries[0].skip).toHaveBeenCalledWith(5);
-    expect(queries[0].take).toHaveBeenCalledWith(5);
+    expect(queries[0].orderBy).toHaveBeenCalledWith(
+      'facility.createdAt',
+      'DESC',
+    );
+    expect(queries[0].addOrderBy).toHaveBeenCalledWith('facility.id', 'ASC');
+    if (pageSize === 0) {
+      expect(queries[0].skip).not.toHaveBeenCalled();
+      expect(queries[0].take).not.toHaveBeenCalled();
+    } else {
+      expect(queries[0].skip).toHaveBeenCalledWith(5);
+      expect(queries[0].take).toHaveBeenCalledWith(5);
+    }
     expect(
       JSON.stringify(queries[0].leftJoinAndSelect.mock.calls),
     ).not.toContain('facilityAppendixList');

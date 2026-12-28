@@ -49,6 +49,13 @@ type Industry = {
 
 export type CustomValuesInput = { customValues?: CustomValueChanges };
 
+export type FacilityChanges = Partial<FacilityInput> & CustomValuesInput;
+
+export type FacilityBatchUpdateItem = {
+  facilityId: string;
+  changes: FacilityChanges;
+};
+
 export type NewFacility = Omit<
   FacilityInput,
   'commandCenter' | 'industryId'

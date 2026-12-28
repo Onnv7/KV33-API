@@ -1,4 +1,7 @@
-import { UpdateFacilityDto } from './facility-update.request';
+import {
+  BatchUpdateFacilityDto,
+  UpdateFacilityDto,
+} from './facility-update.request';
 import 'reflect-metadata';
 import { ValidationPipe, type Type } from '@nestjs/common';
 import {
@@ -7,6 +10,7 @@ import {
   FireSafetyApprovalStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
+import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
@@ -34,6 +38,93 @@ const facility = {
 const pipe = new ValidationPipe({ whitelist: true, transform: true });
 const parse = <T>(metatype: Type<T>, body: object): Promise<T> =>
   pipe.transform(body, { type: 'body', metatype }) as Promise<T>;
+
+describe('facility batch update request validation', () => {
+  const item = { facilityId: 'f1', changes: {} };
+
+  it('accepts partial changes and strips an attempted record status change', async () => {
+    const customValues = {
+      year: 2026,
+      declared: true,
+      choices: ['a'],
+      old: null,
+    };
+    const body = await parse(BatchUpdateFacilityDto, {
+      items: [
+        {
+          facilityId: 'f1',
+          changes: {
+            commandCenter: { code: null },
+            industryId: null,
+            customValues,
+            facilityRecordStatus: FacilityRecordStatus.ACTIVE,
+          },
+        },
+        item,
+      ],
+    });
+    expect(body.items[0]).toEqual({
+      facilityId: 'f1',
+      changes: {
+        commandCenter: { code: null },
+        industryId: null,
+        customValues,
+      },
+    });
+    expect(body.items[0].changes).not.toHaveProperty('facilityRecordStatus');
+    expect(body.items[1]).toEqual(item);
+  });
+
+  it('accepts exactly 5000 items', async () => {
+    const items = Array.from({ length: 5000 }, () => item);
+    await expect(parse(BatchUpdateFacilityDto, { items })).resolves.toEqual({
+      items,
+    });
+  });
+
+  it.each([
+    {},
+    { items: [] },
+    { items: item },
+    { items: [null] },
+    { items: [[item]] },
+    { items: [{ changes: {} }] },
+    { items: [{ ...item, facilityId: 123 }] },
+    { items: [{ facilityId: 'f1' }] },
+    { items: [{ ...item, changes: null }] },
+    { items: [{ ...item, changes: [] }] },
+    { items: [{ ...item, changes: { name: '' } }] },
+    { items: [{ ...item, changes: { name: null } }] },
+    { items: [{ ...item, changes: { industryId: 123 } }] },
+    { items: [{ ...item, changes: { commandCenter: { code: 123 } } }] },
+  ])('rejects malformed input %#', async (body) => {
+    await expect(parse(BatchUpdateFacilityDto, body)).rejects.toThrow();
+  });
+
+  it('rejects more than 5000 items', async () => {
+    const items = Array.from({ length: 5001 }, () => item);
+    await expect(parse(BatchUpdateFacilityDto, { items })).rejects.toThrow();
+  });
+});
+
+describe('facility pagination query validation', () => {
+  const parsePageSize = (pageSize: string) =>
+    pipe.transform(
+      { page: '1', pageSize },
+      { type: 'query', metatype: PageSizeQuery },
+    );
+
+  it('accepts pageSize zero', async () => {
+    await expect(parsePageSize('0')).resolves.toMatchObject({
+      page: 1,
+      pageSize: 0,
+    });
+  });
+
+  it('rejects negative page sizes', async () => {
+    await expect(parsePageSize('-1')).rejects.toThrow();
+  });
+});
 
 describe('facility request validation', () => {
   it.each([CreateFacilityRequest, UpdateFacilityDto])(

@@ -8,6 +8,7 @@ import {
   IsString,
   Matches,
   ArrayMaxSize,
+  Min,
 } from 'class-validator';
 import { FacilityRecordStatus } from '../../domain/enums';
 
@@ -20,6 +21,7 @@ export class PageSizeQuery {
   @Type(() => Number)
   @IsNotEmpty()
   @IsNumber()
+  @Min(0)
   pageSize: number;
 }
 

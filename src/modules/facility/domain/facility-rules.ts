@@ -29,7 +29,9 @@ export function canChangeRecordStatus(
 ) {
   return (
     from === to ||
-    (from === FacilityRecordStatus.ACTIVE && to === FacilityRecordStatus.ENDED)
+    (from === FacilityRecordStatus.ACTIVE &&
+      to === FacilityRecordStatus.ENDED) ||
+    (from === FacilityRecordStatus.ENDED && to === FacilityRecordStatus.ACTIVE)
   );
 }
 

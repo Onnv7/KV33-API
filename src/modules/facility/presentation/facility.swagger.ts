@@ -9,7 +9,10 @@ import {
   GetFacilityResponse,
   GetFacilityListResponse,
 } from './facility.response';
-import { CreateFacilityResponse } from './facility-write.response';
+import {
+  BatchUpdateFacilityResponse,
+  CreateFacilityResponse,
+} from './facility-write.response';
 
 import { FacilityRecordStatus } from '../../../shared/domain/enums';
 const FACILITY = {
@@ -30,6 +33,11 @@ const FACILITY = {
   UPDATE_FACILITY: {
     summary: 'Update facility by ID',
     status: HttpStatusCode.OK,
+  },
+  BATCH_UPDATE_FACILITY: {
+    summary: 'Update multiple facilities in a batch',
+    status: HttpStatusCode.OK,
+    dataType: BatchUpdateFacilityResponse,
   },
   GET_ALL_FACILITY_LIST: {
     summary: 'Get all facility list',

@@ -148,6 +148,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
     const facility = await this.facilityRepository.findOne({
       where: { id: facilityId, isDeleted: false },
       relations: {
+        industry: true,
         managementHistoryList: {
           batch: true,
           account: true,

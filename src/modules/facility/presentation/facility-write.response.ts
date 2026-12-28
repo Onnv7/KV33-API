@@ -3,6 +3,23 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { Facility } from '../application/facility-port';
 
 import { CommandCenterDto } from './facility.response';
+
+class FacilityBatchUpdateFailure {
+  @ApiProperty()
+  facilityId: string;
+
+  @ApiProperty()
+  message: string;
+}
+
+export class BatchUpdateFacilityResponse {
+  @ApiProperty({ type: [String] })
+  saved: string[];
+
+  @ApiProperty({ type: [FacilityBatchUpdateFailure] })
+  failed: FacilityBatchUpdateFailure[];
+}
+
 export class CreateFacilityResponse {
   @ApiProperty()
   id: string;

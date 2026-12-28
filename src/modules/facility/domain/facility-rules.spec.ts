@@ -27,7 +27,7 @@ describe('facility rules', () => {
     [ACTIVE, ENDED, true],
     [ACTIVE, NEW, false],
     [ENDED, ENDED, true],
-    [ENDED, ACTIVE, false],
+    [ENDED, ACTIVE, true],
     [ENDED, NEW, false],
   ])('record status %s to %s is allowed: %s', (from, to, allowed) => {
     expect(canChangeRecordStatus(from, to)).toBe(allowed);

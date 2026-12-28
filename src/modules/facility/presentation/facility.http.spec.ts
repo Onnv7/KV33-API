@@ -22,7 +22,7 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
 import { EntityNotFoundError } from 'typeorm';
 import {
@@ -36,7 +36,6 @@ import {
   AppExceptionHandlerFilter,
   ExceptionHandlerFilter,
 } from '../../../shared/http/filters/exception.filter';
-import { JwtGuard } from '../../../shared/http/guards/jwt.guard';
 import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { AppError } from '../../../shared/http/response.model';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
@@ -199,17 +198,21 @@ const fakeProviders = [
 })
 class TestFacilityDependencies {}
 
+@Module({
+  imports: [TestFacilityDependencies, FacilityModule],
+  providers: [RoleGuard],
+})
+class TestFacilityApp {}
+
 describe('Facility HTTP contract', () => {
   let app: INestApplication<import('node:http').Server>;
   let actingUser: { id: string; role: Role } | undefined;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [TestFacilityDependencies, FacilityModule],
-      providers: [JwtGuard, RoleGuard],
-    })
-      .overrideProvider(JwtGuard)
-      .useValue({
+    app = await NestFactory.create(TestFacilityApp, { logger: false });
+    app.setGlobalPrefix('api');
+    app.useGlobalGuards(
+      {
         canActivate(context: ExecutionContext) {
           context.switchToHttp().getRequest<{ user: unknown }>().user =
             actingUser;
@@ -218,11 +221,9 @@ describe('Facility HTTP contract', () => {
           });
           return true;
         },
-      })
-      .compile();
-    app = module.createNestApplication({ logger: false });
-    app.setGlobalPrefix('api');
-    app.useGlobalGuards(app.get(JwtGuard), app.get(RoleGuard));
+      },
+      app.get(RoleGuard),
+    );
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
@@ -263,6 +264,36 @@ describe('Facility HTTP contract', () => {
   });
 
   const api = () => request(app.getHttpServer());
+
+  it('accepts 5000 batch-update items over the default request size limit', async () => {
+    facilities.findOne
+      .mockResolvedValue(null)
+      .mockResolvedValueOnce(facilityEntity());
+    const missingId = '6af76fee-3e95-47b4-984f-b1839ee4209c';
+    const items = [
+      { facilityId: created.id, changes: { name: 'Updated' } },
+      ...Array.from({ length: 4999 }, () => ({
+        facilityId: missingId,
+        changes: {},
+      })),
+    ];
+    const response = await api()
+      .patch(`${path}/batch-update`)
+      .query({ batchId: batch.id })
+      .send({ items });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(
+      success('Update successfully', {
+        saved: [created.id],
+        failed: Array.from({ length: 4999 }, () => ({
+          facilityId: missingId,
+          message: ErrorResponseData.FACILITY_NOT_FOUND.subErrorMessage,
+        })),
+      }),
+    );
+    expect(facilities.save).toHaveBeenCalledTimes(1);
+  });
 
   describe.each([
     {

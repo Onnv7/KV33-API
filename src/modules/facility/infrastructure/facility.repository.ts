@@ -152,12 +152,11 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       queryBuilder,
       await withColumnFacets(this.manager, ['facility'], filters ?? {}),
     );
-    return queryBuilder
+    queryBuilder
       .orderBy('facility.createdAt', 'DESC')
-      .addOrderBy('facility.id', 'ASC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
-      .getManyAndCount();
+      .addOrderBy('facility.id', 'ASC');
+    if (pageSize !== 0) queryBuilder.skip((page - 1) * pageSize).take(pageSize);
+    return queryBuilder.getManyAndCount();
   }
 
   async getStatisticsRaw(

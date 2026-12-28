@@ -1,4 +1,10 @@
 import { FacilityRecordStatus, Role } from '../../../shared/domain/enums';
+import { ErrorResponseData } from '../../../shared/domain/errors';
+import {
+  TableColumnError,
+  type TableColumnFailure,
+} from '../../table-column/domain/table-column';
+import { FacilityError, facilityErrorData } from '../domain/facility-error';
 import {
   canChangeRecordStatus,
   canEditBatch,
@@ -7,8 +13,9 @@ import {
   canManageFacility,
 } from '../domain/facility-rules';
 import {
-  FacilityError,
   type Facility,
+  type FacilityBatchUpdateItem,
+  type FacilityChanges,
   type FacilityForDeletion,
   type CustomValuesInput,
   type FacilityInput,
@@ -19,6 +26,34 @@ import {
 } from './facility-port';
 
 type CurrentUser = { id: string; role: Role | null };
+
+const columnValidationErrors: Partial<
+  Record<TableColumnFailure, { subErrorMessage: string }>
+> = {
+  invalid: ErrorResponseData.TABLE_COLUMN_INVALID,
+  'invalid-value': ErrorResponseData.TABLE_COLUMN_INVALID_VALUE,
+  'required-value': ErrorResponseData.TABLE_COLUMN_REQUIRED_VALUE,
+  'duplicate-value': ErrorResponseData.TABLE_COLUMN_DUPLICATE_VALUE,
+};
+
+function updateFailureMessage(error: unknown) {
+  if (error instanceof FacilityError) {
+    const data = facilityErrorData[error.reason];
+    return 'subErrorMessage' in data ? data.subErrorMessage : data.errorMessage;
+  }
+  if (error instanceof TableColumnError) {
+    const data = columnValidationErrors[error.reason];
+    if (data) {
+      return (
+        error.detail ??
+        (error.label
+          ? `${error.label} — ${data.subErrorMessage}`
+          : data.subErrorMessage)
+      );
+    }
+  }
+  throw error;
+}
 
 export class FacilityService {
   constructor(private readonly store: FacilityStore) {}
@@ -125,6 +160,38 @@ export class FacilityService {
     batchId: string,
     body: FacilityUpdate & CustomValuesInput,
   ) {
+    await this.saveFacilityUpdate(user, id, batchId, { body, partial: false });
+  }
+
+  async batchUpdateFacilities(
+    user: CurrentUser,
+    batchId: string,
+    items: FacilityBatchUpdateItem[],
+  ) {
+    const saved: string[] = [];
+    const failed: { facilityId: string; message: string }[] = [];
+    for (const { facilityId, changes } of items) {
+      try {
+        await this.saveFacilityUpdate(user, facilityId, batchId, {
+          body: changes,
+          partial: true,
+        });
+        saved.push(facilityId);
+      } catch (error) {
+        failed.push({ facilityId, message: updateFailureMessage(error) });
+      }
+    }
+    return { saved, failed };
+  }
+
+  private async saveFacilityUpdate(
+    user: CurrentUser,
+    id: string,
+    batchId: string,
+    update:
+      | { body: FacilityUpdate & CustomValuesInput; partial: false }
+      | { body: FacilityChanges; partial: true },
+  ) {
     const facility = await this.store.findForUpdate(id, batchId);
     if (!facility) throw new FacilityError('facility-not-found');
     const batchHistories = facility.managementHistoryList.filter(
@@ -135,30 +202,41 @@ export class FacilityService {
     const [history] = batchHistories;
     if (!canEditBatch(user, history.batch.status))
       throw new FacilityError('batch-closed');
+    const { body, partial } = update;
+    const facilityRecordStatus =
+      update.partial === true
+        ? history.facilityRecordStatus
+        : update.body.facilityRecordStatus;
     if (
-      !canChangeRecordStatus(
-        history.facilityRecordStatus,
-        body.facilityRecordStatus,
-      )
+      !canChangeRecordStatus(history.facilityRecordStatus, facilityRecordStatus)
     )
       throw new FacilityError('record-status-flow');
     if (
-      history.facilityRecordStatus !== body.facilityRecordStatus &&
+      history.facilityRecordStatus !== facilityRecordStatus &&
       isCarriedOver(history.batch, facility.managementHistoryList)
     )
       throw new FacilityError('record-carried-over');
-    const industry = await this.industry(body.industryId, false);
-    facility.industry = industry;
-    facility.name = body.name;
-    history.facilityRecordStatus = body.facilityRecordStatus;
-    facility.pc07RecordCode = body.pc07RecordCode;
-    facility.commandCenter = {
-      ...facility.commandCenter,
-      code: body.commandCenter?.code ?? null,
-    };
-    facility.streetName = body.streetName;
-    facility.neighborhood = body.neighborhood;
-    facility.ward = body.ward;
+    if (!partial || body.industryId !== undefined)
+      facility.industry = await this.industry(body.industryId, false);
+    if (!partial || body.name !== undefined) facility.name = body.name;
+    history.facilityRecordStatus = facilityRecordStatus;
+    if (!partial || body.pc07RecordCode !== undefined)
+      facility.pc07RecordCode = body.pc07RecordCode;
+    if (
+      !partial ||
+      body.commandCenter === null ||
+      body.commandCenter?.code !== undefined
+    ) {
+      facility.commandCenter = {
+        ...facility.commandCenter,
+        code: body.commandCenter?.code ?? null,
+      };
+    }
+    if (!partial || body.streetName !== undefined)
+      facility.streetName = body.streetName;
+    if (!partial || body.neighborhood !== undefined)
+      facility.neighborhood = body.neighborhood;
+    if (!partial || body.ward !== undefined) facility.ward = body.ward;
 
     await this.store.save(facility, body.customValues ?? {});
   }
@@ -187,7 +265,10 @@ export class FacilityService {
     return {
       facilityList: await this.markDeletable(facilityList),
       totalItems,
-      totalPages: Math.ceil(totalItems / query.pageSize),
+      totalPages:
+        query.pageSize === 0
+          ? Number(totalItems > 0)
+          : Math.ceil(totalItems / query.pageSize),
     };
   }
 

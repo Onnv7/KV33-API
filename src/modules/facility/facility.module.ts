@@ -1,5 +1,7 @@
 import { FacilityListController } from './presentation/facility-list.controller';
 import { Module } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
+import { json } from 'express';
 import { FacilityBatchService } from './application/facility-batch-service';
 import { FacilityBatchController } from './presentation/facility-batch.controller';
 import { FacilityController } from './presentation/facility.controller';
@@ -29,4 +31,10 @@ import { TypeOrmFacilityBatchStore } from './infrastructure/typeorm-facility-bat
     },
   ],
 })
-export class FacilityModule {}
+export class FacilityModule {
+  constructor({ httpAdapter }: HttpAdapterHost) {
+    if (httpAdapter?.getType() === 'express') {
+      httpAdapter.patch('/api/facility/batch-update', json({ limit: '16mb' }));
+    }
+  }
+}

@@ -1,7 +1,13 @@
 import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
-import { CreateFacilityResponse } from './facility-write.response';
+import {
+  BatchUpdateFacilityResponse,
+  CreateFacilityResponse,
+} from './facility-write.response';
 
-import { UpdateFacilityDto } from './facility-update.request';
+import {
+  BatchUpdateFacilityDto,
+  UpdateFacilityDto,
+} from './facility-update.request';
 import {
   SwaggerSummary,
   SwaggerConstant as LocalSwaggerConstant,
@@ -11,6 +17,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -121,5 +128,24 @@ export class FacilityController extends AppController {
     return {
       message: ResponseMessage.UPDATE,
     };
+  }
+
+  @ApiConfigApp({
+    ...SwaggerSummary.FACILITY.BATCH_UPDATE_FACILITY,
+    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
+  })
+  @ApiQueryURL([SwaggerQuery.BATCH_ID])
+  @Patch('batch-update')
+  async batchUpdateFacilities(
+    @Req() request: { user: UserContextType },
+    @Query() batchIdQuery: BatchIdQuery,
+    @Body() body: BatchUpdateFacilityDto,
+  ): Promise<ResponseAPI<BatchUpdateFacilityResponse>> {
+    const data = await this.facilityService.batchUpdateFacilities(
+      request.user,
+      batchIdQuery.batchId,
+      body.items,
+    );
+    return { message: ResponseMessage.UPDATE, data };
   }
 }
