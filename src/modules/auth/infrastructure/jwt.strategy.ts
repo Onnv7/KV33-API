@@ -1,25 +1,41 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import type { PayloadToken } from '../domain/token-payload';
 import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
+import { AccountStatus } from '../../../shared/domain/enums';
+import { AccountRepository } from '../../account/infrastructure/account.repository';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor(private readonly authContextProvider: AuthContextProvider) {
+  constructor(
+    private readonly authContextProvider: AuthContextProvider,
+    @Inject(AccountRepository)
+    private readonly accounts: Pick<AccountRepository, 'findOne'>,
+    config: ConfigService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_ACCESS_TOKEN_SECRET,
+      secretOrKey: config.getOrThrow<string>('JWT_ACCESS_TOKEN_SECRET'),
     });
   }
 
-  validate(payload: PayloadToken) {
-    if (payload.role === undefined) return null;
+  async validate(payload: PayloadToken) {
+    if (typeof payload?.id !== 'string' || !payload.id) return null;
+
+    const account = await this.accounts.findOne({
+      where: { id: payload.id },
+      select: { id: true, username: true, status: true, role: { name: true } },
+      relations: { role: true },
+    });
+    if (!account || account.status !== AccountStatus.ACTIVE) return null;
+
     const user = {
-      id: payload.id,
-      username: payload.username,
-      role: payload.role,
+      id: account.id,
+      username: account.username,
+      role: account.role?.name ?? null,
     };
     this.authContextProvider.setAuthContext({ user });
     return user;

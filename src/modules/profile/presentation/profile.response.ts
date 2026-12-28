@@ -1,9 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '../../../shared/domain/enums';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
 
 export class GetProfileResponseData {
   @ApiProperty()
   id: string;
+
+  @ApiProperty()
+  username: string;
+
+  @ApiProperty({ enum: Role, nullable: true })
+  role: Role | null;
 
   @ApiProperty()
   firstName: string;
@@ -11,15 +17,15 @@ export class GetProfileResponseData {
   @ApiProperty()
   lastName: string;
 
-  @ApiProperty()
-  role: Role | null;
+  @ApiProperty({ type: String, format: 'email', nullable: true })
+  email: string | null;
 
-  @ApiProperty()
-  email: string;
+  @ApiProperty({ type: String, nullable: true })
+  phoneNumber: string | null;
 
-  @ApiProperty()
-  phoneNumber: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  birthDate: Date | string | null;
 
-  @ApiProperty()
-  birthDate: Date;
+  @ApiProperty({ enum: AccountStatus })
+  status: AccountStatus;
 }

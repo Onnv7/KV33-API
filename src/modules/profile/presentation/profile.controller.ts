@@ -1,19 +1,14 @@
-import {
-  SwaggerSummary,
-  SwaggerConstant as LocalSwaggerConstant,
-} from './profile.swagger';
-import { UseFilters } from '@nestjs/common';
-import { ProfileExceptionFilter } from './profile.exception.filter';
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
-import { ApiParam, ApiTags } from '@nestjs/swagger';
-import { ProfileService } from '../application/profile-service';
-import { ResponseAPI } from '../../../shared/http/response.model';
-import { GetProfileResponseData } from './profile.response';
-import { ResponseMessage } from '../../../shared/http/constants/response.constant';
+import { Body, Controller, Get, Put, UseFilters } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { AppController } from '../../../shared/http/app.controller';
+import { ResponseMessage } from '../../../shared/http/constants/response.constant';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
+import { ResponseAPI } from '../../../shared/http/response.model';
+import { ProfileService } from '../application/profile-service';
+import { ProfileExceptionFilter } from './profile.exception.filter';
 import { UpdateProfileDto } from './profile.request';
-import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant';
+import { GetProfileResponseData } from './profile.response';
+import { SwaggerSummary } from './profile.swagger';
 
 @ApiTags('PROFILE')
 @UseFilters(ProfileExceptionFilter)
@@ -23,30 +18,27 @@ export class ProfileController extends AppController {
     super();
   }
 
-  @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
-    ...SwaggerSummary.PROFILE.GET_PROFILE_BY_ACCOUNT_ID,
+    ...SwaggerSummary.PROFILE.GET_ME,
     allowedAllRoles: true,
   })
-  @Get(':accountId')
-  async getProfile(
-    @Param('accountId') accountId: string,
-  ): Promise<ResponseAPI<GetProfileResponseData>> {
-    const data = await this.profileService.getProfile(accountId);
-    return { message: ResponseMessage.GET, data };
+  @Get('me')
+  async getProfile(): Promise<ResponseAPI<GetProfileResponseData>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.profileService.getProfile(),
+    };
   }
 
-  @ApiParam(LocalSwaggerConstant.PROFILE_ID)
   @ApiConfigApp({
-    ...SwaggerSummary.PROFILE.UPDATE_PROFILE_BY_PROFILE_ID,
+    ...SwaggerSummary.PROFILE.UPDATE_ME,
     allowedAllRoles: true,
   })
-  @Put(':profileId')
+  @Put('me')
   async updateProfile(
-    @Param('profileId') profileId: string,
     @Body() body: UpdateProfileDto,
   ): Promise<ResponseAPI<void>> {
-    await this.profileService.updateProfile(profileId, body);
+    await this.profileService.updateProfile(body);
     return { message: ResponseMessage.UPDATE };
   }
 }

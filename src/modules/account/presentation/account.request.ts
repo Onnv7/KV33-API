@@ -1,13 +1,66 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { AccountStatus } from '../../../shared/domain/enums';
-import { IsEnum, IsNotEmpty } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
+import { UpdateProfileDto } from '../../profile/presentation/profile.request';
+
+export class AccountListQueryDto {
+  @ApiProperty({ minimum: 1, example: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number;
+
+  @ApiProperty({ minimum: 1, example: 20 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  pageSize: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  keyword?: string;
+
+  @ApiPropertyOptional({ enum: Role })
+  @IsOptional()
+  @IsEnum(Role)
+  role?: Role;
+
+  @ApiPropertyOptional({ enum: AccountStatus })
+  @IsOptional()
+  @IsEnum(AccountStatus)
+  status?: AccountStatus;
+}
+
+export class UpdateAccountDto extends UpdateProfileDto {
+  @ApiProperty({ example: 'An', maxLength: 50 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(50)
+  firstName: string;
+
+  @ApiProperty({ example: 'Nguyễn Văn', maxLength: 50 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(50)
+  lastName: string;
+
+  @ApiProperty({ enum: Role, example: Role.INSPECTION_OFFICER })
+  @IsEnum(Role)
+  role: Role;
+}
 
 export class UpdateAccountStatusDto {
-  @ApiProperty({
-    description: 'The new status of the account',
-    example: AccountStatus.INACTIVE,
-  })
+  @ApiProperty({ enum: AccountStatus, example: AccountStatus.INACTIVE })
   @IsEnum(AccountStatus)
-  @IsNotEmpty()
   status: AccountStatus;
 }

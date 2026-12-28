@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '../../../shared/domain/enums';
+import { AccountStatus, Role } from '../../../shared/domain/enums';
 
 class AccountResponse {
   @ApiProperty()
@@ -11,11 +11,20 @@ class AccountResponse {
   @ApiProperty({ enum: Role, nullable: true })
   role: Role | null;
 
-  @ApiProperty()
-  firstName: string;
+  @ApiProperty({ type: String, nullable: true })
+  firstName: string | null;
 
-  @ApiProperty()
-  lastName: string;
+  @ApiProperty({ type: String, nullable: true })
+  lastName: string | null;
+
+  @ApiProperty({ type: String, format: 'email', nullable: true })
+  email: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  phoneNumber: string | null;
+
+  @ApiProperty({ enum: AccountStatus })
+  status: AccountStatus;
 
   @ApiProperty()
   createdAt: Date;
@@ -23,40 +32,16 @@ class AccountResponse {
 
 export class GetAllAccountsResponseData {
   @ApiProperty()
+  totalItems: number;
+
+  @ApiProperty()
   totalPages: number;
 
   @ApiProperty({ type: [AccountResponse] })
   accountList: AccountResponse[];
 }
 
-export class GetAccountByIdResponseData {
-  @ApiProperty()
-  id: string;
-
-  @ApiProperty()
-  username: string;
-
-  @ApiProperty({ enum: Role, nullable: true })
-  role: Role | null;
-
-  @ApiProperty()
-  firstName: string;
-
-  @ApiProperty()
-  lastName: string;
-
-  @ApiProperty()
-  phoneNumber: string;
-
-  @ApiProperty()
-  email: string;
-
-  @ApiProperty()
-  birthDate: Date;
-
-  @ApiProperty()
-  status: string;
-
-  @ApiProperty()
-  createdAt: Date;
+export class GetAccountByIdResponseData extends AccountResponse {
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  birthDate: Date | string | null;
 }

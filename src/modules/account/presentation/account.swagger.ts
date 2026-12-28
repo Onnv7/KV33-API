@@ -16,6 +16,10 @@ const ACCOUNT = {
     summary: 'Get account by ID',
     status: HttpStatusCode.OK,
   },
+  UPDATE_ACCOUNT: {
+    summary: 'Update account details and role',
+    status: HttpStatusCode.OK,
+  },
   UPDATE_ACCOUNT_STATUS: {
     summary: 'Update account status',
     status: HttpStatusCode.OK,

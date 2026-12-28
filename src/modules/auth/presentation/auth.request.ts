@@ -1,45 +1,19 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsString, MinLength } from 'class-validator';
-import { Role } from '../../../shared/domain/enums';
+import {
+  IsNotEmpty,
+  IsString,
+  Length,
+  Matches,
+  MinLength,
+} from 'class-validator';
+import { UpdateAccountDto } from '../../account/presentation/account.request';
 
-export class CreateAccountDto {
-  @ApiProperty({ example: 'nva6112002' })
+export class CreateAccountDto extends UpdateAccountDto {
+  @ApiProperty({ example: 'nva6112002', minLength: 4, maxLength: 50 })
   @IsString()
-  @IsNotEmpty()
+  @Length(4, 50)
+  @Matches(/^[a-zA-Z0-9._]+$/)
   username: string;
-
-  @ApiProperty({ example: '112233' })
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(6)
-  password: string;
-
-  @ApiProperty({ enum: Role, example: Role.INSPECTION_OFFICER })
-  @IsEnum(Role)
-  role: Role;
-
-  @ApiProperty({ example: 'An' })
-  @IsString()
-  @IsNotEmpty()
-  firstName: string;
-
-  @ApiProperty({ example: 'Nguyễn Văn' })
-  @IsString()
-  @IsNotEmpty()
-  lastName: string;
-
-  @ApiProperty({ example: '2002-12-06' })
-  @IsString()
-  birthDate: Date;
-
-  @ApiProperty({ example: '0123456789' })
-  @IsString()
-  phoneNumber: string;
-
-  @ApiProperty({ example: 'example@example.com' })
-  @IsString()
-  @IsNotEmpty()
-  email: string;
 }
 
 export class LoginAccountDto {
@@ -61,9 +35,12 @@ export class ChangePasswordDto {
   @IsNotEmpty()
   oldPassword: string;
 
-  @ApiProperty({ example: '445566' })
+  @ApiProperty({
+    example: 'newPassword123',
+    minLength: 8,
+    description: 'Must differ from the old password.',
+  })
   @IsString()
-  @IsNotEmpty()
-  @MinLength(6)
+  @MinLength(8)
   newPassword: string;
 }

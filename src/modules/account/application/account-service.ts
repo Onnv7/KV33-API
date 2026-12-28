@@ -1,17 +1,29 @@
+import type { AccountStatus } from '../../../shared/domain/enums';
 import {
   AccountError,
+  type AccountDetails,
+  type AccountFilters,
   type AccountRecord,
   type AccountStore,
 } from './account-port';
-import type { AccountStatus } from '../../../shared/domain/enums';
 
-function summary({ id, username, role, profile, createdAt }: AccountRecord) {
+function summary({
+  id,
+  username,
+  role,
+  profile,
+  status,
+  createdAt,
+}: AccountRecord) {
   return {
     id,
     username,
     role: role?.name ?? null,
-    firstName: profile.firstName,
-    lastName: profile.lastName,
+    firstName: profile?.firstName ?? null,
+    lastName: profile?.lastName ?? null,
+    email: profile?.email ?? null,
+    phoneNumber: profile?.phoneNumber ?? null,
+    status,
     createdAt,
   };
 }
@@ -19,13 +31,21 @@ function summary({ id, username, role, profile, createdAt }: AccountRecord) {
 export class AccountService {
   constructor(private readonly store: AccountStore) {}
 
-  async getAllAccounts({ page, pageSize }: { page: number; pageSize: number }) {
-    const [accounts, total] = await this.store.page(
+  async getAllAccounts({
+    page,
+    pageSize,
+    keyword,
+    role,
+    status,
+  }: { page: number; pageSize: number } & AccountFilters) {
+    const [accounts, totalItems] = await this.store.page(
       (page - 1) * pageSize,
       pageSize,
+      { keyword, role, status },
     );
     return {
-      totalPages: Math.ceil(total / pageSize),
+      totalItems,
+      totalPages: Math.ceil(totalItems / pageSize),
       accountList: accounts.map(summary),
     };
   }
@@ -33,20 +53,25 @@ export class AccountService {
   async getAccountById(id: string) {
     const account = await this.store.byId(id);
     if (!account) throw new AccountError('missing');
-    const { phoneNumber, email, birthDate } = account.profile;
-    const { createdAt, ...fields } = summary(account);
     return {
-      ...fields,
-      phoneNumber,
-      email,
-      birthDate,
-      status: account.status,
-      createdAt,
+      ...summary(account),
+      birthDate: account.profile?.birthDate ?? null,
     };
   }
 
-  async updateAccountStatus(id: string, { status }: { status: AccountStatus }) {
-    if (!(await this.store.setStatus(id, status)))
-      throw new AccountError('missing');
+  async updateAccount(
+    actorId: string,
+    id: string,
+    { role, ...profile }: AccountDetails,
+  ) {
+    await this.store.change(actorId, id, { role, profile });
+  }
+
+  async updateAccountStatus(
+    actorId: string,
+    id: string,
+    { status }: { status: AccountStatus },
+  ) {
+    await this.store.change(actorId, id, { status });
   }
 }

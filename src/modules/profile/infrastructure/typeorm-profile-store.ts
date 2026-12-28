@@ -1,28 +1,24 @@
 import { Injectable } from '@nestjs/common';
+import type { ProfileStore, ProfileUpdate } from '../application/profile-port';
+import { profileContactColumns } from './profile-contact-columns';
 import { ProfileRepository } from './profile.repository';
-import type {
-  ProfileStore,
-  ProfileRecord,
-  ProfileUpdate,
-} from '../application/profile-port';
 
 @Injectable()
 export class TypeOrmProfileStore implements ProfileStore {
   constructor(private readonly profiles: ProfileRepository) {}
+
   byAccount(id: string) {
     return this.profiles.findOne({
       where: { account: { id } },
       relations: { account: { role: true } },
     });
   }
-  byId(id: string) {
-    return this.profiles.findOne({
-      where: { id },
-      relations: { account: true },
-    });
-  }
 
-  async save(profile: ProfileRecord, changes: ProfileUpdate) {
-    await this.profiles.save({ ...profile, ...changes });
+  async updateContacts(id: string, changes: ProfileUpdate) {
+    const result = await this.profiles.update(
+      id,
+      profileContactColumns(changes),
+    );
+    return result.affected !== 0;
   }
 }

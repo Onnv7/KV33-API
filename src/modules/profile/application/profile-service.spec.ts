@@ -1,30 +1,87 @@
+import { AccountStatus, Role } from '../../../shared/domain/enums';
+import type { ProfileRecord } from './profile-port';
 import { ProfileService } from './profile-service';
-const store = { byId: jest.fn(), byAccount: jest.fn(), save: jest.fn() };
-const service = new ProfileService(store, () => ({ id: 'a' }));
-it('checks ownership before reading', async () => {
-  await expect(service.getProfile('b')).rejects.toMatchObject({
-    reason: 'forbidden',
+
+const profile: ProfileRecord = {
+  id: 'profile-id',
+  firstName: 'An',
+  lastName: 'Nguyễn',
+  email: 'person@example.com',
+  phoneNumber: null,
+  birthDate: '1990-05-02',
+  account: {
+    id: 'account-id',
+    username: 'person',
+    role: { name: Role.DEPUTY },
+    status: AccountStatus.ACTIVE,
+  },
+};
+
+function setup(currentId: () => string | undefined = () => profile.account.id) {
+  const store = {
+    byAccount: jest.fn().mockResolvedValue(profile),
+    updateContacts: jest.fn().mockResolvedValue(true),
+  };
+  return { store, service: new ProfileService(store, currentId) };
+}
+
+it('returns the signed-in account profile with the account id', async () => {
+  const { service, store } = setup();
+  await expect(service.getProfile()).resolves.toEqual({
+    id: 'account-id',
+    username: 'person',
+    role: Role.DEPUTY,
+    firstName: 'An',
+    lastName: 'Nguyễn',
+    email: 'person@example.com',
+    phoneNumber: null,
+    birthDate: '1990-05-02',
+    status: AccountStatus.ACTIVE,
+  });
+  expect(store.byAccount).toHaveBeenCalledWith('account-id');
+});
+
+it('writes only the supplied contact fields to the signed-in account profile', async () => {
+  const { service, store } = setup();
+  const changes = {
+    email: null,
+    phoneNumber: '+84123456789',
+    firstName: 'Changed',
+  };
+  await service.updateProfile(changes);
+  expect(store.byAccount).toHaveBeenCalledWith('account-id');
+  expect(store.updateContacts).toHaveBeenCalledWith('profile-id', {
+    email: null,
+    phoneNumber: '+84123456789',
+    birthDate: undefined,
+  });
+});
+
+it('skips writing when no contact fields are supplied', async () => {
+  const { service, store } = setup();
+  await service.updateProfile({});
+  expect(store.updateContacts).not.toHaveBeenCalled();
+});
+
+it('requires a signed-in account', async () => {
+  const { service, store } = setup(() => undefined);
+  await expect(service.getProfile()).rejects.toMatchObject({
+    reason: 'unauthorized',
+  });
+  await expect(service.updateProfile({ email: null })).rejects.toMatchObject({
+    reason: 'unauthorized',
   });
   expect(store.byAccount).not.toHaveBeenCalled();
 });
-it('distinguishes a missing profile from a missing session', async () => {
-  await expect(service.getProfile('a')).rejects.toMatchObject({
+
+it('reports a missing profile before attempting an update', async () => {
+  const { service, store } = setup();
+  store.byAccount.mockResolvedValue(null);
+  await expect(service.getProfile()).rejects.toMatchObject({
     reason: 'missing',
   });
-  await expect(
-    new ProfileService(store, () => undefined).getProfile('a'),
-  ).rejects.toMatchObject({ reason: 'unauthorized' });
-});
-it('updates only the loaded owner profile', async () => {
-  const profile = { account: { id: 'a' } };
-  store.byId.mockResolvedValue(profile);
-  const changes = {
-    firstName: 'A',
-    lastName: 'B',
-    email: '',
-    phoneNumber: '',
-    birthDate: '2000-01-01',
-  };
-  await service.updateProfile('p', changes);
-  expect(store.save).toHaveBeenCalledWith(profile, changes);
+  await expect(service.updateProfile({ email: null })).rejects.toMatchObject({
+    reason: 'missing',
+  });
+  expect(store.updateContacts).not.toHaveBeenCalled();
 });

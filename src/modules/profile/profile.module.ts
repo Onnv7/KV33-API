@@ -12,7 +12,7 @@ import { ProfileService } from './application/profile-service';
       provide: ProfileService,
       inject: [TypeOrmProfileStore, AuthContextProvider],
       useFactory: (store: TypeOrmProfileStore, context: AuthContextProvider) =>
-        new ProfileService(store, () => context.getAuthContext().user),
+        new ProfileService(store, () => context.getAuthContext().user?.id),
     },
   ],
 })

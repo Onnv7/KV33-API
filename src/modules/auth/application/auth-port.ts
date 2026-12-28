@@ -1,5 +1,5 @@
-import { ErrorResponseData } from '../../../shared/domain/errors';
 import type { Role, AccountStatus } from '../../../shared/domain/enums';
+import type { AccountDetails } from '../../account/application/account-port';
 import type { PayloadToken } from '../domain/token-payload';
 
 export type AuthFailure =
@@ -7,15 +7,14 @@ export type AuthFailure =
   | 'USER_NOT_FOUND'
   | 'ACCOUNT_INACTIVE'
   | 'CREDENTIAL_WRONG'
-  | 'FORBIDDEN'
+  | 'NEW_PASSWORD_UNCHANGED'
+  | 'OLD_PASSWORD_WRONG'
+  | 'PRIMARY_ADMIN_PROTECTED'
   | 'UNAUTHORIZED';
 
 export class AuthError extends Error {
   constructor(readonly reason: AuthFailure) {
     super(reason);
-  }
-  get errorData() {
-    return ErrorResponseData[this.reason];
   }
 }
 
@@ -29,13 +28,8 @@ export interface ChangePassword {
   newPassword: string;
 }
 
-export interface CreateAccount extends LoginAccount {
-  role: Role;
-  firstName: string;
-  lastName: string;
-  birthDate: Date;
-  phoneNumber: string;
-  email: string;
+export interface CreateAccount extends AccountDetails {
+  username: string;
 }
 
 export interface User extends LoginAccount {
@@ -44,18 +38,21 @@ export interface User extends LoginAccount {
   role: { name: Role } | null;
 }
 
-export type NewAccount = Pick<
-  CreateAccount,
-  'username' | 'password' | 'role'
-> & { profile: Omit<CreateAccount, 'username' | 'password' | 'role'> };
+export interface NewAccount extends LoginAccount {
+  role: Role;
+  profile: Omit<AccountDetails, 'role'>;
+}
 
 export interface AuthStore {
   exists(username: string): Promise<boolean>;
   login(username: string): Promise<User | null>;
-  active(id: string): Promise<User | null>;
-  activeWithRoles(id: string): Promise<User | null>;
+  byId(id: string): Promise<User | null>;
   create(account: NewAccount): Promise<void>;
-  save(account: User): Promise<void>;
+  changePassword(
+    id: string,
+    oldHash: string,
+    newHash: string,
+  ): Promise<boolean>;
   reset(id: string, password: string): Promise<boolean>;
 }
 

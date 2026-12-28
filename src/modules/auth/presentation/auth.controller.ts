@@ -67,17 +67,15 @@ export class AuthController extends AppController {
     return { message: ResponseMessage.GET, data };
   }
 
-  @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @ApiConfigApp({
     ...SwaggerSummary.AUTH.CHANGE_PASSWORD,
     allowedAllRoles: true,
   })
-  @Patch('change-password/:accountId')
+  @Patch('change-password')
   async changePassword(
     @Body() body: ChangePasswordDto,
-    @Param('accountId') accountId: string,
   ): Promise<ResponseAPI<void>> {
-    await this.authService.changePassword(body, accountId);
+    await this.authService.changePassword(body);
     return { message: ResponseMessage.UPDATE };
   }
 

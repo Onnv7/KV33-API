@@ -1,4 +1,7 @@
-import { LoginAccountResponseData } from './auth.response';
+import {
+  LoginAccountResponseData,
+  RefreshTokenResponseData,
+} from './auth.response';
 
 import { HttpStatusCode } from '../../../shared/http/constants/http.constant';
 
@@ -13,7 +16,7 @@ const AUTH = {
     dataType: LoginAccountResponseData,
   },
   CHANGE_PASSWORD: {
-    summary: 'Change password for an account',
+    summary: 'Change the signed-in account password',
     status: HttpStatusCode.OK,
   },
   RESET_PASSWORD: {
@@ -23,7 +26,7 @@ const AUTH = {
   REFRESH_TOKEN: {
     summary: 'Refresh access token using refresh token',
     status: HttpStatusCode.OK,
-    dataType: LoginAccountResponseData,
+    dataType: RefreshTokenResponseData,
   },
 };
 export const SwaggerSummary = { AUTH };

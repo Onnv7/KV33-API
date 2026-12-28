@@ -8,6 +8,7 @@ import {
   type ChangePassword,
 } from './auth-port';
 import { AccountStatus } from '../../../shared/domain/enums';
+import { checkAdminPasswordReset } from '../../account/domain/account-rules';
 import type { PayloadToken } from '../domain/token-payload';
 
 export class AuthService {
@@ -24,7 +25,7 @@ export class AuthService {
       throw new AuthError('USERNAME_EXISTED');
     }
 
-    const hashedPassword = await this.passwords.hash(body.password);
+    const hashedPassword = await this.passwords.hashDefault();
 
     await this.store.create({
       username: body.username,
@@ -46,7 +47,7 @@ export class AuthService {
     if (!accountEntity) {
       throw new AuthError('USER_NOT_FOUND');
     }
-    if (accountEntity && accountEntity.status !== AccountStatus.ACTIVE) {
+    if (accountEntity.status !== AccountStatus.ACTIVE) {
       throw new AuthError('ACCOUNT_INACTIVE');
     }
     const isPasswordValid = await this.passwords.compare(
@@ -73,32 +74,49 @@ export class AuthService {
     return dataResponse;
   }
 
-  async changePassword(body: ChangePassword, accountId: string) {
-    const accountEntity = await this.store.active(accountId);
+  async changePassword(body: ChangePassword) {
+    const accountId = this.currentId();
+    if (!accountId) throw new AuthError('UNAUTHORIZED');
 
-    if (!accountEntity) {
-      throw new AuthError('USER_NOT_FOUND');
-    }
-    const currentAccountId = this.currentId();
-
-    if (currentAccountId !== accountId) {
-      throw new AuthError('FORBIDDEN');
-    }
+    const account = await this.store.byId(accountId);
+    if (!account) throw new AuthError('USER_NOT_FOUND');
+    if (account.status !== AccountStatus.ACTIVE)
+      throw new AuthError('ACCOUNT_INACTIVE');
 
     const isOldPasswordValid = await this.passwords.compare(
       body.oldPassword,
-      accountEntity.password,
+      account.password,
     );
     if (!isOldPasswordValid) {
-      throw new AuthError('CREDENTIAL_WRONG');
+      throw new AuthError('OLD_PASSWORD_WRONG');
+    }
+
+    if (body.newPassword === body.oldPassword) {
+      throw new AuthError('NEW_PASSWORD_UNCHANGED');
     }
 
     const hashedNewPassword = await this.passwords.hash(body.newPassword);
-    accountEntity.password = hashedNewPassword;
-    await this.store.save(accountEntity);
+    if (
+      !(await this.store.changePassword(
+        accountId,
+        account.password,
+        hashedNewPassword,
+      ))
+    ) {
+      throw new AuthError('CREDENTIAL_WRONG');
+    }
   }
 
   async resetPassword(accountId: string) {
+    const actorId = this.currentId();
+    if (!actorId) throw new AuthError('UNAUTHORIZED');
+
+    const target = await this.store.byId(accountId);
+    if (!target) throw new AuthError('USER_NOT_FOUND');
+    if (checkAdminPasswordReset(actorId, target)) {
+      throw new AuthError('PRIMARY_ADMIN_PROTECTED');
+    }
+
     const password = await this.passwords.hashDefault();
     if (!(await this.store.reset(accountId, password))) {
       throw new AuthError('USER_NOT_FOUND');
@@ -112,8 +130,13 @@ export class AuthService {
     } catch {
       throw new AuthError('UNAUTHORIZED');
     }
-    const account = await this.store.activeWithRoles(accountId);
-    if (!account) throw new AuthError('UNAUTHORIZED');
+    if (typeof accountId !== 'string' || !accountId)
+      throw new AuthError('UNAUTHORIZED');
+
+    const account = await this.store.byId(accountId);
+    if (!account || account.status !== AccountStatus.ACTIVE) {
+      throw new AuthError('UNAUTHORIZED');
+    }
     const accessTokenPayload: PayloadToken = {
       id: account.id,
       username: account.username,

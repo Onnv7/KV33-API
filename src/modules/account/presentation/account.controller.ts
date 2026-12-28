@@ -1,31 +1,41 @@
-import { SwaggerSummary } from './account.swagger';
-import { UseFilters } from '@nestjs/common';
-import { AccountExceptionFilter } from './account.exception.filter';
-import { Controller, Get, Query, Param, Patch, Body } from '@nestjs/common';
-import { AppController } from '../../../shared/http/app.controller';
-import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import {
-  GetAllAccountsResponseData,
-  GetAccountByIdResponseData,
-} from './account.response';
-import { ApiQueryURL } from '../../../shared/http/decorators/query-swagger.decorator';
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseFilters,
+} from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
-import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
-import { AccountService } from '../application/account-service';
-import { ResponseAPI } from '../../../shared/http/response.model';
-import { ResponseMessage } from '../../../shared/http/constants/response.constant';
+import { AuthContextProvider } from '../../../shared/auth-context/auth-context.provider';
 import { Role } from '../../../shared/domain/enums';
-import { UpdateAccountStatusDto } from './account.request';
+import { AppController } from '../../../shared/http/app.controller';
+import { ResponseMessage } from '../../../shared/http/constants/response.constant';
+import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant';
+import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
+import { ResponseAPI } from '../../../shared/http/response.model';
+import { AccountService } from '../application/account-service';
+import { AccountExceptionFilter } from './account.exception.filter';
 import {
-  SwaggerQuery,
-  SwaggerConstant,
-} from '../../../shared/http/constants/swagger.constant';
+  AccountListQueryDto,
+  UpdateAccountDto,
+  UpdateAccountStatusDto,
+} from './account.request';
+import {
+  GetAccountByIdResponseData,
+  GetAllAccountsResponseData,
+} from './account.response';
+import { SwaggerSummary } from './account.swagger';
 
 @ApiTags('ACCOUNT')
 @UseFilters(AccountExceptionFilter)
 @Controller('account')
 export class AccountController extends AppController {
-  constructor(private readonly accountService: AccountService) {
+  constructor(
+    private readonly accountService: AccountService,
+    private readonly authContext: AuthContextProvider,
+  ) {
     super();
   }
 
@@ -33,14 +43,13 @@ export class AccountController extends AppController {
     ...SwaggerSummary.ACCOUNT.GET_ALL_ACCOUNTS,
     roles: [Role.ADMIN],
   })
-  @ApiQueryURL(SwaggerQuery.PAGING)
   @Get()
   async getAllAccounts(
-    @Query() pageSizeQuery: PageSizeQuery,
+    @Query() query: AccountListQueryDto,
   ): Promise<ResponseAPI<GetAllAccountsResponseData>> {
     return {
       message: ResponseMessage.GET,
-      data: await this.accountService.getAllAccounts(pageSizeQuery),
+      data: await this.accountService.getAllAccounts(query),
     };
   }
 
@@ -53,11 +62,28 @@ export class AccountController extends AppController {
   async getAccountById(
     @Param('accountId') accountId: string,
   ): Promise<ResponseAPI<GetAccountByIdResponseData>> {
-    const responseData = await this.accountService.getAccountById(accountId);
     return {
       message: ResponseMessage.GET,
-      data: responseData,
+      data: await this.accountService.getAccountById(accountId),
     };
+  }
+
+  @ApiParam(SwaggerConstant.ACCOUNT_ID)
+  @ApiConfigApp({
+    ...SwaggerSummary.ACCOUNT.UPDATE_ACCOUNT,
+    roles: [Role.ADMIN],
+  })
+  @Patch('/:accountId')
+  async updateAccount(
+    @Param('accountId') accountId: string,
+    @Body() body: UpdateAccountDto,
+  ): Promise<ResponseAPI<void>> {
+    await this.accountService.updateAccount(
+      this.authContext.getAuthContext().user.id,
+      accountId,
+      body,
+    );
+    return { message: ResponseMessage.UPDATE };
   }
 
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
@@ -70,9 +96,11 @@ export class AccountController extends AppController {
     @Param('accountId') accountId: string,
     @Body() body: UpdateAccountStatusDto,
   ): Promise<ResponseAPI<void>> {
-    await this.accountService.updateAccountStatus(accountId, body);
-    return {
-      message: ResponseMessage.UPDATE,
-    };
+    await this.accountService.updateAccountStatus(
+      this.authContext.getAuthContext().user.id,
+      accountId,
+      body,
+    );
+    return { message: ResponseMessage.UPDATE };
   }
 }

@@ -239,6 +239,26 @@ export const ErrorResponseData = {
     subErrorCode: ErrorCode.FORBIDDEN * 100 + 1,
     subErrorMessage: 'Account is inactive',
   },
+  ADMIN_SELF_CHANGE_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: ErrorCode.FORBIDDEN * 100 + 2,
+    subErrorMessage:
+      'You cannot lock your own administrator account or change its role.',
+  },
+  PRIMARY_ADMIN_PROTECTED: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: ErrorMessage[ErrorCode.FORBIDDEN],
+    subErrorCode: ErrorCode.FORBIDDEN * 100 + 3,
+    subErrorMessage:
+      'The primary administrator cannot be locked or reassigned, and only they can reset their password.',
+  },
+  LAST_ACTIVE_ADMIN_REQUIRED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: ErrorCode.FLOW_INCORRECT * 100 + 9,
+    subErrorMessage: 'At least one active administrator must remain.',
+  },
 
   UNAUTHORIZED: {
     errorCode: ErrorCode.UNAUTHORIZED,
@@ -262,6 +282,19 @@ export const ErrorResponseData = {
   DATA_SEND_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+  },
+  NEW_PASSWORD_UNCHANGED: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+    subErrorCode: ErrorCode.DATA_SEND_INVALID * 100 + 2,
+    subErrorMessage: 'The new password must differ from the old password.',
+  },
+
+  OLD_PASSWORD_WRONG: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: ErrorMessage[ErrorCode.DATA_SEND_INVALID],
+    subErrorCode: ErrorCode.DATA_SEND_INVALID * 100 + 3,
+    subErrorMessage: 'The current password is wrong.',
   },
 
   BATCH_OPEN_EXISTED: {

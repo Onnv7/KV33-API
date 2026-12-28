@@ -1,6 +1,11 @@
 import type { AccountStatus, Role } from '../../../shared/domain/enums';
+import type { ProfileUpdate } from '../../profile/application/profile-port';
+import type {
+  AdminProtectionFailure,
+  RoleOrStatusChange,
+} from '../domain/account-rules';
 
-export type AccountFailure = 'missing';
+export type AccountFailure = 'missing' | AdminProtectionFailure;
 
 export class AccountError extends Error {
   constructor(readonly reason: AccountFailure) {
@@ -17,14 +22,34 @@ export interface AccountRecord {
   profile: {
     firstName: string;
     lastName: string;
-    phoneNumber: string;
-    email: string;
-    birthDate: Date;
-  };
+    phoneNumber: string | null;
+    email: string | null;
+    birthDate: Date | string | null;
+  } | null;
+}
+
+export interface AccountFilters {
+  keyword?: string;
+  role?: Role;
+  status?: AccountStatus;
+}
+
+export interface AccountDetails extends ProfileUpdate {
+  firstName: string;
+  lastName: string;
+  role: Role;
+}
+
+export interface AccountChange extends RoleOrStatusChange {
+  profile?: Omit<AccountDetails, 'role'>;
 }
 
 export interface AccountStore {
-  page(offset: number, limit: number): Promise<[AccountRecord[], number]>;
+  page(
+    offset: number,
+    limit: number,
+    filters: AccountFilters,
+  ): Promise<[AccountRecord[], number]>;
   byId(id: string): Promise<AccountRecord | null>;
-  setStatus(id: string, status: AccountStatus): Promise<boolean>;
+  change(actorId: string, id: string, change: AccountChange): Promise<void>;
 }

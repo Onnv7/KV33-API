@@ -1,6 +1,5 @@
 import { Role } from '../../../shared/domain/enums';
-
-const PRIMARY_ADMIN_USERNAME = 'nva6112002';
+import { PRIMARY_ADMIN_USERNAME } from './primary-admin';
 
 const rolesByRank = [
   Role.LEADER,

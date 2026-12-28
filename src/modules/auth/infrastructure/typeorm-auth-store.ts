@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
+import { AccountStatus } from '../../../shared/domain/enums';
 import { AccountRepository } from '../../account/infrastructure/account.repository';
 import { RoleRepository } from '../../account/infrastructure/role.repository';
-import { AccountStatus } from '../../../shared/domain/enums';
-import type { AuthStore, NewAccount, User } from '../application/auth-port';
+import { profileContactColumns } from '../../profile/infrastructure/profile-contact-columns';
+import {
+  AuthError,
+  type AuthStore,
+  type NewAccount,
+} from '../application/auth-port';
 
 @Injectable()
 export class TypeOrmAuthStore implements AuthStore {
@@ -11,34 +17,55 @@ export class TypeOrmAuthStore implements AuthStore {
     private readonly roles: RoleRepository,
   ) {}
 
-  async exists(username: string) {
-    return !!(await this.accounts.findOne({ where: { username } }));
+  exists(username: string) {
+    return this.accounts.existsBy({ username });
   }
+
   login(username: string) {
     return this.accounts.findOne({
       where: { username },
       relations: { role: true },
     });
   }
-  active(id: string) {
+
+  byId(id: string) {
     return this.accounts.findOne({
-      where: { id, status: AccountStatus.ACTIVE },
-    });
-  }
-  activeWithRoles(id: string) {
-    return this.accounts.findOne({
-      where: { id, status: AccountStatus.ACTIVE },
+      where: { id },
       relations: { role: true },
     });
   }
 
-  async create(account: NewAccount) {
-    const role = await this.roles.findOneByOrFail({ name: account.role });
-    await this.accounts.save(this.accounts.create({ ...account, role }));
+  async create({ username, password, role: roleName, profile }: NewAccount) {
+    const role = await this.roles.findOneByOrFail({ name: roleName });
+    const account = this.accounts.create({
+      username,
+      password,
+      role,
+      profile: {
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        ...profileContactColumns(profile),
+      },
+    });
+    try {
+      await this.accounts.save(account);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === 'ER_DUP_ENTRY'
+      ) {
+        throw new AuthError('USERNAME_EXISTED');
+      }
+      throw error;
+    }
   }
 
-  async save(account: User) {
-    await this.accounts.save(account);
+  async changePassword(id: string, oldHash: string, newHash: string) {
+    const result = await this.accounts.update(
+      { id, status: AccountStatus.ACTIVE, password: oldHash },
+      { password: newHash },
+    );
+    return result.affected === 1;
   }
 
   async reset(id: string, password: string) {

@@ -1,6 +1,6 @@
-import type { Role } from '../../../shared/domain/enums';
+import type { AccountStatus, Role } from '../../../shared/domain/enums';
 
-export type ProfileFailure = 'missing' | 'forbidden' | 'unauthorized';
+export type ProfileFailure = 'missing' | 'unauthorized';
 
 export class ProfileError extends Error {
   constructor(readonly reason: ProfileFailure) {
@@ -9,21 +9,27 @@ export class ProfileError extends Error {
 }
 
 export interface ProfileUpdate {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string;
-  birthDate: string;
+  email?: string | null;
+  phoneNumber?: string | null;
+  birthDate?: string | null;
 }
 
-export interface ProfileRecord extends Omit<ProfileUpdate, 'birthDate'> {
+export interface ProfileRecord {
   id: string;
-  birthDate: Date;
-  account: { id: string; role: { name: Role } | null };
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phoneNumber: string | null;
+  birthDate: Date | string | null;
+  account: {
+    id: string;
+    username: string;
+    role: { name: Role } | null;
+    status: AccountStatus;
+  };
 }
 
 export interface ProfileStore {
   byAccount(id: string): Promise<ProfileRecord | null>;
-  byId(id: string): Promise<ProfileRecord | null>;
-  save(profile: ProfileRecord, changes: ProfileUpdate): Promise<void>;
+  updateContacts(id: string, changes: ProfileUpdate): Promise<boolean>;
 }

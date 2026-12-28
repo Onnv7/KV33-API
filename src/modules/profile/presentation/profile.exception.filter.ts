@@ -6,7 +6,6 @@ import { ProfileError, type ProfileFailure } from '../application/profile-port';
 
 const errorResponses: Record<ProfileFailure, ErrorData> = {
   missing: ErrorResponseData.OWNER_PROFILE_NOT_FOUND,
-  forbidden: ErrorResponseData.FORBIDDEN,
   unauthorized: ErrorResponseData.UNAUTHORIZED,
 };
 
