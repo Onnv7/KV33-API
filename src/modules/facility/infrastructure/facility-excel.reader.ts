@@ -1,3 +1,4 @@
+import { visibleColumns } from '../../table-column/infrastructure/column-filters';
 import { Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 import { AppError } from '../../../shared/http/response.model';
@@ -38,6 +39,16 @@ export class FacilityExcelReader {
       },
     );
 
+    const headers = rows[0] ?? [];
+    const groupHeaders = ['Ph? l?c II - Nh?m 1', 'Ph? l?c II - Nh?m 2'];
+    const groupIndexes = groupHeaders.map((header) =>
+      headers.findIndex((value) => String(value ?? '').trim() === header),
+    );
+    const appendix2 = groupIndexes.some((index) => index >= 0)
+      ? (
+          await visibleColumns(this.industryRepository.manager, 'facility')
+        ).find(({ role }) => role === 'appendix2')
+      : undefined;
     const facilityEntityList: FacilityEntity[] = [];
     const currentAccount = this.authContextProvider.getAuthContext();
     await this.accountRepository.findOne({
@@ -63,6 +74,20 @@ export class FacilityExcelReader {
           continue;
         }
         await this.columns[colIndex]?.(facility, String(col).trim());
+      }
+      if (appendix2) {
+        const selected = groupIndexes.flatMap((index, group) => {
+          const value = index >= 0 ? row[index] : null;
+          return value != null &&
+            !['', '0', 'false', 'kh?ng'].includes(
+              String(value).trim().toLowerCase(),
+            )
+            ? [`APPENDIX_2_GROUP_${group + 1}`]
+            : [];
+        });
+        if (selected.length > 1) throw new FacilityError('invalid-data');
+        if (selected.length)
+          facility.customValues = { [appendix2.id]: selected[0] };
       }
       facilityEntityList.push(facility);
     }

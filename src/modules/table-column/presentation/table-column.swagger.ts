@@ -76,6 +76,7 @@ export class TableColumnResponse implements TableColumn {
       'insurance',
       'ownerType',
       'appendix',
+      'appendix2',
       'approval',
       'facilityStatus',
       'outreachAddress',

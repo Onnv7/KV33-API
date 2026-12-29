@@ -33,12 +33,12 @@ describe('facility rules', () => {
     expect(canChangeRecordStatus(from, to)).toBe(allowed);
   });
 
-  it('allows distinct appendices with either group but rejects duplicates and conflicting groups', () => {
+  it('allows distinct appendices with either group but rejects duplicates', () => {
     expect(isValidAppendixList([])).toBe(true);
     expect(isValidAppendixList([first, third])).toBe(true);
     expect(isValidAppendixList([second, third])).toBe(true);
     expect(isValidAppendixList([third, first, third])).toBe(false);
-    expect(isValidAppendixList([second, third, first])).toBe(false);
+    expect(isValidAppendixList([second, third, first])).toBe(true);
   });
 
   it('keeps approval only for appendix 3', () => {

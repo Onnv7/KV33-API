@@ -1,6 +1,5 @@
 import type { TableColumn } from '../../table-column/domain/table-column';
 import { mergeCustomValues } from '../../table-column/domain/merge-custom-values';
-import { FacilityError } from './facility-error';
 import {
   classificationRules,
   facilityClassification,
@@ -41,18 +40,6 @@ export function classificationColumns(): TableColumn[] {
     },
   ];
 }
-
-it('rejects conflicting groups after merging a partial update', () => {
-  const columns = classificationColumns();
-  const merged = mergeCustomValues(
-    columns,
-    { appendix: ['APPENDIX_2_GROUP_1'] },
-    { appendix: ['APPENDIX_2_GROUP_1', 'APPENDIX_2_GROUP_2'] },
-  );
-  expect(() => facilityClassification(columns, merged)).toThrow(
-    new FacilityError('invalid-data'),
-  );
-});
 
 it('drops current approval when the merged appendix changes and keeps unrelated values', () => {
   const columns = classificationColumns();

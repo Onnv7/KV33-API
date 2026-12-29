@@ -1,4 +1,3 @@
-import { FacilityError } from './facility-error';
 import type {
   CustomValues,
   TableColumn,
@@ -44,17 +43,6 @@ export function facilityClassification(
   merged: CustomValues | null,
 ): CustomValues | null {
   const values = { ...merged };
-  const { appendix, available } = appendixRule(columns);
-  const selected = appendix && values[appendix.id];
-  if (
-    Array.isArray(selected) &&
-    available('APPENDIX_2_GROUP_1') &&
-    available('APPENDIX_2_GROUP_2') &&
-    selected.includes('APPENDIX_2_GROUP_1') &&
-    selected.includes('APPENDIX_2_GROUP_2')
-  ) {
-    throw new FacilityError('invalid-data');
-  }
   if (outsideAppendix3(columns, values)) {
     for (const column of columns.filter(isApproval)) delete values[column.id];
   }

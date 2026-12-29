@@ -72,6 +72,7 @@ export type TableColumn = {
     | 'insurance'
     | 'ownerType'
     | 'appendix'
+    | 'appendix2'
     | 'approval'
     | 'facilityStatus'
     | 'outreachAddress'

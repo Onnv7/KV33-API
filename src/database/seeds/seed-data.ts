@@ -80,15 +80,21 @@ export function seedFacilityCustomValues(
             ? facility.ownerType
             : role === 'approval'
               ? facility.fireSafetyApprovalStatus
-              : role === 'appendix'
-                ? (options ?? [])
-                    .filter((option) =>
-                      facility.facilityAppendixList.includes(
-                        option.id as FacilityAppendix,
-                      ),
-                    )
-                    .map(({ id }) => id)
-                : values.get(label);
+              : role === 'appendix2'
+                ? facility.facilityAppendixList.find((value) =>
+                    (options ?? []).some(
+                      (option) => option.id === String(value),
+                    ),
+                  )
+                : role === 'appendix'
+                  ? (options ?? [])
+                      .filter((option) =>
+                        facility.facilityAppendixList.includes(
+                          option.id as FacilityAppendix,
+                        ),
+                      )
+                      .map(({ id }) => id)
+                  : values.get(label);
       return value == null || value === false ? [] : [[id, value]];
     }),
   );

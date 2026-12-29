@@ -62,6 +62,7 @@ export type NewFacility = Omit<
   'commandCenter' | 'industryId'
 > & {
   industry: Industry | null;
+  customValues?: CustomValueChanges | null;
   commandCenter: { code: string | null; id?: string };
   managementHistoryList: {
     facilityRecordStatus: FacilityRecordStatus;

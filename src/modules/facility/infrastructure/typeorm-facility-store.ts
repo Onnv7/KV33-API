@@ -109,7 +109,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
             'facility',
             null,
             null,
-            customValues[index] ?? {},
+            customValues[index] ?? facility.customValues ?? {},
             facilityCustomValues,
             classificationRules,
             true,

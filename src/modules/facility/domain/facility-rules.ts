@@ -7,13 +7,7 @@ import {
 } from '../../../shared/domain/enums';
 
 export function isValidAppendixList(list: FacilityAppendix[]) {
-  return (
-    new Set(list).size === list.length &&
-    !(
-      list.includes(FacilityAppendix.APPENDIX_2_GROUP_1) &&
-      list.includes(FacilityAppendix.APPENDIX_2_GROUP_2)
-    )
-  );
+  return new Set(list).size === list.length;
 }
 
 export function approvalStatusFor(

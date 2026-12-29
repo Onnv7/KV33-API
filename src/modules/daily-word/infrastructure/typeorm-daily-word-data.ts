@@ -178,6 +178,7 @@ async function catalog(manager: EntityManager) {
     agencyId,
     options,
     appendix: facility.find(({ role }) => role === 'appendix'),
+    appendix2: facility.find(({ role }) => role === 'appendix2'),
   };
 }
 
@@ -248,7 +249,8 @@ export class TypeOrmDailyWordData implements DailyWordData {
           }),
           queryFiguresSummary(manager, range),
         ]);
-      const { sources, appendix, agency, agencyId, options } = definitions;
+      const { sources, appendix, appendix2, agency, agencyId, options } =
+        definitions;
       return {
         sources,
         rows: {
@@ -266,7 +268,16 @@ export class TypeOrmDailyWordData implements DailyWordData {
                 address: row.facility.address,
                 officer: row.officerName,
                 type: row.type.id,
-                appendix: appendix ? row.facilityValues?.[appendix.id] : null,
+                appendix: [
+                  ...(appendix2 &&
+                  typeof row.facilityValues?.[appendix2.id] === 'string'
+                    ? [row.facilityValues[appendix2.id] as string]
+                    : []),
+                  ...(appendix &&
+                  Array.isArray(row.facilityValues?.[appendix.id])
+                    ? (row.facilityValues[appendix.id] as string[])
+                    : []),
+                ],
                 [agencyId]: agency
                   ? agencyValues(values[agency.id], options)
                   : [],

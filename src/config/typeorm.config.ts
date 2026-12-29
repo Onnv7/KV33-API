@@ -10,6 +10,7 @@ import { convertFacilityColumns } from './convert-facility-columns';
 import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
 import { convertFacilityStatus } from './convert-facility-status';
 import { createFacilityGroups } from './create-facility-groups';
+import { splitFacilityAppendix } from './split-facility-appendix';
 import { splitFacilityBuiltins } from './split-facility-builtins';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
@@ -61,6 +62,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await convertFacilityStatus(dataSource);
     await createFacilityGroups(dataSource);
     await splitFacilityBuiltins(dataSource);
+    await splitFacilityAppendix(dataSource);
     return dataSource;
   },
 

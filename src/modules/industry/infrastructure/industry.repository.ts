@@ -25,10 +25,15 @@ export class IndustryRepository extends Repository<IndustryEntity> {
     batchId: string,
     accountId?: string,
   ): Promise<IndustryStatistics> {
-    const column = (await visibleColumns(this.manager, 'facility')).find(
-      (column) => column.role === 'appendix',
+    const columns = (await visibleColumns(this.manager, 'facility')).filter(
+      (column) => column.role === 'appendix2' || column.role === 'appendix',
     );
-    const options = column?.options ?? [];
+    const column =
+      columns.find((item) => item.role === 'appendix') ?? columns[0];
+    const entries = columns.flatMap((item) =>
+      item.options.map((option) => ({ option, column: item })),
+    );
+    const options = entries.map(({ option }) => option);
     const historyScope = `managementHistory.batch = :batchId ${accountId ? 'AND managementHistory.account = :accountId' : ''}`;
     const scopeParameters = { batchId, ...(accountId ? { accountId } : {}) };
     const query = this.createQueryBuilder('industry')
@@ -67,10 +72,10 @@ export class IndustryRepository extends Repository<IndustryEntity> {
     const addOptionCounts = <Entity extends ObjectLiteral>(
       query: SelectQueryBuilder<Entity>,
     ) => {
-      options.forEach(({ id }, index) =>
+      entries.forEach(({ option: { id }, column }, index) =>
         query
           .addSelect(
-            `COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL AND JSON_CONTAINS(JSON_EXTRACT(facility.customValues, '${columnPath(column)}'), JSON_QUOTE(:option${index})) = 1 THEN facility.id END)`,
+            `COUNT(DISTINCT CASE WHEN managementHistory.id IS NOT NULL AND ${column.type === 'SELECT' ? `JSON_UNQUOTE(JSON_EXTRACT(facility.customValues, '${columnPath(column)}')) = :option${index}` : `JSON_CONTAINS(JSON_EXTRACT(facility.customValues, '${columnPath(column)}'), JSON_QUOTE(:option${index})) = 1`} THEN facility.id END)`,
             `count${index}`,
           )
           .setParameter(`option${index}`, id),

@@ -180,7 +180,7 @@ it.each(['single', 'list', 'update'])(
 );
 
 it.each(['single', 'list', 'update'])(
-  'rejects conflicting groups in %s before saving',
+  'saves appendix values in %s',
   async (operation) => {
     const { store, manager } = withClassification({ year: 2020 });
     const values = {
@@ -193,7 +193,7 @@ it.each(['single', 'list', 'update'])(
         : operation === 'list'
           ? store.saveList([{} as NewFacility], [values])
           : store.save({ id: 'facility' } as Facility, values);
-    await expect(attempt).rejects.toMatchObject({ reason: 'invalid-data' });
-    expect(manager.save).not.toHaveBeenCalled();
+    await attempt;
+    expect(manager.save).toHaveBeenCalled();
   },
 );

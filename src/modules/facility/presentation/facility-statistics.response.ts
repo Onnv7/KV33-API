@@ -12,7 +12,7 @@ class FacilityColumnStatisticsResponse implements FacilityColumnStatistics {
   @ApiProperty() label: string;
   @ApiProperty() multiple: boolean;
   @ApiProperty({
-    enum: ['insurance', 'ownerType', 'appendix', 'approval'],
+    enum: ['insurance', 'ownerType', 'appendix', 'appendix2', 'approval'],
     nullable: true,
   })
   role: FacilityColumnStatistics['role'];
