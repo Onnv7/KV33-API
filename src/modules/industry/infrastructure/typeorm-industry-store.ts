@@ -37,6 +37,17 @@ async function rejectDuplicates<T>(write: Promise<T>) {
   }
 }
 
+function nextCode(codes: string[], prefix: string) {
+  const numbers = codes.flatMap((code) => {
+    if (!code.startsWith(prefix)) return [];
+    const suffix = code.slice(prefix.length);
+    return /^\d{2}$/.test(suffix) ? [Number(suffix)] : [];
+  });
+  const next = Math.max(0, ...numbers) + 1;
+  if (next > 99) throw new IndustryError('invalid');
+  return prefix + String(next).padStart(2, '0');
+}
+
 function hiddenChange({ name, isActive }: FieldChange) {
   return {
     ...(name === undefined ? {} : { name }),
@@ -95,6 +106,11 @@ export class TypeOrmIndustryStore implements IndustryStore {
       this.records.find({ order: { code: 'ASC' } }),
       this.industries
         .createQueryBuilder('industry')
+        .innerJoin(
+          FacilityEntity,
+          'facility',
+          'facility.industry_id = industry.id',
+        )
         .select('DISTINCT industry.field_id', 'id')
         .getRawMany<{ id: string }>(),
     ]);
@@ -132,11 +148,16 @@ export class TypeOrmIndustryStore implements IndustryStore {
     }));
   }
 
-  async addField({ code, name }: FieldDraft) {
+  async addField({ name }: FieldDraft) {
     await rejectDuplicates(
       this.records.manager.transaction(async (manager) => {
-        if (await manager.existsBy(FieldEntity, { code }))
-          throw new IndustryError('duplicate');
+        const fields = await manager.find(FieldEntity, {
+          select: { code: true },
+        });
+        const code = nextCode(
+          fields.map((field) => field.code),
+          'LV',
+        );
         await manager.insert(FieldEntity, { code, name });
       }),
     );
@@ -154,18 +175,30 @@ export class TypeOrmIndustryStore implements IndustryStore {
   async removeField(id: string) {
     await this.records.manager.transaction(async (manager) => {
       await lockOne(manager, FieldEntity, id);
-      if (await manager.existsBy(IndustryEntity, { field: { id } }))
-        throw new IndustryError('in-use');
+      const used = await manager
+        .createQueryBuilder(FacilityEntity, 'facility')
+        .where(
+          'facility.industry_id IN (SELECT id FROM industry WHERE field_id = :id)',
+          { id },
+        )
+        .getExists();
+      if (used) throw new IndustryError('in-use');
+      await manager.delete(IndustryEntity, { field: { id } });
       await manager.delete(FieldEntity, { id });
     });
   }
 
-  async addIndustry({ code, name, fieldId }: IndustryDraft) {
+  async addIndustry({ name, fieldId }: IndustryDraft) {
     await rejectDuplicates(
       this.records.manager.transaction(async (manager) => {
-        await existingField(manager, fieldId);
-        if (await manager.existsBy(IndustryEntity, { code }))
-          throw new IndustryError('duplicate');
+        const field = await lockOne(manager, FieldEntity, fieldId);
+        const industries = await manager.find(IndustryEntity, {
+          select: { code: true },
+        });
+        const code = nextCode(
+          industries.map((industry) => industry.code),
+          `${field.code}-`,
+        );
         await manager.insert(IndustryEntity, {
           code,
           name,

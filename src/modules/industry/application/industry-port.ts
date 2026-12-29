@@ -7,7 +7,7 @@ export type ManagedIndustry = ManagedField & {
   fieldName: string;
 };
 
-export type FieldDraft = { code: string; name: string };
+export type FieldDraft = { name: string };
 export type FieldChange = { name?: string; isActive?: boolean };
 export type IndustryDraft = FieldDraft & { fieldId: string };
 export type IndustryChange = FieldChange & { fieldId?: string };

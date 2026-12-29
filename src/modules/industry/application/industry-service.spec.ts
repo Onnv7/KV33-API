@@ -39,29 +39,19 @@ it('projects only public field and industry properties', async () => {
     { field, industries: [industry] },
   ]);
 });
-it('trims codes and names before adding', async () => {
+it('trims names before adding', async () => {
   await service.addIndustry({
-    code: ' NG01 ',
     name: '  Ngành   mới ',
     fieldId: 'f',
   });
   expect(store.addIndustry).toHaveBeenCalledWith({
-    code: 'NG01',
     name: 'Ngành mới',
     fieldId: 'f',
   });
 });
 it.each([
-  ['field', () => service.addField({ code: 'LV001', name: 'Lĩnh vực' })],
-  ['field', () => service.addField({ code: 'LV1', name: ' ' })],
-  [
-    'industry',
-    () => service.addIndustry({ code: 'NG00001X', name: 'N', fieldId: 'f' }),
-  ],
-  [
-    'industry',
-    () => service.addIndustry({ code: 'N G', name: 'N', fieldId: 'f' }),
-  ],
+  ['field', () => service.addField({ name: ' ' })],
+  ['industry', () => service.addIndustry({ name: ' ', fieldId: 'f' })],
   ['field', () => service.updateField('f', {})],
 ])('rejects an invalid %s draft', async (_, call) => {
   await expect(call()).rejects.toMatchObject({ reason: 'invalid' });

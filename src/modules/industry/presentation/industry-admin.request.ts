@@ -2,10 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsString, ValidateIf } from 'class-validator';
 
 export class AddFieldRequest {
-  @ApiProperty({ maxLength: 4 })
-  @IsString()
-  code: string;
-
   @ApiProperty({ maxLength: 255 })
   @IsString()
   name: string;
@@ -24,10 +20,6 @@ export class UpdateFieldRequest {
 }
 
 export class AddIndustryRequest {
-  @ApiProperty({ maxLength: 7 })
-  @IsString()
-  code: string;
-
   @ApiProperty({ maxLength: 255 })
   @IsString()
   name: string;

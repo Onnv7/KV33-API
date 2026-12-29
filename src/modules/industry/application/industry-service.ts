@@ -6,12 +6,7 @@ import {
   type FieldChange,
   type IndustryChange,
 } from './industry-port';
-import {
-  FIELD_CODE_LENGTH,
-  INDUSTRY_CODE_LENGTH,
-  normalizeListCode,
-  normalizeListName,
-} from '../domain/industry-list';
+import { normalizeListName } from '../domain/industry-list';
 
 function category({ id, name, code }: Category) {
   return { id, name, code };
@@ -21,12 +16,6 @@ function validName(value: string) {
   const name = normalizeListName(value);
   if (name === null) throw new IndustryError('invalid');
   return name;
-}
-
-function validCode(value: string, maxLength: number) {
-  const code = normalizeListCode(value, maxLength);
-  if (code === null) throw new IndustryError('invalid');
-  return code;
 }
 
 function validChange<T extends FieldChange>(change: T): T {
@@ -75,9 +64,8 @@ export class IndustryService {
     return this.store.managedIndustries();
   }
 
-  async addField(draft: { code: string; name: string }) {
+  async addField(draft: { name: string }) {
     await this.store.addField({
-      code: validCode(draft.code, FIELD_CODE_LENGTH),
       name: validName(draft.name),
     });
   }
@@ -90,9 +78,8 @@ export class IndustryService {
     return this.store.removeField(id);
   }
 
-  async addIndustry(draft: { code: string; name: string; fieldId: string }) {
+  async addIndustry(draft: { name: string; fieldId: string }) {
     await this.store.addIndustry({
-      code: validCode(draft.code, INDUSTRY_CODE_LENGTH),
       name: validName(draft.name),
       fieldId: draft.fieldId,
     });
