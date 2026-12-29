@@ -10,7 +10,10 @@ import {
   FireSafetyApprovalStatus,
   OwnerType,
 } from '../../../shared/domain/enums';
-import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
+import {
+  FacilityFilterQuery,
+  PageSizeQuery,
+} from '../../../shared/http/dto/query.dto';
 import { FacilitySortQuery } from './facility-sort.request';
 import {
   CreateFacilityListRequest,
@@ -86,6 +89,29 @@ describe('facility list sort query validation', () => {
     { sortDir: '' },
   ])('rejects invalid sort input %j with a validation error', async (query) => {
     await expect(parseSort(query)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('facility list ward and officer filter validation', () => {
+  const parseFilter = (query: object) =>
+    pipe.transform(query, { type: 'query', metatype: FacilityFilterQuery });
+
+  it.each(['ward', 'officer'])(
+    'wraps a single %s value and keeps repeated values',
+    async (key) => {
+      await expect(parseFilter({ [key]: 'none' })).resolves.toMatchObject({
+        [key]: ['none'],
+      });
+      await expect(
+        parseFilter({ [key]: ['value-1', 'none'] }),
+      ).resolves.toMatchObject({ [key]: ['value-1', 'none'] });
+    },
+  );
+
+  it.each(['ward', 'officer'])('rejects non-string %s values', async (key) => {
+    await expect(parseFilter({ [key]: [{}] })).rejects.toMatchObject({
+      status: 400,
+    });
   });
 });
 

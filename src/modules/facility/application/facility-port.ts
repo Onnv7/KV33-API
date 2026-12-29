@@ -33,6 +33,8 @@ export type FacilityQuery = FacilitySort & {
   filters: {
     status?: FacilityRecordStatus[];
     industry?: string[];
+    ward?: string[];
+    officer?: string[];
     columns?: string[];
   };
 };

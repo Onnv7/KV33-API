@@ -74,4 +74,16 @@ export class FacilityFilterQuery {
   @IsString({ each: true })
   @IsOptional()
   industry?: string[];
+
+  @Transform(asArray)
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  ward?: string[];
+
+  @Transform(asArray)
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  officer?: string[];
 }

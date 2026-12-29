@@ -168,6 +168,32 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       );
     }
 
+    if (filters?.ward?.length) {
+      const wards = filters.ward.filter((ward) => ward !== 'none');
+      queryBuilder.andWhere(
+        new Brackets((query) => {
+          if (wards.length)
+            query.where('facility.ward IN (:...wards)', { wards });
+          if (filters.ward.includes('none'))
+            query.orWhere("(facility.ward IS NULL OR facility.ward = '')");
+        }),
+      );
+    }
+
+    if (filters?.officer?.length) {
+      const officerIds = filters.officer.filter((id) => id !== 'none');
+      queryBuilder.andWhere(
+        new Brackets((query) => {
+          if (officerIds.length)
+            query.where('historyAccount.id IN (:...officerIds)', {
+              officerIds,
+            });
+          if (filters.officer.includes('none'))
+            query.orWhere('historyAccount.id IS NULL');
+        }),
+      );
+    }
+
     applyColumnFilters(
       queryBuilder,
       await withColumnFacets(this.manager, ['facility'], filters ?? {}),

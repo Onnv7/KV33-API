@@ -68,6 +68,8 @@ export class FacilityListController extends AppController {
     LocalSwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
     LocalSwaggerQuery.FACILITY_COLUMNS_FILTER,
     LocalSwaggerQuery.FACILITY_INDUSTRY_FILTER,
+    LocalSwaggerQuery.FACILITY_WARD_FILTER,
+    LocalSwaggerQuery.FACILITY_OFFICER_FILTER,
   ])
   @Get('')
   async getAllFacilityList(
@@ -113,6 +115,8 @@ export class FacilityListController extends AppController {
     LocalSwaggerQuery.FACILITY_STATUS_FACILITY_FILTER,
     LocalSwaggerQuery.FACILITY_COLUMNS_FILTER,
     LocalSwaggerQuery.FACILITY_INDUSTRY_FILTER,
+    LocalSwaggerQuery.FACILITY_WARD_FILTER,
+    LocalSwaggerQuery.FACILITY_OFFICER_FILTER,
   ])
   @ApiParam(SwaggerConstant.ACCOUNT_ID)
   @Get('/account/:accountId')

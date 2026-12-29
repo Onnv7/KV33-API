@@ -278,3 +278,87 @@ it.each([
     ).not.toContain('facilityAppendixList');
   },
 );
+
+function bracketCalls(andWhere: jest.Mock) {
+  const where = jest.fn().mockReturnThis();
+  const orWhere = jest.fn().mockReturnThis();
+  for (const [condition] of andWhere.mock.calls as [unknown][]) {
+    if (condition instanceof Brackets)
+      condition.whereFactory({ where, orWhere } as never);
+  }
+  return { where, orWhere };
+}
+
+it.each([
+  [['Phường 1', 'Phường 2'], true, false],
+  [['none'], false, true],
+  [['Phường 1', 'none'], true, true],
+])(
+  'filters ward %j',
+  async (ward: string[], matchesValues: boolean, matchesEmpty: boolean) => {
+    const { store, queries } = repository();
+    await store.findAllWithFilters({
+      batchId: 'batch',
+      page: 1,
+      pageSize: 10,
+      filters: { ward },
+    });
+    const { where, orWhere } = bracketCalls(queries[0].andWhere);
+    const wards = ward.filter((value) => value !== 'none');
+    if (matchesValues)
+      expect(where).toHaveBeenCalledWith('facility.ward IN (:...wards)', {
+        wards,
+      });
+    else expect(where).not.toHaveBeenCalled();
+    if (matchesEmpty)
+      expect(orWhere).toHaveBeenCalledWith(
+        "(facility.ward IS NULL OR facility.ward = '')",
+      );
+    else expect(orWhere).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  [['account-1', 'account-2'], true, false],
+  [['none'], false, true],
+  [['account-1', 'none'], true, true],
+])(
+  'filters management officer %j on the batch history',
+  async (officer: string[], matchesValues: boolean, matchesEmpty: boolean) => {
+    const { store, queries } = repository();
+    await store.findAllWithFilters({
+      batchId: 'batch',
+      page: 1,
+      pageSize: 10,
+      filters: { officer },
+    });
+    expect(queries[0].andWhere).toHaveBeenCalledWith('batch.id = :batchId', {
+      batchId: 'batch',
+    });
+    const { where, orWhere } = bracketCalls(queries[0].andWhere);
+    const officerIds = officer.filter((value) => value !== 'none');
+    if (matchesValues)
+      expect(where).toHaveBeenCalledWith(
+        'historyAccount.id IN (:...officerIds)',
+        { officerIds },
+      );
+    else expect(where).not.toHaveBeenCalled();
+    if (matchesEmpty)
+      expect(orWhere).toHaveBeenCalledWith('historyAccount.id IS NULL');
+    else expect(orWhere).not.toHaveBeenCalled();
+  },
+);
+
+it('skips ward and officer conditions when the filters are empty', async () => {
+  const { store, queries } = repository();
+  await store.findAllWithFilters({
+    batchId: 'batch',
+    page: 1,
+    pageSize: 10,
+    filters: { ward: [], officer: [] },
+  });
+  const { where, orWhere } = bracketCalls(queries[0].andWhere);
+  expect(JSON.stringify([where.mock.calls, orWhere.mock.calls])).not.toMatch(
+    /facility\.ward|historyAccount/,
+  );
+});

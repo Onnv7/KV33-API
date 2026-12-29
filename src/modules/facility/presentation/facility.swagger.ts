@@ -114,4 +114,18 @@ export const SwaggerQuery = {
     type: String,
     isArray: true,
   },
+  FACILITY_WARD_FILTER: {
+    name: 'ward',
+    example: ['Phường 1', 'none'],
+    description: 'Ward list',
+    type: String,
+    isArray: true,
+  },
+  FACILITY_OFFICER_FILTER: {
+    name: 'officer',
+    example: ['19b6a5bc-7986-4652-a648-d1aa556c2cca', 'none'],
+    description: 'Management officer account id list',
+    type: String,
+    isArray: true,
+  },
 };
