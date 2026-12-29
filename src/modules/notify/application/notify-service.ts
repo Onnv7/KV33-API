@@ -116,7 +116,7 @@ export class NotifyService {
         if (url && next.webhookSecret) {
           await this.channel.setWebhook(token, url, next.webhookSecret);
         } else {
-          await this.channel.deleteWebhook(token);
+          await this.channel.deleteWebhook(token).catch(() => undefined);
         }
       }
       if (changed && current.token && current.webhookSecret) {
