@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { resolve } from 'node:path';
-import { DAILY_WORD_DIR_ENV, PUBLIC_URL_ENV } from '../../config/env.constant';
+import { DAILY_WORD_DIR_ENV } from '../../config/env.constant';
 import { DailyWordTemplateEntity } from '../../database/entities/daily-word-template.entity';
 import { DailyWordService } from './application/daily-word-service';
 import { AutomaticReportEvents } from './application/automatic-report-events';
@@ -31,7 +31,6 @@ import { DailyWordController } from './presentation/daily-word.controller';
             process.cwd(),
             config.get<string>(DAILY_WORD_DIR_ENV) || 'storage/daily-word',
           ),
-          Boolean(config.get<string>(PUBLIC_URL_ENV)?.trim()),
         ),
     },
     {

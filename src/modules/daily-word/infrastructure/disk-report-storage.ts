@@ -27,10 +27,7 @@ function missing(error: unknown) {
 export class DiskReportStorage implements ReportStorage {
   private pending: Promise<unknown> = Promise.resolve();
 
-  constructor(
-    private readonly directory: string,
-    private readonly retainYesterday = false,
-  ) {}
+  constructor(private readonly directory: string) {}
 
   private serial<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.pending.then(async () => {
@@ -210,9 +207,9 @@ export class DiskReportStorage implements ReportStorage {
   }
 
   cleanup(today: string) {
-    const cutoff = this.retainYesterday
-      ? new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10)
-      : today;
+    const cutoff = new Date(Date.parse(today) - 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     return this.serial(async () => {
       for (const { id, reportDate } of await this.files()) {
         const info = await this.info(id, reportDate);

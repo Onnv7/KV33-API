@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 it('keeps a report downloadable by a signed link across Vietnam midnight', async () => {
-  const storage = new DiskReportStorage(directory, true);
+  const storage = new DiskReportStorage(directory);
   const file = Buffer.from('report');
   const { id } = await storage.save('2026-12-28', '{dd}.{MM}', file, true);
   const created = new Date('2026-12-28T16:45:00Z');
@@ -78,7 +78,7 @@ it('replaces a report even after renaming it, and lists reports created today re
   );
 });
 
-it('cleans up before today in Vietnam using creation time, with the midnight boundary inclusive', async () => {
+it('keeps reports for two days in Vietnam using creation time, with the midnight boundary inclusive', async () => {
   const file = Buffer.from('report');
   const old = await reports.save('2026-12-28', '{dd}.{MM}', file, false);
   const recent = await reports.save('2026-12-27', '{dd}.{MM}', file, true);
@@ -86,7 +86,7 @@ it('cleans up before today in Vietnam using creation time, with the midnight bou
   const midnight = new Date('2026-12-27T17:00:00Z');
   await utimes(join(directory, old.id), beforeMidnight, beforeMidnight);
   await utimes(join(directory, recent.id), midnight, midnight);
-  await reports.cleanup('2026-12-28');
+  await reports.cleanup('2026-12-29');
   await expect(reports.read(old.id)).rejects.toMatchObject({
     reason: 'not-found',
   });

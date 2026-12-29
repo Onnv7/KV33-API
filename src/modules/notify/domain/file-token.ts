@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const lifetime = 24 * 60 * 60 * 1000;
+const lifetime = 48 * 60 * 60 * 1000;
 
 function signature(payload: string, secret: string) {
   return createHmac('sha256', secret)

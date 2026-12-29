@@ -2,14 +2,14 @@ import { createFileToken, readFileToken } from './file-token';
 
 const start = new Date('2026-12-29T12:00:00Z');
 
-it('accepts a signed file token until exactly 24 hours have elapsed', () => {
+it('accepts a signed file token until exactly 48 hours have elapsed', () => {
   const token = createFileToken('report.docx', 'file-secret', start);
   expect(readFileToken(token, 'file-secret', start)).toBe('report.docx');
   expect(
-    readFileToken(token, 'file-secret', new Date('2026-12-30T11:59:59Z')),
+    readFileToken(token, 'file-secret', new Date('2026-12-31T11:59:59Z')),
   ).toBe('report.docx');
   expect(
-    readFileToken(token, 'file-secret', new Date('2026-12-30T12:00:00Z')),
+    readFileToken(token, 'file-secret', new Date('2026-12-31T12:00:00Z')),
   ).toBeNull();
 });
 
