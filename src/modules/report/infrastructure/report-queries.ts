@@ -53,6 +53,7 @@ import type {
 
 const scheduledDay = 'DATE(schedule.latest)';
 const pending = `i.reportedAt IS NULL AND ${scheduledDay} <= :today`;
+const postponed = 'i.postponedAt IS NOT NULL';
 const reportedDay = vietnamDaySql('i.reportedAt');
 const late = `i.postponedAt IS NULL AND ${reportedDay} > ${scheduledDay}`;
 
@@ -180,7 +181,7 @@ function selectSchedule(query: Query) {
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
     .addSelect("DATE_FORMAT(schedule.latest, '%Y-%m-%d')", 'scheduledOn')
-    .addSelect('i.postponedAt IS NOT NULL', 'postponed')
+    .addSelect(postponed, 'postponed')
     .addSelect('facility.id', 'facilityId')
     .addSelect('facility.name', 'name')
     .addSelect(
@@ -196,17 +197,28 @@ const reportTables: ColumnTable[] = ['report', 'facility'];
 
 export async function queryPending(
   manager: EntityManager,
-  query: PendingQuery & FacetFilters,
+  query: PendingQuery,
   today: string,
 ) {
   const filters = await withColumnFacets(manager, reportTables, query);
-  const rows = selectSchedule(base(manager, filters))
-    .andWhere(pending, { today })
+  const rows = inRange(
+    selectSchedule(base(manager, filters)),
+    scheduledDay,
+    filters,
+  )
+    .addSelect('i.reportedAt', 'reportedAt')
     .orderBy(scheduledDay, 'ASC')
     .addOrderBy('i.id', 'ASC');
+  if (filters.state === 'postponed') rows.andWhere(postponed);
+  else rows.andWhere(pending, { today });
   const columns = await visibleColumns(manager, 'facility');
-  return selectPage(rows, filters, (row: RawSchedule) =>
-    scheduleOf(row, columns),
+  return selectPage(
+    rows,
+    filters,
+    (row: RawSchedule & { reportedAt: Date | null }) => ({
+      ...scheduleOf(row, columns),
+      reportedOn: row.reportedAt ? inspectionToday(row.reportedAt) : null,
+    }),
   );
 }
 
@@ -343,7 +355,7 @@ async function scheduleGroups(
   today: string,
 ): Promise<ScheduleGroup[]> {
   const rows = await inRange(base(manager, filters), scheduledDay, filters)
-    .andWhere(`(i.postponedAt IS NOT NULL OR (${pending}))`, { today })
+    .andWhere(`(${postponed} OR (${pending}))`, { today })
     .addSelect('COUNT(i.postponedAt)', 'postponed')
     .addSelect(`COUNT(CASE WHEN ${pending} THEN 1 END)`, 'pending')
     .groupBy('officer.id')

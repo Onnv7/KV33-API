@@ -6,7 +6,7 @@ import {
 } from '@nestjs/swagger';
 import { Allow } from 'class-validator';
 import { FacetFilterRequest } from '../../report/presentation/facet.request';
-import { PendingReportRequest } from '../../report/presentation/report.request';
+import { ReportPageRequest } from '../../report/presentation/report.request';
 import type {
   OutreachListQuery,
   OutreachSummaryQuery,
@@ -15,14 +15,14 @@ import type { OutreachInput } from '../domain/outreach-rules';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 
 class OutreachFilterRequest extends IntersectionType(
-  PickType(PendingReportRequest, ['officerId']),
+  PickType(ReportPageRequest, ['officerId']),
   PickType(FacetFilterRequest, ['ward', 'columns']),
 ) {}
 
 export class OutreachListRequest
   extends IntersectionType(
     OutreachFilterRequest,
-    PickType(PendingReportRequest, ['page', 'pageSize']),
+    PickType(ReportPageRequest, ['page', 'pageSize']),
   )
   implements OutreachListQuery
 {

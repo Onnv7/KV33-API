@@ -8,11 +8,13 @@ import { Transform } from 'class-transformer';
 import {
   Allow,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
+import { scheduleStates, type ScheduleState } from '../application/report-port';
 import { FacetFilterRequest } from './facet.request';
 
 class OfficerFilterRequest {
@@ -22,7 +24,7 @@ class OfficerFilterRequest {
   officerId?: string;
 }
 
-export class PendingReportRequest extends OfficerFilterRequest {
+export class ReportPageRequest extends OfficerFilterRequest {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @Allow()
   @Transform(({ value }: { value: unknown }) =>
@@ -43,9 +45,32 @@ export class PendingReportRequest extends OfficerFilterRequest {
 }
 
 export class FacetedPageRequest extends IntersectionType(
-  PendingReportRequest,
+  ReportPageRequest,
   FacetFilterRequest,
 ) {}
+
+export class PendingReportRequest extends FacetedPageRequest {
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'First scheduled day, inclusive. Requires to.',
+  })
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Last scheduled day, inclusive. Requires from.',
+  })
+  @IsOptional()
+  @IsString()
+  to?: string;
+
+  @ApiPropertyOptional({ enum: scheduleStates, default: 'pending' })
+  @IsOptional()
+  @IsIn(scheduleStates)
+  state?: ScheduleState;
+}
 
 export class ReportListRequest extends FacetedPageRequest {
   @ApiPropertyOptional({ format: 'date' })

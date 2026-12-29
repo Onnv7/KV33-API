@@ -7,7 +7,7 @@ import type {
   Facets,
 } from '../../report/application/facets';
 import type {
-  PendingQuery,
+  PageQuery,
   ReportPage,
   StoredSchedule,
   SummaryQuery,
@@ -22,7 +22,7 @@ export class PenaltyError extends Error {
   }
 }
 
-export type PenaltyListQuery = PendingQuery &
+export type PenaltyListQuery = PageQuery &
   FacetFilters &
   Partial<Pick<SummaryQuery, 'from' | 'to'>>;
 

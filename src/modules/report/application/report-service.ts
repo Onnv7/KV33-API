@@ -50,12 +50,19 @@ export class ReportService {
 
   async pending(actor: Actor, query: PendingQuery) {
     if (!validPage(query)) throw new ReportError('invalid');
+    const { from, to } = query;
+    if ((from === undefined) !== (to === undefined) || !validRange(from, to))
+      throw new ReportError('invalid');
     const clock = await this.clock();
     const rows = await this.store.pending(scope(actor, query), clock.today);
-    return pageOf(query, rows, (row) => ({
+    return pageOf(query, rows, ({ reportedOn, ...row }) => ({
       ...row,
       canReport:
-        saveFailure(actor, reportState(row, null, false), clock) === null,
+        saveFailure(
+          actor,
+          reportState(row, reportedOn ?? null, false),
+          clock,
+        ) === null,
     }));
   }
 

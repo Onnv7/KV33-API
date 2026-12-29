@@ -1,6 +1,6 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
-import type { PendingQuery, SummaryQuery } from '../application/report-port';
+import type { PageQuery, SummaryQuery } from '../application/report-port';
 
 type Query = SelectQueryBuilder<InspectionEntity>;
 
@@ -52,7 +52,7 @@ export function withReportedDay(query: Query) {
 
 export async function selectPage<Raw, Row>(
   query: Query,
-  { page, pageSize }: PendingQuery,
+  { page, pageSize }: PageQuery,
   map: (row: Raw) => Row,
 ) {
   const totalItems = await query.getCount();

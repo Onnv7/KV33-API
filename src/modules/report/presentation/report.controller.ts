@@ -50,7 +50,7 @@ export class ReportController {
   constructor(private readonly reports: ReportService) {}
 
   @ApiConfigApp({
-    summary: 'List pending reports',
+    summary: 'List schedules awaiting a report or marked as postponed',
     dataType: PendingReportPageResponse,
     roles: readers,
   })

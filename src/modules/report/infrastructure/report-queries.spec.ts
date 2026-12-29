@@ -1,7 +1,7 @@
-import type { EntityManager } from 'typeorm';
+import { Brackets, type EntityManager } from 'typeorm';
 import { FacilityStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
-import { queryReportGroups, rawFlag } from './report-queries';
+import { queryPending, queryReportGroups, rawFlag } from './report-queries';
 import {
   findSumColumns,
   selectColumnFacets,
@@ -65,18 +65,110 @@ const raw = {
 
 function builder() {
   return {
+    expressionMap: { joinAttributes: [] },
     select: jest.fn().mockReturnThis(),
     addSelect: jest.fn<unknown, [string, string]>().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(),
     leftJoin: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
     addGroupBy: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
+    addOrderBy: jest.fn().mockReturnThis(),
     setParameters: jest.fn().mockReturnThis(),
+    getCount: jest.fn().mockResolvedValue(3),
+    getMany: jest.fn().mockResolvedValue([]),
+    offset: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
     getRawMany: jest.fn().mockResolvedValue([raw]),
   };
 }
+
+function pendingManager(query: ReturnType<typeof builder>) {
+  return {
+    createQueryBuilder: () => query,
+    getRepository: () => ({ createQueryBuilder: builder }),
+  } as unknown as EntityManager;
+}
+
+it.each([
+  ['pending', 'i.reportedAt IS NULL AND DATE(schedule.latest) <= :today'],
+  ['postponed', 'i.postponedAt IS NOT NULL'],
+] as const)(
+  'pages %s schedules using the summary range and facets',
+  async (state, predicate) => {
+    const filters = {
+      ...range,
+      page: 2,
+      pageSize: 2,
+      officerId: 'officer',
+      ward: 'none',
+      columns: ['insurance-id:true'],
+      state,
+    };
+    jest.mocked(withColumnFacets).mockResolvedValue({
+      ...filters,
+      columnFacets: [{ table: 'report', column }],
+    });
+    const query = builder();
+    const manager = pendingManager(query);
+    const today = '2026-12-25';
+
+    const result = await queryPending(manager, filters, today);
+
+    expect(withColumnFacets).toHaveBeenCalledWith(
+      manager,
+      ['report', 'facility'],
+      filters,
+    );
+    expect(query.andWhere.mock.calls).toEqual(
+      expect.arrayContaining([
+        ['officer.id = :officerId', { officerId: 'officer' }],
+        ["NULLIF(TRIM(facility.ward), '') IS NULL"],
+        [expect.any(Brackets)],
+        ['DATE(schedule.latest) >= :from', { from: range.from }],
+        ['DATE(schedule.latest) <= :to', { to: range.to }],
+        state === 'pending' ? [predicate, { today }] : [predicate],
+      ]),
+    );
+    expect(
+      query.andWhere.mock.calls.map(([sql]: [unknown]) => sql),
+    ).not.toContain(
+      state === 'pending'
+        ? 'i.postponedAt IS NOT NULL'
+        : 'i.reportedAt IS NULL AND DATE(schedule.latest) <= :today',
+    );
+    expect(query.orderBy).toHaveBeenCalledWith('DATE(schedule.latest)', 'ASC');
+    expect(query.addOrderBy).toHaveBeenCalledWith('i.id', 'ASC');
+    expect(query.getCount).toHaveBeenCalledTimes(1);
+    expect(query.offset).toHaveBeenCalledWith(2);
+    expect(query.limit).toHaveBeenCalledWith(2);
+    expect(result.totalItems).toBe(3);
+  },
+);
+
+it('keeps the unbounded due and unreported query when no range or state is supplied', async () => {
+  const filters = { page: 1, pageSize: 10, keyword: 'station' };
+  jest.mocked(withColumnFacets).mockResolvedValue({
+    ...filters,
+    columnFacets: [],
+  });
+  const query = builder();
+  const manager = pendingManager(query);
+
+  await queryPending(manager, filters, '2026-12-25');
+
+  expect(query.andWhere).toHaveBeenCalledTimes(2);
+  expect(query.andWhere).toHaveBeenCalledWith(
+    expect.stringContaining('LOCATE(:keyword, facility.name)'),
+    { keyword: 'station' },
+  );
+  expect(query.andWhere).toHaveBeenCalledWith(
+    'i.reportedAt IS NULL AND DATE(schedule.latest) <= :today',
+    { today: '2026-12-25' },
+  );
+});
 
 beforeEach(() => {
   jest.mocked(findSumColumns).mockResolvedValue([numericColumn]);

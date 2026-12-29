@@ -43,18 +43,25 @@ export type ReportFacetTotals = {
   facilities: number;
   sums: Record<string, number>;
 };
-export type PendingQuery = {
+export type PageQuery = {
   page: number;
   pageSize: number;
   officerId?: string;
   keyword?: string;
 };
-export type ReportListQuery = PendingQuery &
+export const scheduleStates = ['pending', 'postponed'] as const;
+export type ScheduleState = (typeof scheduleStates)[number];
+
+type FacetedReportPage = PageQuery &
   FacetFilters &
-  Partial<Pick<SummaryQuery, 'from' | 'to'>> & {
-    onlyLate?: boolean;
-    withoutPenalty?: boolean;
-  };
+  Partial<Pick<SummaryQuery, 'from' | 'to'>>;
+
+export type PendingQuery = FacetedReportPage & { state?: ScheduleState };
+
+export type ReportListQuery = FacetedReportPage & {
+  onlyLate?: boolean;
+  withoutPenalty?: boolean;
+};
 
 export type StoredSchedule = {
   id: string;
@@ -84,13 +91,17 @@ export type StoredReport = StoredSchedule & {
   lastUpdate: LastUpdate;
 };
 
+export type StoredPendingSchedule = StoredSchedule & {
+  reportedOn?: string | null;
+};
+
 export type ReportPage<T> = { items: T[]; totalItems: number };
 
 export interface ReportStore {
   pending(
     query: PendingQuery,
     today: string,
-  ): Promise<ReportPage<StoredSchedule>>;
+  ): Promise<ReportPage<StoredPendingSchedule>>;
   list(query: ReportListQuery): Promise<ReportPage<StoredReport>>;
   groups(
     query: SummaryQuery,

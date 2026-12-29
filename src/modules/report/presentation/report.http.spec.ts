@@ -4,6 +4,7 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { FacilityStatus, Role } from '../../../shared/domain/enums';
@@ -455,6 +456,78 @@ describe('Report HTTP contract', () => {
     });
   });
 
+  it.each(['pending', 'postponed', undefined])(
+    'passes the scheduled day range and facets to the pending store (%s)',
+    async (state) => {
+      role = Role.LEADER;
+      const filters = {
+        ...range,
+        officerId: 'officer-2',
+        field: 'field-1',
+        industry: 'industry-1',
+        ward: 'Ward One',
+        type: 'PERIODIC',
+        officer: 'officer-2',
+        columns: [
+          'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa:true',
+          'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb:none',
+        ],
+      };
+      await api()
+        .get(`${path}/pending`)
+        .query({ ...filters, ...(state && { state }), page: 2, pageSize: 3 })
+        .expect(200);
+      expect(store.pending).toHaveBeenCalledWith(
+        { ...filters, state, page: 2, pageSize: 3 },
+        '2026-12-25',
+      );
+    },
+  );
+
+  it('documents the schedule range, states, and facets for the pending endpoint', () => {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    expect(document.paths[`${path}/pending`].get?.parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'from',
+          required: false,
+          schema: { type: 'string', format: 'date' },
+        }),
+        expect.objectContaining({
+          name: 'to',
+          required: false,
+          schema: { type: 'string', format: 'date' },
+        }),
+        expect.objectContaining({
+          name: 'state',
+          required: false,
+          schema: {
+            type: 'string',
+            enum: ['pending', 'postponed'],
+            default: 'pending',
+          },
+        }),
+        expect.objectContaining({ name: 'columns', required: false }),
+      ]),
+    );
+  });
+
+  it.each([
+    { from: range.from },
+    { to: range.to },
+    { from: range.to, to: range.from },
+    { from: '2026-02-29', to: range.to },
+    { from: range.from, to: '2026-12-25T00:00:00Z' },
+    { from: '', to: '' },
+    { state: 'reported' },
+  ])('rejects invalid pending range or state (%j)', async (query) => {
+    await api().get(`${path}/pending`).query(query).expect(400);
+    expect(store.pending).not.toHaveBeenCalled();
+  });
+
   it.each([path, `${path}/summary`])(
     'rejects invalid and reversed days on %s',
     async (url) => {
@@ -541,12 +614,14 @@ describe('Report HTTP contract', () => {
   });
 
   it.each(['columns=bad', 'field=A&field=B', `ward=${'a'.repeat(101)}`])(
-    'rejects invalid facet filters on both endpoints (%s)',
+    'rejects invalid facet filters on all list and summary endpoints (%s)',
     async (filter) => {
       await api().get(`${path}?${filter}`).expect(400);
       await api().get(`${path}/summary?${filter}`).query(range).expect(400);
+      await api().get(`${path}/pending?${filter}`).expect(400);
       expect(store.list).not.toHaveBeenCalled();
       expect(store.groups).not.toHaveBeenCalled();
+      expect(store.pending).not.toHaveBeenCalled();
     },
   );
 
@@ -574,6 +649,22 @@ describe('Report HTTP contract', () => {
     await api().get(`${path}/pending`).query(query).expect(400);
     expect(store.list).not.toHaveBeenCalled();
     expect(store.pending).not.toHaveBeenCalled();
+  });
+
+  it('preserves the pending response shape for previously reported postponed schedules', async () => {
+    role = Role.INSPECTION_OFFICER;
+    const row = { ...schedule, postponed: true };
+    const stored = { ...row, reportedOn: '2026-12-24' };
+    store.pending.mockResolvedValue({ items: [stored], totalItems: 1 });
+    await api()
+      .get(`${path}/pending`)
+      .query({ state: 'postponed' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toHaveProperty('data.items', [
+          { ...row, canReport: false },
+        ]);
+      });
   });
 
   it('returns the pending row and derives its permissions from the service clock', async () => {

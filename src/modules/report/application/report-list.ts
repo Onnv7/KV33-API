@@ -3,7 +3,7 @@ import {
   parseInspectionDay,
   type Actor,
 } from '../../inspection/domain/inspection-schedule';
-import type { PendingQuery, ReportPage } from './report-port';
+import type { PageQuery, ReportPage } from './report-port';
 
 export function validRange(from?: string, to?: string) {
   return !(
@@ -14,7 +14,7 @@ export function validRange(from?: string, to?: string) {
   );
 }
 
-export function validPage({ page, pageSize, keyword }: PendingQuery) {
+export function validPage({ page, pageSize, keyword }: PageQuery) {
   return !(
     !Number.isSafeInteger(page) ||
     page < 1 ||
@@ -38,7 +38,7 @@ export function scope<T extends { officerId?: string }>(
 }
 
 export function pageOf<T, R>(
-  { page, pageSize }: PendingQuery,
+  { page, pageSize }: PageQuery,
   { items, totalItems }: ReportPage<T>,
   map: (item: T) => R,
 ) {
