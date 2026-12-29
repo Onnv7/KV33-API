@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   mkdir,
+  open,
   readdir,
   readFile,
   rename,
@@ -26,7 +27,10 @@ function missing(error: unknown) {
 export class DiskReportStorage implements ReportStorage {
   private pending: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly directory: string) {}
+  constructor(
+    private readonly directory: string,
+    private readonly retainYesterday = false,
+  ) {}
 
   private serial<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.pending.then(async () => {
@@ -166,6 +170,29 @@ export class DiskReportStorage implements ReportStorage {
     });
   }
 
+  stream(id: string) {
+    const reportDate = reportDateOf(id);
+    return this.serial(async () => {
+      const info = await this.info(id, reportDate);
+      if (!info)
+        throw new DailyWordError(
+          'Không tìm thấy tệp báo cáo Word.',
+          'not-found',
+        );
+      try {
+        const handle = await open(this.path(id), 'r');
+        return { file: handle.createReadStream(), fileName: id.slice(12) };
+      } catch (error) {
+        if (missing(error))
+          throw new DailyWordError(
+            'Không tìm thấy tệp báo cáo Word.',
+            'not-found',
+          );
+        throw error;
+      }
+    });
+  }
+
   remove(id: string) {
     reportDateOf(id);
     return this.serial(async () => {
@@ -183,10 +210,13 @@ export class DiskReportStorage implements ReportStorage {
   }
 
   cleanup(today: string) {
+    const cutoff = this.retainYesterday
+      ? new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10)
+      : today;
     return this.serial(async () => {
       for (const { id, reportDate } of await this.files()) {
         const info = await this.info(id, reportDate);
-        if (info && isExpired(info.stats.mtime, today)) await this.delete(id);
+        if (info && isExpired(info.stats.mtime, cutoff)) await this.delete(id);
       }
     });
   }

@@ -64,6 +64,14 @@ import { PenaltyModule } from './modules/penalty/penalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
 import { FiguresModule } from './modules/figures/figures.module';
 import { DailyWordModule } from './modules/daily-word/daily-word.module';
+import { NotifyModule } from './modules/notify/notify.module';
+import { NotifyChannelEntity } from './database/entities/notify-channel.entity';
+import { NotifyCommandEntity } from './database/entities/notify-command.entity';
+import { NotifyLinkCodeEntity } from './database/entities/notify-link-code.entity';
+import { NotifyLinkEntity } from './database/entities/notify-link.entity';
+import { NotifyLogEntity } from './database/entities/notify-log.entity';
+import { NotifyReminderEntity } from './database/entities/notify-reminder.entity';
+import { NotifyTemplateEntity } from './database/entities/notify-template.entity';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
@@ -85,6 +93,7 @@ const childModuleList = [
   OutreachModule,
   FiguresModule,
   DailyWordModule,
+  NotifyModule,
   CatalogModule,
   TableColumnModule,
 ];
@@ -122,6 +131,13 @@ const entityList = [
   PenaltyEntity,
   OutreachEntity,
   DailyFiguresEntity,
+  NotifyChannelEntity,
+  NotifyCommandEntity,
+  NotifyLinkCodeEntity,
+  NotifyLinkEntity,
+  NotifyLogEntity,
+  NotifyReminderEntity,
+  NotifyTemplateEntity,
 ];
 
 const guardList = [JwtGuard, RoleGuard];

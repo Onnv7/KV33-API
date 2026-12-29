@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp, rm, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { dayInVietnam } from '../domain/calendar';
 import { DiskReportStorage } from './disk-report-storage';
 
@@ -15,6 +16,24 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
+});
+
+it('keeps a report downloadable by a signed link across Vietnam midnight', async () => {
+  const storage = new DiskReportStorage(directory, true);
+  const file = Buffer.from('report');
+  const { id } = await storage.save('2026-12-28', '{dd}.{MM}', file, true);
+  const created = new Date('2026-12-28T16:45:00Z');
+  await utimes(join(directory, id), created, created);
+
+  await storage.cleanup('2026-12-29');
+  expect(await storage.list('2026-12-29')).toEqual([]);
+  const download = await storage.stream(id);
+  expect(await buffer(download.file)).toEqual(file);
+
+  await storage.cleanup('2026-12-30');
+  await expect(storage.stream(id)).rejects.toMatchObject({
+    reason: 'not-found',
+  });
 });
 
 it('replaces a report even after renaming it, and lists reports created today regardless of report date', async () => {

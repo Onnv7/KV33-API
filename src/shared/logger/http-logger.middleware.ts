@@ -3,6 +3,7 @@ import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 
 import { AppLoggerProvider } from './logger.provider';
+import { redactNotifyUrl } from '../http/sensitive-route';
 
 @Injectable()
 export class HttpLoggerMiddleware implements NestMiddleware {
@@ -15,7 +16,8 @@ export class HttpLoggerMiddleware implements NestMiddleware {
       const duration = Date.now() - start;
 
       this.logger.http(
-        `${req.method} ${req.originalUrl} ` + `${res.statusCode} ${duration}ms`,
+        `${req.method} ${redactNotifyUrl(req.originalUrl)} ` +
+          `${res.statusCode} ${duration}ms`,
       );
     });
 

@@ -21,6 +21,26 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  NOTIFY_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 770,
+    subErrorMessage: 'Thông tin bot thông báo không hợp lệ.',
+  },
+  NOTIFY_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    subErrorCode: 771,
+    subErrorMessage: 'Không tìm thấy dữ liệu bot thông báo.',
+  },
+  NOTIFY_CONFLICT: {
+    errorCode: ErrorCode.EXISTED,
+    subErrorCode: 772,
+    subErrorMessage: 'Dữ liệu bot thông báo đã tồn tại.',
+  },
+  NOTIFY_PROVIDER: {
+    errorCode: ErrorCode.SERVER_ERROR,
+    subErrorCode: 773,
+    subErrorMessage: 'Không thể hoàn thành yêu cầu với Zalo.',
+  },
   DAILY_WORD_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     subErrorCode: 760,

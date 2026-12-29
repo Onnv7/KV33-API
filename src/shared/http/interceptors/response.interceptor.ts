@@ -4,8 +4,10 @@ import {
   Injectable,
   Logger,
   NestInterceptor,
+  StreamableFile,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
+import { redactNotifyUrl, sensitiveResponseMetadata } from '../sensitive-route';
 
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<T, any> {
@@ -18,11 +20,16 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, any> {
       .switchToHttp()
       .getRequest<{ method: string; originalUrl: string }>();
     this.logger.log(
-      `Incoming request: ${request.method} ${request.originalUrl}`,
+      `Incoming request: ${request.method} ${redactNotifyUrl(request.originalUrl)}`,
     );
+    const sensitive: unknown =
+      Reflect.getMetadata(sensitiveResponseMetadata, context.getHandler()) ??
+      Reflect.getMetadata(sensitiveResponseMetadata, context.getClass());
     return next.handle().pipe(
       map((responseData) => {
-        this.logger.log(`Outgoing response: ${JSON.stringify(responseData)}`);
+        if (responseData instanceof StreamableFile) return responseData;
+        if (!sensitive)
+          this.logger.log(`Outgoing response: ${JSON.stringify(responseData)}`);
         return {
           success: true,
           ...responseData,

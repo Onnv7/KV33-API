@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JWT_ACCESS_TOKEN_SECRET_ENV } from '../../../config/env.constant';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import type { PayloadToken } from '../domain/token-payload';
@@ -18,7 +19,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.getOrThrow<string>('JWT_ACCESS_TOKEN_SECRET'),
+      secretOrKey: config.getOrThrow<string>(JWT_ACCESS_TOKEN_SECRET_ENV),
     });
   }
 

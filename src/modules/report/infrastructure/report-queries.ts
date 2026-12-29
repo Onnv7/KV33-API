@@ -222,6 +222,59 @@ export async function queryPending(
   );
 }
 
+export async function queryNotificationSchedule(
+  manager: EntityManager,
+  range: Pick<SummaryQuery, 'officerId' | 'from' | 'to'>,
+) {
+  return inRange(
+    base(manager, { officerId: range.officerId, columnFacets: [] }),
+    scheduledDay,
+    range,
+  )
+    .innerJoin('i.type', 'type')
+    .select('facility.name', 'name')
+    .addSelect('facility.ward', 'ward')
+    .addSelect('type.name', 'type')
+    .addSelect(postponed, 'postponed')
+    .orderBy(scheduledDay, 'ASC')
+    .addOrderBy('i.id', 'ASC')
+    .getRawMany<{
+      name: string;
+      ward: string | null;
+      type: string;
+      postponed: number | string;
+    }>();
+}
+
+export function countNotificationInspections(
+  manager: EntityManager,
+  day: string,
+) {
+  return reported(inspectionVisitQuery(manager, {}), {
+    from: day,
+    to: day,
+  }).getCount();
+}
+
+export async function queryNotificationPendingOfficers(
+  manager: EntityManager,
+  today: string,
+) {
+  const rows = await base(manager, { columnFacets: [] })
+    .andWhere(pending, { today })
+    .addSelect('COUNT(*)', 'count')
+    .groupBy('officer.id')
+    .addGroupBy('profile.firstName')
+    .addGroupBy('profile.lastName')
+    .addGroupBy('officer.username')
+    .orderBy('officerName', 'ASC')
+    .getRawMany<{ officerName: string; count: string | number }>();
+  return rows.map(({ officerName, count }) => ({
+    name: officerName,
+    count: Number(count),
+  }));
+}
+
 export async function queryReports(
   manager: EntityManager,
   query: ReportListQuery,

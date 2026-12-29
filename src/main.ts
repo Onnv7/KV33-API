@@ -1,4 +1,5 @@
 import { importBodyParser } from './modules/inspection/presentation/import-body-parser';
+import { webhookBodyParser } from './modules/notify/presentation/webhook-body-parser';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -16,6 +17,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.use('/api/inspection/import', importBodyParser);
+  app.use(webhookBodyParser);
 
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',

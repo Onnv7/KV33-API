@@ -2,6 +2,7 @@ import {
   DailyWordError,
   defaultOutputName,
   type Outline,
+  type ReportFile,
   type TemplateSettings,
 } from '../domain/daily-word';
 import {
@@ -212,15 +213,17 @@ export class DailyWordService {
     return this.reports.cleanup(dayInVietnam(this.now()));
   }
 
-  async runAutomatic() {
+  async runAutomatic(): Promise<ReportFile | null> {
+    const result: { report: ReportFile | null } = { report: null };
     await this.templates.autoRun(async (template) => {
       const date = automaticReportDay(
         this.now(),
         template.autoTime,
         template.lastAutoRun,
       );
-      if (date) await this.generate(template, date, true);
+      if (date) result.report = await this.generate(template, date, true);
       return date;
     });
+    return result.report;
   }
 }
