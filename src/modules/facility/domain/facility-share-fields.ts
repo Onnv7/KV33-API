@@ -46,11 +46,11 @@ export function facilityShareFields(
     facilityRecordStatus:
       (history && statusLabels[history.facilityRecordStatus]) ||
       'Không xác định',
-    facilityCodes:
-      pc07RecordCode || commandCode
-        ? `${pc07RecordCode || empty} / ${commandCode || empty}`
-        : empty,
-    address: [streetName, neighborhood, ward].filter(Boolean).join(', '),
+    pc07Code: pc07RecordCode,
+    commandCenterCode: commandCode,
+    streetName,
+    neighborhood,
+    ward,
     industry: facility.industry?.name,
     managementOfficer: fullName(history?.account),
     field: facility.industry?.field?.name,

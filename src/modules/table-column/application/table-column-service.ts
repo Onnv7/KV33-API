@@ -152,15 +152,13 @@ export class TableColumnService {
           groupIds.size !== groups.length ||
           groups.some((group) => !groupIds.has(group.id)) ||
           new Set(ids).size !== ids.length ||
-          ids.some(
-            (id) =>
-              !columns.some((column) => column.id === id && !column.builtin),
-          )
+          ids.some((id) => !columns.some((column) => column.id === id))
         )
           throw new TableColumnError('invalid');
-        const updates = columns
-          .filter((column) => !column.builtin)
-          .map((column): typeof column => ({ ...column, groupId: null }));
+        const updates = columns.map((column): typeof column => ({
+          ...column,
+          groupId: null,
+        }));
         for (const group of layout) {
           const selected = group.columnIds.map((id) =>
             updates.find((column) => column.id === id),
@@ -273,9 +271,8 @@ export class TableColumnService {
 
         if (
           input.groupId !== undefined &&
-          (column.builtin ||
-            (input.groupId !== null &&
-              !groups.some((group) => group.id === input.groupId)))
+          input.groupId !== null &&
+          !groups.some((group) => group.id === input.groupId)
         )
           throw new TableColumnError('invalid');
         const hidden = input.hidden ?? column.hidden;

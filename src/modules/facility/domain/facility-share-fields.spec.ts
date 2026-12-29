@@ -59,11 +59,14 @@ it('lists built-in columns in layout order and ends with the field', () => {
   ).toEqual([
     { label: 'Tên cơ sở', value: 'Cơ sở A' },
     { label: 'Trạng thái hồ sơ', value: 'Đang hiệu lực' },
-    { label: 'Mã PC07 / Mã Trung tâm chỉ huy', value: 'PC07-1 / —' },
-    { label: 'Địa chỉ', value: '1 Lê Lợi, Bến Nghé' },
+    { label: 'Mã PC07', value: 'PC07-1' },
+    { label: 'Mã Trung tâm chỉ huy', value: '—' },
+    { label: 'Số nhà, đường', value: '1 Lê Lợi' },
+    { label: 'Khu phố', value: '—' },
+    { label: 'Phường', value: 'Bến Nghé' },
+    { label: 'Lĩnh vực', value: 'Thương mại' },
     { label: 'Ngành nghề', value: 'Chợ' },
     { label: 'Cán bộ quản lý', value: 'Lê An' },
-    { label: 'Lĩnh vực', value: 'Thương mại' },
   ]);
 });
 
@@ -77,7 +80,7 @@ it('shows a dash for every empty built-in value', () => {
     facilityShareFields(defaultColumns('facility'), empty, 'batch').map(
       ({ value }) => value,
     ),
-  ).toEqual(['B', 'Không xác định', '—', '—', '—', '—', '—']);
+  ).toEqual(['B', 'Không xác định', '—', '—', '—', '—', '—', '—', '—', '—']);
 });
 
 it('follows layout order and labels and includes hidden columns', () => {

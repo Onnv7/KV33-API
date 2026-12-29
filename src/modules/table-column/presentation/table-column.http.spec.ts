@@ -207,7 +207,10 @@ describe('Table column HTTP contract', () => {
           { id: second.id, columnIds: [] },
         ],
       })
-      .expect(400);
+      .expect(200);
+    expect(columns.find((column) => column.id === 'name').groupId).toBe(
+      first.id,
+    );
     await api().delete(`${path}/groups/${second.id}`).expect(200);
     expect(columns.find((column) => column.id === a.id).groupId).toBeNull();
     expect(columns.find((column) => column.id === c.id).groupId).toBeNull();
@@ -595,7 +598,7 @@ describe('Table column HTTP contract', () => {
     expect(response.body).toMatchObject({ data: reversed });
   });
   it('updates built-in constraints and keeps them through rename, hide and reorder', async () => {
-    const endpoint = `${path}/facilityCodes`;
+    const endpoint = `${path}/pc07Code`;
     await api()
       .put(endpoint)
       .send({
@@ -620,7 +623,7 @@ describe('Table column HTTP contract', () => {
         .expect(200);
       expect((response.body as { data: TableColumn[] }).data).toContainEqual(
         expect.objectContaining({
-          id: 'facilityCodes',
+          id: 'pc07Code',
           hidden: true,
           label: 'Codes',
           rules: {
@@ -648,10 +651,7 @@ describe('Table column HTTP contract', () => {
     { fields: [{ key: 'pc07RecordCode', required: null }] },
     { fields: [{ key: 'pc07RecordCode', maxLength: 256 }] },
   ])('returns the existing invalid error for field input %j', async (body) => {
-    const response = await api()
-      .put(`${path}/facilityCodes`)
-      .send(body)
-      .expect(400);
+    const response = await api().put(`${path}/pc07Code`).send(body).expect(400);
     expect(response.body).toMatchObject({ error: { subErrorCode: 741 } });
   });
 
@@ -666,19 +666,22 @@ describe('Table column HTTP contract', () => {
       .expect(400);
     await api().post(path).send(input).expect(201);
     await api().put(`${path}/${custom().id}`).send({ fields: [] }).expect(400);
-    usage.set('address', { usageCount: 1, emptyCount: 4, usedOptionIds: [] });
+    usage.set('ward', { usageCount: 1, emptyCount: 4, usedOptionIds: [] });
     const response = await api()
-      .put(`${path}/address`)
+      .put(`${path}/ward`)
       .send({ fields: [{ key: 'ward', required: true }] })
       .expect(200);
     expect(response.body).toMatchObject({ message: 'Đã cập nhật cột.' });
   });
 
   it('checks lowered built-in length limits even while hidden and names the field', async () => {
-    await api().put(`${path}/facilityCodes`).send({ hidden: true }).expect(200);
+    await api()
+      .put(`${path}/commandCenterCode`)
+      .send({ hidden: true })
+      .expect(200);
     conflicts = { duplicates: [], outOfRange: 2 };
     const response = await api()
-      .put(`${path}/facilityCodes`)
+      .put(`${path}/commandCenterCode`)
       .send({ fields: [{ key: 'commandCenterCode', maxLength: 10 }] })
       .expect(400);
     expect(response.body).toMatchObject({
@@ -689,6 +692,8 @@ describe('Table column HTTP contract', () => {
         ) as unknown,
       },
     });
-    expect(columns.find(({ id }) => id === 'facilityCodes').rules).toEqual({});
+    expect(columns.find(({ id }) => id === 'commandCenterCode').rules).toEqual(
+      {},
+    );
   });
 });

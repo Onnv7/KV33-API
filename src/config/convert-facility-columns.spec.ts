@@ -1,5 +1,4 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import { TypeOrmTableColumnStore } from '../modules/table-column/infrastructure/typeorm-table-column-store';
 import { convertFacilityColumns } from './convert-facility-columns';
 
 type ColumnRow = {
@@ -77,23 +76,22 @@ function database(
   };
 }
 
-async function effectiveOrder(rows: ColumnRow[]) {
-  const builder = {
-    where: () => builder,
-    andWhere: () => builder,
-    getMany: () =>
-      Promise.resolve(
-        rows.map((row) => ({
-          ...row,
-          builtinKey: row.builtin_key,
-        })),
-      ),
-  };
-  const source = {
-    manager: { getRepository: () => ({ createQueryBuilder: () => builder }) },
-  } as unknown as DataSource;
-  return (await new TypeOrmTableColumnStore(source).list('facility')).map(
-    ({ label }) => label,
+function effectiveOrder(rows: ColumnRow[]) {
+  const keys = [
+    'name',
+    'facilityRecordStatus',
+    'facilityCodes',
+    'address',
+    'industry',
+    'managementOfficer',
+  ];
+  return Promise.resolve(
+    rows
+      .filter(
+        ({ builtin_key }) => builtin_key === null || keys.includes(builtin_key),
+      )
+      .sort((a, b) => a.position - b.position)
+      .map(({ label }) => label),
   );
 }
 

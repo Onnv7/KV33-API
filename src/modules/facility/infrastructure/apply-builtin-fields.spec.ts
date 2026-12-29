@@ -98,7 +98,7 @@ it.each(['single', 'list', 'update'])(
   'enforces hidden column limits on %s',
   async (operation) => {
     const { facility, write, manager } = setup({
-      facilityCodes: { fields: { commandCenterCode: { maxLength: 1 } } },
+      commandCenterCode: { fields: { commandCenterCode: { maxLength: 1 } } },
     });
     await expect(write(operation, facility())).rejects.toMatchObject({
       reason: 'invalid-value',
@@ -113,19 +113,11 @@ it.each(['single', 'list', 'update'])(
   'saves empty optional values as null on %s',
   async (operation) => {
     const { facility, write, manager } = setup({
-      facilityCodes: {
-        fields: {
-          pc07RecordCode: { required: false },
-          commandCenterCode: { required: false },
-        },
-      },
-      address: {
-        fields: {
-          streetName: { required: false },
-          neighborhood: { required: false },
-          ward: { required: false },
-        },
-      },
+      pc07Code: { fields: { pc07RecordCode: { required: false } } },
+      commandCenterCode: { fields: { commandCenterCode: { required: false } } },
+      streetName: { fields: { streetName: { required: false } } },
+      neighborhood: { fields: { neighborhood: { required: false } } },
+      ward: { fields: { ward: { required: false } } },
       industry: { fields: { industryId: { required: false } } },
     });
     await write(

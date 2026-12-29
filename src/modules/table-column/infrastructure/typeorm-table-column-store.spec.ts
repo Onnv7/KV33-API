@@ -109,12 +109,12 @@ it('persists field overrides in rules and restores them after rename, hide and r
   } as unknown as DataSource;
   const store = new TypeOrmTableColumnStore(source);
   const service = new TableColumnService(store);
-  await service.update('facility', 'facilityCodes', { color: 'blue' });
+  await service.update('facility', 'pc07Code', { color: 'blue' });
   const effective = (await store.list('facility')).find(
-    ({ id }) => id === 'facilityCodes',
+    ({ id }) => id === 'pc07Code',
   );
   expect(effective).toMatchObject({ color: 'blue', hidden: false });
-  await service.update('facility', 'facilityCodes', {
+  await service.update('facility', 'pc07Code', {
     fields: [{ key: 'pc07RecordCode', required: false, maxLength: 20 }],
   });
   expect(manager.query).toHaveBeenCalledWith(
@@ -126,7 +126,7 @@ it('persists field overrides in rules and restores them after rename, hide and r
   expect(repository.findOneOrFail).toHaveBeenCalledWith(
     expect.objectContaining({ lock: { mode: 'pessimistic_write' } }),
   );
-  await service.update('facility', 'facilityCodes', {
+  await service.update('facility', 'pc07Code', {
     label: 'Codes',
     hidden: true,
   });
@@ -137,7 +137,7 @@ it('persists field overrides in rules and restores them after rename, hide and r
     await store.manage('facility'),
   ]) {
     expect(columns.map(({ id }) => id)).toEqual(order);
-    expect(columns.find(({ id }) => id === 'facilityCodes')).toMatchObject({
+    expect(columns.find(({ id }) => id === 'pc07Code')).toMatchObject({
       hidden: true,
       color: 'blue',
       label: 'Codes',
@@ -149,17 +149,11 @@ it('persists field overrides in rules and restores them after rename, hide and r
           unique: true,
           maxLength: 20,
         }),
-        expect.objectContaining({
-          key: 'commandCenterCode',
-          required: true,
-          unique: true,
-          maxLength: 255,
-        }),
       ],
     });
   }
   expect(
-    rows.find(({ builtinKey }) => builtinKey === 'facilityCodes').rules,
+    rows.find(({ builtinKey }) => builtinKey === 'pc07Code').rules,
   ).toEqual({ fields: { pc07RecordCode: { required: false, maxLength: 20 } } });
   expect(manager.query).toHaveBeenCalledTimes(1);
 });

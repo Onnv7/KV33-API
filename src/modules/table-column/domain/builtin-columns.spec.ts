@@ -56,7 +56,7 @@ it.each([
   [{ key: 'pc07RecordCode' }, { key: 'pc07RecordCode' }],
 ])('rejects invalid field changes %j', (input) => {
   expect(() =>
-    updateBuiltinFields('facility', 'facilityCodes', {}, input as never),
+    updateBuiltinFields('facility', 'pc07Code', {}, input as never),
   ).toThrow('invalid');
 });
 
@@ -67,7 +67,7 @@ it('rejects fixed required and unsupported constraints', () => {
     ]),
   ).toThrow('invalid');
   expect(() =>
-    updateBuiltinFields('facility', 'address', {}, [
+    updateBuiltinFields('facility', 'ward', {}, [
       { key: 'ward', maxLength: 10 },
     ]),
   ).toThrow('invalid');
@@ -77,20 +77,18 @@ it('rejects fixed required and unsupported constraints', () => {
 });
 
 it('merges patches and resets a length limit to its default with null', () => {
-  const rules = updateBuiltinFields('facility', 'facilityCodes', {}, [
+  const rules = updateBuiltinFields('facility', 'pc07Code', {}, [
     { key: 'pc07RecordCode', required: false, maxLength: 10 },
-    { key: 'commandCenterCode', maxLength: 20 },
   ]);
-  const updated = updateBuiltinFields('facility', 'facilityCodes', rules, [
+  const updated = updateBuiltinFields('facility', 'pc07Code', rules, [
     { key: 'pc07RecordCode', maxLength: null },
   ]);
   expect(updated).toEqual({
     fields: {
       pc07RecordCode: { required: false },
-      commandCenterCode: { maxLength: 20 },
     },
   });
-  expect(builtinFields('facility', 'facilityCodes', updated)[0]).toMatchObject({
+  expect(builtinFields('facility', 'pc07Code', updated)[0]).toMatchObject({
     required: false,
     unique: true,
     maxLength: 255,
@@ -113,4 +111,19 @@ it('trims values, treats whitespace as missing and measures Unicode characters',
   expect(() => normalizeBuiltinValues(fields, { name: 12 })).toThrow(
     'invalid-value',
   );
+});
+
+it('lists facility built-ins in the intended order', () => {
+  expect(defaultColumns('facility').map(({ id }) => id)).toEqual([
+    'name',
+    'facilityRecordStatus',
+    'pc07Code',
+    'commandCenterCode',
+    'streetName',
+    'neighborhood',
+    'ward',
+    'field',
+    'industry',
+    'managementOfficer',
+  ]);
 });

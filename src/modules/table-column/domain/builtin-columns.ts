@@ -43,15 +43,20 @@ export const builtinColumns = {
       field('name', 'Tên cơ sở', 255, false, true),
     ]),
     builtin('facilityRecordStatus', 'Trạng thái hồ sơ'),
-    builtin('facilityCodes', 'Mã PC07 / Mã Trung tâm chỉ huy', false, [
+    builtin('pc07Code', 'Mã PC07', false, [
       field('pc07RecordCode', 'Mã hồ sơ PC07', 255, true),
+    ]),
+    builtin('commandCenterCode', 'Mã Trung tâm chỉ huy', false, [
       field('commandCenterCode', 'Mã trung tâm chỉ huy', 255, true),
     ]),
-    builtin('address', 'Địa chỉ', false, [
+    builtin('streetName', 'Số nhà, đường', false, [
       field('streetName', 'Tên đường'),
-      field('neighborhood', 'Khu phố'),
-      field('ward', 'Phường', null),
     ]),
+    builtin('neighborhood', 'Khu phố', false, [
+      field('neighborhood', 'Khu phố'),
+    ]),
+    builtin('ward', 'Phường', false, [field('ward', 'Phường', null)]),
+    builtin('field', 'Lĩnh vực'),
     builtin('industry', 'Ngành nghề', false, [
       field('industryId', 'Ngành nghề', null),
     ]),
