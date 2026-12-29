@@ -62,6 +62,7 @@ import { DailyFiguresEntity } from './database/entities/daily-figures.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { TableColumnModule } from './modules/table-column/table-column.module';
+import { LocationModule } from './modules/location/location.module';
 import { PenaltyModule } from './modules/penalty/penalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
 import { FiguresModule } from './modules/figures/figures.module';
@@ -99,6 +100,7 @@ const childModuleList = [
   NotifyModule,
   CatalogModule,
   TableColumnModule,
+  LocationModule,
 ];
 const repositories = [
   AccountRepository,
