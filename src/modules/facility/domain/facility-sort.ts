@@ -1,8 +1,11 @@
 export const facilitySortFields = [
   'name',
   'pc07RecordCode',
+  'commandCenterCode',
   'ward',
   'streetName',
+  'neighborhood',
+  'managementOfficer',
   'status',
   'field',
   'industry',

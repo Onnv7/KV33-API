@@ -131,8 +131,14 @@ it.each([undefined, 'account'])(
 it.each([
   ['name', 'facility.name'],
   ['pc07RecordCode', 'facility.pc07RecordCode'],
+  ['commandCenterCode', 'commandCenter.code'],
   ['ward', 'facility.ward'],
   ['streetName', 'facility.streetName'],
+  ['neighborhood', 'facility.neighborhood'],
+  [
+    'managementOfficer',
+    "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', historyAccountProfile.firstName, historyAccountProfile.lastName)), ''), historyAccount.username)",
+  ],
   ['status', 'managementHistory.facilityRecordStatus'],
   ['field', 'field.name'],
   ['industry', 'industry.name'],

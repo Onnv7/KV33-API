@@ -54,8 +54,11 @@ describe('facility list sort query validation', () => {
   it.each([
     'name',
     'pc07RecordCode',
+    'commandCenterCode',
     'ward',
     'streetName',
+    'neighborhood',
+    'managementOfficer',
     'status',
     'field',
     'industry',
