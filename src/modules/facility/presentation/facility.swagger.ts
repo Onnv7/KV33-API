@@ -14,7 +14,9 @@ import {
   CreateFacilityResponse,
 } from './facility-write.response';
 
-import { FacilityRecordStatus } from '../../../shared/domain/enums';
+import { FacilityRecordStatus, Role } from '../../../shared/domain/enums';
+
+export const facilityUpdateRoles = [Role.ADMIN, Role.INSPECTION_OFFICER];
 const FACILITY = {
   CREATE_FACILITY: {
     summary: 'Create a new facility',

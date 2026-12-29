@@ -24,7 +24,7 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
-import { EntityNotFoundError } from 'typeorm';
+import { EntityNotFoundError, In } from 'typeorm';
 import {
   BatchStatus,
   FacilityAppendix,
@@ -49,6 +49,8 @@ import { FacilityRepository } from '../infrastructure/facility.repository';
 import { IndustryRepository } from '../../industry/infrastructure/industry.repository';
 import { ManagementHistoryRepository } from '../infrastructure/management-history.repository';
 import { FacilityModule } from '../facility.module';
+import { FacilityPlanImageEntity } from '../../../database/entities/facility-plan-image.entity';
+import { DiskFacilityPlanStorage } from '../infrastructure/disk-facility-plan-storage';
 
 const path = '/api/facility';
 const itemPath = `${path}/facility-1`;
@@ -153,16 +155,20 @@ const facilityNotFound = notFound(104, 'Facility not found');
 const industryNotFound = notFound(102, 'Industry not found');
 const invalidData = { errorCode: 5, errorMessage: 'Data sent invalid' };
 const forbidden = { errorCode: 8, errorMessage: 'Forbidden' };
+const removeFacilityPlans = jest.fn<Promise<void>, [string]>();
 
 const facilities = {
   create: jest.fn(),
   save: jest.fn(),
+  deletePlans: jest.fn(),
   manager: {
     transaction: (run: (manager: object) => unknown) =>
       run({
         findOneOrFail: () => Promise.resolve({ customValues: null }),
         save: (_entity: unknown, value: unknown): unknown =>
           facilities.save(value),
+        delete: (entity: unknown, where: unknown): unknown =>
+          facilities.deletePlans(entity, where),
       }),
   },
   findOne: jest.fn(),
@@ -237,6 +243,10 @@ describe('Facility HTTP contract', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    removeFacilityPlans.mockResolvedValue(undefined);
+    jest
+      .spyOn(app.get(DiskFacilityPlanStorage), 'removeFacility')
+      .mockImplementation(removeFacilityPlans);
     actingUser = { id: account.id, role: Role.INSPECTION_OFFICER };
     facilities.create.mockImplementation((fields: object) => ({
       id: 'facility-1',
@@ -685,8 +695,13 @@ describe('Facility HTTP contract', () => {
         },
       );
       expect(facilities.save).toHaveBeenCalledWith([
-        expect.objectContaining({ isDeleted: true }),
+        expect.objectContaining({ id: 'facility-1', isDeleted: true }),
       ]);
+      expect(facilities.deletePlans).toHaveBeenCalledWith(
+        FacilityPlanImageEntity,
+        { facilityId: In(['facility-1']) },
+      );
+      expect(removeFacilityPlans).toHaveBeenCalledWith('facility-1');
     });
 
     it.each([

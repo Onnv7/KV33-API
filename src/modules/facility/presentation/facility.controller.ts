@@ -9,6 +9,7 @@ import {
   UpdateFacilityDto,
 } from './facility-update.request';
 import {
+  facilityUpdateRoles,
   SwaggerSummary,
   SwaggerConstant as LocalSwaggerConstant,
 } from './facility.swagger';
@@ -108,7 +109,7 @@ export class FacilityController extends AppController {
 
   @ApiConfigApp({
     ...SwaggerSummary.FACILITY.UPDATE_FACILITY,
-    roles: [Role.ADMIN, Role.INSPECTION_OFFICER],
+    roles: facilityUpdateRoles,
   })
   @ApiQueryURL([SwaggerQuery.BATCH_ID])
   @ApiParam(LocalSwaggerConstant.FACILITY_ID)

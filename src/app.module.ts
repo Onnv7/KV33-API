@@ -32,6 +32,7 @@ import { AccountModule } from './modules/account/account.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { RoleRepository } from './modules/account/infrastructure/role.repository';
 import { FacilityEntity } from './database/entities/facility.entity';
+import { FacilityPlanImageEntity } from './database/entities/facility-plan-image.entity';
 import { FacilityModule } from './modules/facility/facility.module';
 import { AppendixEntity } from './database/entities/appendix.entity';
 import { FacilityScaleEntity } from './database/entities/facility-scale.entity';
@@ -116,6 +117,7 @@ const entityList = [
   ProfileEntity,
   RoleEntity,
   FacilityEntity,
+  FacilityPlanImageEntity,
   AppendixEntity,
   FacilityScaleEntity,
   IndustryEntity,

@@ -21,6 +21,18 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  FACILITY_PLAN_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: 'Dữ liệu sơ đồ mặt bằng không hợp lệ.',
+    subErrorCode: 780,
+    subErrorMessage: 'Dữ liệu sơ đồ mặt bằng không hợp lệ.',
+  },
+  FACILITY_PLAN_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: 'Không tìm thấy ảnh sơ đồ mặt bằng.',
+    subErrorCode: 781,
+    subErrorMessage: 'Không tìm thấy ảnh sơ đồ mặt bằng.',
+  },
   NOTIFY_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     subErrorCode: 770,

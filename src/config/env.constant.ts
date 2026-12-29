@@ -3,6 +3,7 @@ export const DB_PORT_ENV = 'DB_PORT';
 export const DB_USERNAME_ENV = 'DB_USERNAME';
 export const DB_PASSWORD_ENV = 'DB_PASSWORD';
 export const DB_DATABASE_ENV = 'DB_DATABASE';
+export const FACILITY_PLAN_DIR_ENV = 'FACILITY_PLAN_DIR';
 export const DAILY_WORD_DIR_ENV = 'DAILY_WORD_DIR';
 export const PUBLIC_URL_ENV = 'PUBLIC_URL';
 export const NOTIFY_LINK_SECRET_ENV = 'NOTIFY_LINK_SECRET';

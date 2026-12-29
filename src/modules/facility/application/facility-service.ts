@@ -7,7 +7,6 @@ import {
 import { FacilityError, facilityErrorData } from '../domain/facility-error';
 import {
   canChangeRecordStatus,
-  canEditBatch,
   isCarriedOver,
   canDeleteFacility,
   canManageFacility,
@@ -24,6 +23,7 @@ import {
   type FacilityUpdate,
   type NewFacility,
 } from './facility-port';
+import { facilityForUpdate } from './facility-access';
 
 type CurrentUser = { id: string; role: Role | null };
 
@@ -192,16 +192,12 @@ export class FacilityService {
       | { body: FacilityUpdate & CustomValuesInput; partial: false }
       | { body: FacilityChanges; partial: true },
   ) {
-    const facility = await this.store.findForUpdate(id, batchId);
-    if (!facility) throw new FacilityError('facility-not-found');
-    const batchHistories = facility.managementHistoryList.filter(
-      (history) => history.batch?.id === batchId,
+    const { facility, history } = await facilityForUpdate(
+      this.store,
+      user,
+      id,
+      batchId,
     );
-    if (!canManageFacility(user, batchHistories))
-      throw new FacilityError('forbidden');
-    const [history] = batchHistories;
-    if (!canEditBatch(user, history.batch.status))
-      throw new FacilityError('batch-closed');
     const { body, partial } = update;
     const facilityRecordStatus =
       update.partial === true

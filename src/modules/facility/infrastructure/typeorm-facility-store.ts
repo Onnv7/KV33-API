@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { In, type Repository } from 'typeorm';
+import { FacilityPlanImageEntity } from '../../../database/entities/facility-plan-image.entity';
+import { DiskFacilityPlanStorage } from './disk-facility-plan-storage';
+import type { FacilityPlanStorage } from '../application/facility-plan-service';
 import { applyBuiltinFields, facilityFields } from './apply-builtin-fields';
 import { FacilityExcelReader } from './facility-excel.reader';
 import { FacilityRepository } from './facility.repository';
@@ -29,6 +33,8 @@ export class TypeOrmFacilityStore implements FacilityStore {
     private readonly industryRepository: IndustryRepository,
     private readonly batchRepository: BatchRepository,
     private readonly facilityExcelReader: FacilityExcelReader,
+    @Inject(DiskFacilityPlanStorage)
+    private readonly planStorage?: FacilityPlanStorage,
   ) {}
 
   async findAccount(id: string) {
@@ -113,8 +119,12 @@ export class TypeOrmFacilityStore implements FacilityStore {
     });
   }
 
-  async get(facilityId: string, batchId: string): Promise<Facility | null> {
-    const facility = await this.facilityRepository.findOne({
+  async get(
+    facilityId: string,
+    batchId: string,
+    repository: Repository<FacilityEntity> = this.facilityRepository,
+  ): Promise<Facility | null> {
+    const facility = await repository.findOne({
       where: {
         id: facilityId,
         managementHistoryList: {
@@ -143,9 +153,10 @@ export class TypeOrmFacilityStore implements FacilityStore {
   async findForUpdate(
     facilityId: string,
     batchId: string,
+    repository: Repository<FacilityEntity> = this.facilityRepository,
   ): Promise<Facility | null> {
     // Load every history: saving a partial list detaches the missing ones.
-    const facility = await this.facilityRepository.findOne({
+    const facility = await repository.findOne({
       where: { id: facilityId, isDeleted: false },
       relations: {
         industry: true,
@@ -213,11 +224,17 @@ export class TypeOrmFacilityStore implements FacilityStore {
     return this.facilityRepository.findUsage(ids);
   }
 
-  // One save call keeps the whole deletion in a single transaction.
   async softDelete(facilities: FacilityForDeletion[]) {
-    await this.facilityRepository.save(
-      facilities.map(({ id }) => ({ id, isDeleted: true })),
-    );
+    const ids = facilities.map(({ id }) => id);
+    await this.facilityRepository.manager.transaction(async (manager) => {
+      await manager.save(
+        FacilityEntity,
+        ids.map((id) => ({ id, isDeleted: true })),
+      );
+      if (ids.length)
+        await manager.delete(FacilityPlanImageEntity, { facilityId: In(ids) });
+    });
+    await Promise.all(ids.map((id) => this.planStorage?.removeFacility(id)));
   }
 
   async list(
