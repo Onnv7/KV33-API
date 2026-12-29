@@ -236,12 +236,6 @@ export const ErrorResponseData = {
     subErrorMessage:
       'This account already has an inspection scheduled for this facility on that day.',
   },
-  BATCH_NAME_EXISTED: {
-    errorCode: ErrorCode.EXISTED,
-    errorMessage: ErrorMessage[ErrorCode.EXISTED],
-    subErrorCode: ErrorCode.EXISTED * 100 + 3,
-    subErrorMessage: 'Batch name already exists',
-  },
 
   USERNAME_EXISTED: {
     errorCode: ErrorCode.EXISTED,

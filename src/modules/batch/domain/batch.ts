@@ -6,6 +6,8 @@ import {
 export type Batch = {
   id: string;
   name: string;
+  number: number | null;
+  note: string | null;
   status: BatchStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -19,7 +21,6 @@ export type FacilityRecord = {
 
 export type BatchFailure =
   | 'open-batch-exists'
-  | 'batch-name-exists'
   | 'batch-not-found'
   | 'batch-closed'
   | 'batch-has-facilities';

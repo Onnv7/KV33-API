@@ -7,10 +7,9 @@ type BatchSummary = Batch & {
   facilityCount: number;
 };
 
-export type BatchFields = Pick<Batch, 'name' | 'status'>;
+export type BatchFields = Pick<Batch, 'status'> & { note?: string | null };
 
 export interface BatchStore {
-  nameExists(name: string, exceptBatchId?: string): Promise<boolean>;
   listStatuses(): Promise<BatchStatus[]>;
   listLatestBatchRecords(): Promise<FacilityRecord[]>;
   create(

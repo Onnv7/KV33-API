@@ -1,30 +1,25 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { BatchStatus } from '../../../shared/domain/enums';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  );
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateBatchDto {
-  @ApiProperty({ example: 'Đợt 12' })
-  @Trim()
+  @ApiProperty({
+    example: 'Ghi chú Đợt',
+    required: false,
+    nullable: true,
+    maxLength: 500,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  )
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  name: string;
+  @MaxLength(500)
+  note?: string | null;
 }
 
-export class UpdateBatchDto {
-  @ApiProperty({ example: 'Đợt 12' })
-  @Trim()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  name: string;
-
+export class UpdateBatchDto extends CreateBatchDto {
   @ApiProperty({ example: 'OPEN', enum: BatchStatus })
   @IsEnum(BatchStatus)
   status: BatchStatus;

@@ -2,7 +2,6 @@ import { Role, BatchStatus } from '../../../shared/domain/enums';
 import {
   assertBatchCanBeCreated,
   assertBatchCanBeDeleted,
-  BatchError,
   carryOverRecords,
 } from '../domain/batch';
 import type { BatchFields, BatchStore } from './batch-port';
@@ -10,12 +9,11 @@ import type { BatchFields, BatchStore } from './batch-port';
 export class BatchService {
   constructor(private readonly store: BatchStore) {}
 
-  async createBatch({ name }: Pick<BatchFields, 'name'>, actorId: string) {
+  async createBatch({ note }: Pick<BatchFields, 'note'>, actorId: string) {
     assertBatchCanBeCreated(await this.store.listStatuses());
-    await this.assertNameIsFree(name);
     const records = carryOverRecords(await this.store.listLatestBatchRecords());
     return this.store.create(
-      { name, status: BatchStatus.OPEN },
+      { note: note ?? null, status: BatchStatus.OPEN },
       records,
       actorId,
     );
@@ -44,13 +42,6 @@ export class BatchService {
   }
 
   async updateBatch(batchId: string, fields: BatchFields, actorId: string) {
-    await this.assertNameIsFree(fields.name, batchId);
     return this.store.update(batchId, fields, actorId);
-  }
-
-  private async assertNameIsFree(name: string, exceptBatchId?: string) {
-    if (await this.store.nameExists(name, exceptBatchId)) {
-      throw new BatchError('batch-name-exists');
-    }
   }
 }

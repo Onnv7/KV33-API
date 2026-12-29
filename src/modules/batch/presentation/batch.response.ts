@@ -8,6 +8,12 @@ export class CreateBatchResponse {
   @ApiProperty()
   name: string;
 
+  @ApiProperty({ example: 1, nullable: true })
+  number: number | null;
+
+  @ApiProperty({ example: 'Ghi chú Đợt', nullable: true })
+  note: string | null;
+
   @ApiProperty({ enum: BatchStatus })
   status: BatchStatus;
 
@@ -24,6 +30,12 @@ export class UpdateBatchResponse {
 
   @ApiProperty()
   name: string;
+
+  @ApiProperty({ example: 1, nullable: true })
+  number: number | null;
+
+  @ApiProperty({ example: 'Ghi chú Đợt', nullable: true })
+  note: string | null;
 
   @ApiProperty({ enum: BatchStatus })
   status: BatchStatus;
@@ -42,6 +54,12 @@ class BatchResponse {
 
   @ApiProperty()
   name: string;
+
+  @ApiProperty({ example: 1, nullable: true })
+  number: number | null;
+
+  @ApiProperty({ example: 'Ghi chú Đợt', nullable: true })
+  note: string | null;
 
   @ApiProperty({ enum: BatchStatus })
   status: BatchStatus;

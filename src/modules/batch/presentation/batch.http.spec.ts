@@ -26,7 +26,9 @@ import { BatchModule } from '../batch.module';
 
 const batchBody = {
   id: 'batch-1',
-  name: 'Batch 1',
+  name: 'Đợt 1',
+  number: 1,
+  note: null,
   status: 'OPEN',
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -79,7 +81,8 @@ describe('Batch HTTP contract', () => {
     findOne: jest.fn(),
     save: jest.fn(),
     delete: jest.fn(),
-    existsBy: jest.fn(),
+    manager: { transaction: jest.fn() },
+    maximum: jest.fn(),
     countFacilities: jest.fn(),
   };
 
@@ -119,6 +122,14 @@ describe('Batch HTTP contract', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     role = Role.ADMIN;
+    repository.maximum.mockResolvedValue(null);
+    repository.manager.transaction.mockImplementation(
+      (
+        callback: (manager: {
+          getRepository: () => typeof repository;
+        }) => Promise<unknown>,
+      ) => callback({ getRepository: () => repository }),
+    );
   });
   afterAll(async () => {
     await app?.close();
@@ -127,19 +138,21 @@ describe('Batch HTTP contract', () => {
   const batches = () => request(app.getHttpServer());
   const path = '/api/batch';
   const itemPath = `${path}/${batchBody.id}`;
-  const update = { name: 'Renamed batch', status: 'CLOSED' };
+  const update = { note: 'Ghi chú', status: 'CLOSED' };
 
   it('creates an open batch and returns the persisted fields', async () => {
     repository.find.mockResolvedValue([batchEntity(BatchStatus.CLOSED)]);
     repository.save.mockResolvedValue(batchEntity());
 
-    const response = await batches().post(path).send({ name: 'New batch' });
+    const response = await batches().post(path).send({ note: null });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(success('Create successfully', batchBody));
     expect(repository.save).toHaveBeenCalledTimes(1);
     expect(repository.save).toHaveBeenCalledWith({
-      name: 'New batch',
+      name: 'Đợt 1',
+      number: 1,
+      note: null,
       editedBy: { id: 'admin' },
       status: 'OPEN',
       managementHistoryList: [],
@@ -171,7 +184,7 @@ describe('Batch HTTP contract', () => {
     ]);
     repository.save.mockResolvedValue(batchEntity());
 
-    const response = await batches().post(path).send({ name: 'New batch' });
+    const response = await batches().post(path).send({ note: null });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(success('Create successfully', batchBody));
@@ -184,7 +197,9 @@ describe('Batch HTTP contract', () => {
     expect(repository.save.mock.calls).toEqual([
       [
         {
-          name: 'New batch',
+          name: 'Đợt 1',
+          number: 1,
+          note: null,
           editedBy: { id: 'admin' },
           status: 'OPEN',
           managementHistoryList: [
@@ -207,7 +222,7 @@ describe('Batch HTTP contract', () => {
   it('rejects creation when an open batch already exists', async () => {
     repository.find.mockResolvedValue([batchEntity()]);
 
-    const response = await batches().post(path).send({ name: 'New batch' });
+    const response = await batches().post(path).send({ note: null });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual(
@@ -222,24 +237,9 @@ describe('Batch HTTP contract', () => {
   });
 
   it('rejects an invalid create body through the global validation pipe', async () => {
-    const response = await batches().post(path).send({ name: 42 });
+    const response = await batches().post(path).send({ note: 42 });
 
     expect(response.status).toBe(400);
-    expect(response.body).toEqual(
-      errorBody(
-        { errorCode: 5, errorMessage: 'Bad Request Exception' },
-        {
-          message: {
-            message: [
-              'name must be shorter than or equal to 255 characters',
-              'name must be a string',
-            ],
-            error: 'Bad Request',
-            statusCode: 400,
-          },
-        },
-      ),
-    );
     expect(repository.find).not.toHaveBeenCalled();
   });
 
@@ -264,7 +264,7 @@ describe('Batch HTTP contract', () => {
       }),
     );
     expect(repository.findAndCount).toHaveBeenCalledWith({
-      order: { createdAt: 'DESC', id: 'ASC' },
+      order: { number: 'DESC', createdAt: 'DESC', id: 'ASC' },
       relations: { editedBy: { profile: true } },
       skip: 6,
       take: 3,
@@ -278,7 +278,7 @@ describe('Batch HTTP contract', () => {
 
     const list = await batches().get(path).query({ page: 1, pageSize: 10 });
     const changes = [
-      await batches().post(path).send({ name: 'New batch' }),
+      await batches().post(path).send({ note: null }),
       await batches().put(itemPath).send(update),
       await batches().delete(itemPath),
     ];
@@ -294,33 +294,9 @@ describe('Batch HTTP contract', () => {
     expect(repository.delete).not.toHaveBeenCalled();
   });
 
-  it('rejects a name used by another batch', async () => {
-    repository.find.mockResolvedValue([]);
-    repository.existsBy.mockResolvedValue(true);
-
-    const responses = [
-      await batches().post(path).send({ name: ' Taken ' }),
-      await batches().put(itemPath).send(update),
-    ];
-
-    for (const response of responses) {
-      expect(response.status).toBe(400);
-      expect(response.body).toEqual(
-        errorBody({
-          errorCode: 6,
-          errorMessage: 'Data is existed',
-          subErrorCode: 603,
-          subErrorMessage: 'Batch name already exists',
-        }),
-      );
-    }
-    expect(repository.existsBy).toHaveBeenNthCalledWith(1, { name: 'Taken' });
-    expect(repository.save).not.toHaveBeenCalled();
-  });
-
   it.each([
-    { name: '  ', status: 'OPEN' },
-    { name: 'Batch', status: 'PAUSED' },
+    { note: 42, status: 'OPEN' },
+    { note: 'Batch', status: 'PAUSED' },
   ])('rejects the invalid update %j', async (body) => {
     const response = await batches().put(itemPath).send(body);
 

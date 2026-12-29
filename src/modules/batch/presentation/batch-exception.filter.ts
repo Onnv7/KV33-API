@@ -6,7 +6,6 @@ import { BatchError, type BatchFailure } from '../domain/batch';
 
 const errorResponses: Record<BatchFailure, ErrorData> = {
   'open-batch-exists': ErrorResponseData.BATCH_OPEN_EXISTED,
-  'batch-name-exists': ErrorResponseData.BATCH_NAME_EXISTED,
   'batch-not-found': ErrorResponseData.BATCH_NOT_FOUND,
   'batch-closed': ErrorResponseData.BATCH_CLOSED_CANNOT_UPDATE,
   'batch-has-facilities': ErrorResponseData.BATCH_HAS_FACILITIES,

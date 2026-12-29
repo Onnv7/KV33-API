@@ -20,6 +20,12 @@ export class BatchEntity {
   @Column({ name: 'name', unique: true })
   name: string;
 
+  @Column({ name: 'number', type: 'int', unique: true, nullable: true })
+  number: number | null;
+
+  @Column({ name: 'note', type: 'varchar', length: 500, nullable: true })
+  note: string | null;
+
   @Column({ name: 'status', enum: BatchStatus, type: 'enum' })
   status: BatchStatus;
 

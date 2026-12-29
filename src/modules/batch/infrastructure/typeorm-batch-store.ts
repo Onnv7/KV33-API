@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
-import { Not } from 'typeorm';
+import { BatchEntity } from '../../../database/entities/batch.entity';
 import { BatchRepository } from './batch.repository';
 import type { BatchFields, BatchStore } from '../application/batch-port';
 import {
@@ -9,20 +9,21 @@ import {
   type FacilityRecord,
 } from '../domain/batch';
 
-function toBatch({ id, name, status, createdAt, updatedAt }: Batch): Batch {
-  return { id, name, status, createdAt, updatedAt };
+function toBatch({
+  id,
+  name,
+  number,
+  note,
+  status,
+  createdAt,
+  updatedAt,
+}: Batch): Batch {
+  return { id, name, number, note, status, createdAt, updatedAt };
 }
 
 @Injectable()
 export class TypeOrmBatchStore implements BatchStore {
   constructor(private readonly batches: BatchRepository) {}
-
-  nameExists(name: string, exceptBatchId?: string) {
-    return this.batches.existsBy({
-      name,
-      ...(exceptBatchId && { id: Not(exceptBatchId) }),
-    });
-  }
 
   async listStatuses() {
     const batches = await this.batches.find();
@@ -49,25 +50,41 @@ export class TypeOrmBatchStore implements BatchStore {
     records: FacilityRecord[],
     actorId: string,
   ) {
-    // The relation cascades, so batch and records share one transaction.
-    return toBatch(
-      await this.batches.save({
-        ...fields,
-        editedBy: { id: actorId },
-        managementHistoryList: records.map(
-          ({ facilityId, officerId, status }) => ({
-            facility: { id: facilityId },
-            account: officerId ? { id: officerId } : null,
-            facilityRecordStatus: status,
-          }),
-        ),
-      }),
-    );
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.batches.manager.transaction(async (manager) => {
+          const batches = manager.getRepository(BatchEntity);
+          const number = ((await batches.maximum('number', {})) ?? 0) + 1;
+          return toBatch(
+            await batches.save({
+              ...fields,
+              note: fields.note ?? null,
+              number,
+              name: `Đợt ${number}`,
+              editedBy: { id: actorId },
+              managementHistoryList: records.map(
+                ({ facilityId, officerId, status }) => ({
+                  facility: { id: facilityId },
+                  account: officerId ? { id: officerId } : null,
+                  facilityRecordStatus: status,
+                }),
+              ),
+            }),
+          );
+        });
+      } catch (error) {
+        if (
+          attempt !== 0 ||
+          (error as { code?: string }).code !== 'ER_DUP_ENTRY'
+        )
+          throw error;
+      }
+    }
   }
 
   async list(skip: number, take: number) {
     const [batches, totalItems] = await this.batches.findAndCount({
-      order: { createdAt: 'DESC', id: 'ASC' },
+      order: { number: 'DESC', createdAt: 'DESC', id: 'ASC' },
       relations: { editedBy: { profile: true } },
       skip,
       take,
@@ -87,12 +104,12 @@ export class TypeOrmBatchStore implements BatchStore {
 
   async update(
     batchId: string,
-    { name, status }: BatchFields,
+    { note, status }: BatchFields,
     actorId: string,
   ) {
     const batch = await this.batches.findOne({ where: { id: batchId } });
     assertBatchCanBeUpdated(batch);
-    batch.name = name;
+    if (note !== undefined) batch.note = note;
     batch.status = status;
     Object.assign(batch, { editedBy: { id: actorId }, updatedAt: new Date() });
     return toBatch(await this.batches.save(batch));
