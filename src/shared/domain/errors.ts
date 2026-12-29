@@ -7,6 +7,7 @@ export enum ErrorCode {
   EXISTED = 6,
   FLOW_INCORRECT = 7,
   FORBIDDEN = 8,
+  GONE = 9,
 }
 
 const ErrorMessage = {
@@ -18,9 +19,28 @@ const ErrorMessage = {
   [ErrorCode.DATA_SEND_INVALID]: 'Data sent invalid',
   [ErrorCode.EXISTED]: 'Data is existed',
   [ErrorCode.FLOW_INCORRECT]: 'Incorrect flow',
+  [ErrorCode.GONE]: 'Gone',
 };
 
 export const ErrorResponseData = {
+  FACILITY_SHARE_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: 'Thông tin chia sẻ cơ sở không hợp lệ.',
+    subErrorCode: 790,
+    subErrorMessage: 'Thông tin chia sẻ cơ sở không hợp lệ.',
+  },
+  FACILITY_SHARE_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: 'Link chia sẻ không tồn tại hoặc đã bị hủy.',
+    subErrorCode: 791,
+    subErrorMessage: 'Link chia sẻ không tồn tại hoặc đã bị hủy.',
+  },
+  FACILITY_SHARE_EXPIRED: {
+    errorCode: ErrorCode.GONE,
+    errorMessage: 'Link chia sẻ đã hết hạn.',
+    subErrorCode: 792,
+    subErrorMessage: 'Link chia sẻ đã hết hạn.',
+  },
   FACILITY_PLAN_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     errorMessage: 'Dữ liệu sơ đồ mặt bằng không hợp lệ.',

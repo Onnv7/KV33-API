@@ -123,7 +123,7 @@ export class TypeOrmFacilityStore implements FacilityStore {
     facilityId: string,
     batchId: string,
     repository: Repository<FacilityEntity> = this.facilityRepository,
-  ): Promise<Facility | null> {
+  ): Promise<FacilityEntity | null> {
     const facility = await repository.findOne({
       where: {
         id: facilityId,

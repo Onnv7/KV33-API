@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
-import { FacilityError } from '../domain/facility-error';
 import {
   FacilityPlanError,
   maxPlanImages,
@@ -10,7 +9,11 @@ import {
   type PlanImageKind,
   type PlanMime,
 } from '../domain/facility-plan';
-import { facilityForUpdate, type FacilityUser } from './facility-access';
+import {
+  facilityForUpdate,
+  facilityForView,
+  type FacilityUser,
+} from './facility-access';
 import type { FacilityStore } from './facility-port';
 
 export type FacilityPlanItem = {
@@ -87,8 +90,7 @@ export class FacilityPlanService {
     run: (session: FacilityPlanSession) => Promise<T>,
   ) {
     return this.store.withFacility(facilityId, false, async (session) => {
-      if (!(await session.get(facilityId, batchId)))
-        throw new FacilityError('facility-not-found');
+      await facilityForView(session, facilityId, batchId);
       return run(session);
     });
   }

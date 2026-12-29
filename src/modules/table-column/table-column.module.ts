@@ -9,6 +9,7 @@ import { TableColumnController } from './presentation/table-column.controller';
 @Module({
   imports: [TypeOrmModule.forFeature([TableColumnEntity, ColumnGroupEntity])],
   controllers: [TableColumnController],
+  exports: [TableColumnService],
   providers: [
     TypeOrmTableColumnStore,
     {

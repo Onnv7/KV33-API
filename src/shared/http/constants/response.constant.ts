@@ -17,4 +17,5 @@ export const HttpCodeMessage = {
   [ErrorCode.EXISTED]: HttpStatus.BAD_REQUEST,
   [ErrorCode.FLOW_INCORRECT]: HttpStatus.BAD_REQUEST,
   [ErrorCode.FORBIDDEN]: HttpStatus.FORBIDDEN,
+  [ErrorCode.GONE]: HttpStatus.GONE,
 };

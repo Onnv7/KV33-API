@@ -7,7 +7,10 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { redactNotifyUrl, sensitiveResponseMetadata } from '../sensitive-route';
+import {
+  redactSensitiveUrl,
+  sensitiveResponseMetadata,
+} from '../sensitive-route';
 
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<T, any> {
@@ -20,7 +23,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, any> {
       .switchToHttp()
       .getRequest<{ method: string; originalUrl: string }>();
     this.logger.log(
-      `Incoming request: ${request.method} ${redactNotifyUrl(request.originalUrl)}`,
+      `Incoming request: ${request.method} ${redactSensitiveUrl(request.originalUrl)}`,
     );
     const sensitive: unknown =
       Reflect.getMetadata(sensitiveResponseMetadata, context.getHandler()) ??

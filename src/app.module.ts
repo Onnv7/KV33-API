@@ -34,6 +34,7 @@ import { RoleRepository } from './modules/account/infrastructure/role.repository
 import { FacilityEntity } from './database/entities/facility.entity';
 import { FacilityPlanImageEntity } from './database/entities/facility-plan-image.entity';
 import { FacilityModule } from './modules/facility/facility.module';
+import { FacilityShareModule } from './modules/facility/facility-share.module';
 import { AppendixEntity } from './database/entities/appendix.entity';
 import { FacilityScaleEntity } from './database/entities/facility-scale.entity';
 import { IndustryEntity } from './database/entities/industry.entity';
@@ -86,6 +87,7 @@ const childModuleList = [
   AccountModule,
   ProfileModule,
   FacilityModule,
+  FacilityShareModule,
   BatchModule,
   IndustryModule,
   InspectionModule,

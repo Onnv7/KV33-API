@@ -18,6 +18,7 @@ import { TypeOrmFacilityBatchStore } from './infrastructure/typeorm-facility-bat
 
 @Module({
   imports: [ConfigModule],
+  exports: [TypeOrmFacilityStore, FacilityPlanService],
   controllers: [
     FacilityController,
     FacilityListController,

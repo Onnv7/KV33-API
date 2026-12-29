@@ -5,6 +5,16 @@ import type { FacilityStore } from './facility-port';
 
 export type FacilityUser = { id: string; role: Role | null };
 
+export async function facilityForView(
+  store: Pick<FacilityStore, 'get'>,
+  id: string,
+  batchId: string,
+) {
+  const facility = await store.get(id, batchId);
+  if (!facility) throw new FacilityError('facility-not-found');
+  return facility;
+}
+
 export async function facilityForUpdate(
   store: Pick<FacilityStore, 'findForUpdate'>,
   user: FacilityUser,
