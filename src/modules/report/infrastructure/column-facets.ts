@@ -43,7 +43,7 @@ export async function findSumColumns(
       );
   }
   const rows = await query.orderBy('column.position', 'ASC').getMany();
-  return rows.map(customColumn);
+  return rows.map(customColumn).filter((column) => column.sourceKey == null);
 }
 
 export function columnSum(facet: ColumnFacet) {

@@ -3,6 +3,7 @@ import { normalizeRules } from '../domain/column-rules';
 import { builtinFields, updateBuiltinFields } from '../domain/builtin-columns';
 import {
   columnColors,
+  facilitySourceKeys,
   type ColumnColor,
   type ColumnOption,
   type ColumnRules,
@@ -19,6 +20,7 @@ import type { TableColumnStore } from './table-column-port';
 type OptionInput = Omit<ColumnOption, 'id'> & { id?: string };
 
 export type AddTableColumn = {
+  sourceKey?: string | null;
   label: string;
   color?: ColumnColor | null;
   groupId?: string | null;
@@ -201,8 +203,27 @@ export class TableColumnService {
     return normalized;
   }
 
-  add(table: ColumnTable, input: AddTableColumn) {
+  async add(table: ColumnTable, input: AddTableColumn) {
     validateColor(input.color);
+    const sourceKey = input.sourceKey ?? null;
+    let sourceType: ColumnType | null = null;
+    if (sourceKey !== null) {
+      if (!['report', 'penalty', 'outreach'].includes(table))
+        throw new TableColumnError('invalid');
+      if (
+        facilitySourceKeys.includes(
+          sourceKey as (typeof facilitySourceKeys)[number],
+        )
+      )
+        sourceType = 'TEXT';
+      else {
+        const source = (await this.store.manage('facility')).find(
+          (column) => column.id === sourceKey && !column.builtin,
+        );
+        if (!source || !source.type) throw new TableColumnError('invalid');
+        sourceType = source.type;
+      }
+    }
     return this.store.change(table, async ({ columns, groups, save }) => {
       if (
         input.groupId != null &&
@@ -216,15 +237,22 @@ export class TableColumnService {
         {
           id: randomUUID(),
           builtin: false,
+          sourceKey,
           color: input.color ?? null,
           groupId: input.groupId ?? null,
           role: null,
           linkedRole: null,
           label: uniqueLabel(columns, input.label),
-          type: input.type,
-          required: input.required,
-          options: normalizeOptions(input.type, input.options),
-          rules: normalizeRules(input.type, input.rules ?? {}),
+          type: sourceType ?? input.type,
+          required: sourceKey === null ? input.required : false,
+          options:
+            sourceKey === null
+              ? normalizeOptions(input.type, input.options)
+              : [],
+          rules:
+            sourceKey === null
+              ? normalizeRules(input.type, input.rules ?? {})
+              : {},
           hidden: false,
           locked: false,
           fields: [],
@@ -268,6 +296,11 @@ export class TableColumnService {
       async ({ columns, groups, save, usage, conflicts }) => {
         const column = columns.find((entry) => entry.id === id);
         if (!column) throw new TableColumnError('not-found');
+        if (
+          input.sourceKey !== undefined &&
+          input.sourceKey !== (column.sourceKey ?? null)
+        )
+          throw new TableColumnError('invalid');
 
         if (
           input.groupId !== undefined &&
@@ -328,6 +361,19 @@ export class TableColumnService {
           return;
         }
         if (input.fields !== undefined) throw new TableColumnError('invalid');
+        if (column.sourceKey != null) {
+          await save([
+            {
+              ...column,
+              label,
+              hidden,
+              color: input.color === undefined ? column.color : input.color,
+              groupId:
+                input.groupId === undefined ? column.groupId : input.groupId,
+            },
+          ]);
+          return;
+        }
 
         const type = input.type ?? column.type;
         const options =

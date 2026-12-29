@@ -63,6 +63,11 @@ export class ColumnRulesRequest {
 }
 
 export class AddTableColumnRequest {
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
+  @IsString()
+  sourceKey?: string | null;
+
   @ApiPropertyOptional({ enum: columnColors, nullable: true })
   @Allow()
   color?: ColumnColor | null;

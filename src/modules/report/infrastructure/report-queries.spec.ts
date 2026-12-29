@@ -24,6 +24,7 @@ jest.mock('./facets', () => ({
 const column: TableColumn = {
   id: 'insurance-id',
   builtin: false,
+  sourceKey: null,
   color: null,
   groupId: null,
   linkedRole: null,

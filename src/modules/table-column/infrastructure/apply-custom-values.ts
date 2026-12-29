@@ -14,6 +14,7 @@ import { columnRows, lockTableColumns } from './table-column-lock';
 export function customColumn(row: TableColumnEntity): TableColumn {
   return {
     id: row.id,
+    sourceKey: row.sourceKey ?? null,
     builtin: false,
     color: row.color ?? null,
     groupId: row.groupId ?? null,
@@ -73,6 +74,7 @@ export async function applyCustomValues(
   );
   const merged = valueRules ? valueRules.finalize(columns, values) : values;
   for (const column of columns) {
+    if (column.sourceKey != null) continue;
     const value = merged?.[column.id];
     if (
       column.rules.unique &&

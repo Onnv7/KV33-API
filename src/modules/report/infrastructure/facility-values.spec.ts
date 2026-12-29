@@ -21,6 +21,7 @@ const column: TableColumn = {
   role: 'ownerType',
   linkedRole: null,
   builtin: false,
+  sourceKey: null,
   color: null,
   groupId: null,
   type: 'SELECT',
@@ -126,6 +127,14 @@ it.each([
           ? await queryReports(manager, filters)
           : await queryPenalties(manager, filters);
     expect(page.items[0].facilityValues).toEqual({
+      pc07Code: null,
+      commandCenterCode: null,
+      streetName: null,
+      neighborhood: null,
+      ward: null,
+      field: null,
+      industry: null,
+      managementOfficer: null,
       status: 'ACTIVE',
       owner: 'ORGANIZATION',
       text: 'Visible text',

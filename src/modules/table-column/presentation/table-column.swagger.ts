@@ -56,6 +56,9 @@ export class ColumnGroupResponse {
 }
 
 export class TableColumnResponse implements TableColumn {
+  @ApiProperty({ type: String, nullable: true })
+  sourceKey: string | null;
+
   @ApiProperty({ enum: columnColors, nullable: true })
   color: ColumnColor | null;
 

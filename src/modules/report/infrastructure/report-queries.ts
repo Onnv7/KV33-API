@@ -31,6 +31,10 @@ import {
   withColumnFacets,
   type ResolvedFilters,
 } from './column-facets';
+import {
+  addFacilitySourceSelects,
+  withFacilitySourceValues,
+} from './facility-source-values';
 import { applyFacetFilters, selectFacets } from './facets';
 import {
   inspectionVisitQuery,
@@ -91,7 +95,10 @@ type RawReport = RawSchedule &
 
 function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
   return {
-    facilityValues: visibleValues(row.facilityValues, columns),
+    facilityValues: withFacilitySourceValues(
+      row,
+      visibleValues(row.facilityValues, columns),
+    ),
     facilityStatus: recordedFacilityStatus(columns, row.facilityStatus),
     id: row.id,
     officerId: row.officerId,
@@ -174,6 +181,7 @@ function reported(query: Query, range: Partial<SummaryQuery>) {
 }
 
 function selectSchedule(query: Query) {
+  addFacilitySourceSelects(query);
   return query
     .innerJoin('i.type', 'type')
     .addSelect('i.id', 'id')

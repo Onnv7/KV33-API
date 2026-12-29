@@ -53,6 +53,8 @@ export type OutreachDraft = OutreachState & {
 export type StoredOutreach = OutreachDraft &
   Omit<OutreachFields, 'officerId' | 'day'> & {
     officerName: string | null;
+    facilityValues:
+      import('../../table-column/domain/table-column').CustomValues | null;
     createdAt: Date;
     updatedAt: Date;
     lastUpdate: LastUpdate;

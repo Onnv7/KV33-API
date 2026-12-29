@@ -9,6 +9,7 @@ const column: TableColumn = {
   role: 'facilityStatus',
   linkedRole: null,
   builtin: false,
+  sourceKey: null,
   color: null,
   groupId: null,
   label: 'Status',

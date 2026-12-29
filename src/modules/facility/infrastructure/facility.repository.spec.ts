@@ -21,6 +21,7 @@ const column: TableColumn = {
   role: 'appendix',
   linkedRole: null,
   builtin: false,
+  sourceKey: null,
   color: null,
   groupId: null,
   type: 'MULTI_DROPLIST',

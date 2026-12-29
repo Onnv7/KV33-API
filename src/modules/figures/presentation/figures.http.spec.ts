@@ -47,6 +47,7 @@ const columns: TableColumn[] = [
   { id: 'text', label: 'Ghi chú', type: 'TEXT', rules: {}, hidden: false },
 ].map((column): TableColumn => ({
   builtin: false,
+  sourceKey: null,
   required: false,
   locked: false,
   fields: [],

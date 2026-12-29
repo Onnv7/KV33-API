@@ -13,6 +13,7 @@ function column(
   return {
     id: 'column',
     builtin: false,
+    sourceKey: null,
     color: null,
     groupId: null,
     linkedRole: null,
@@ -221,4 +222,13 @@ describe('mergeCustomValues', () => {
       'invalid',
     );
   });
+});
+
+it('ignores values supplied for source columns', () => {
+  const source = column('TEXT', {
+    id: 'source',
+    sourceKey: 'ward',
+    required: true,
+  });
+  expect(mergeCustomValues([source], null, { source: 'ignored' })).toBeNull();
 });

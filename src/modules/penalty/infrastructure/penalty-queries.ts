@@ -1,5 +1,9 @@
 import type { EntityManager } from 'typeorm';
 import {
+  addFacilitySourceSelects,
+  withFacilitySourceValues,
+} from '../../report/infrastructure/facility-source-values';
+import {
   visibleColumns,
   visibleValues,
 } from '../../table-column/infrastructure/column-filters';
@@ -61,7 +65,10 @@ type RawPenalty = Omit<
 function penaltyOf(row: RawPenalty, columns: TableColumn[]): StoredPenalty {
   return {
     inspectionId: row.inspectionId,
-    facilityValues: visibleValues(row.facilityValues, columns),
+    facilityValues: withFacilitySourceValues(
+      row,
+      visibleValues(row.facilityValues, columns),
+    ),
     facility: {
       id: row.facilityId,
       name: row.name,
@@ -138,6 +145,7 @@ export async function queryPenalties(
     .addSelect('editorProfile.lastName', 'editorLastName')
     .orderBy('penalty.reportedAt', 'DESC')
     .addOrderBy('i.id', 'DESC');
+  addFacilitySourceSelects(query);
   const columns = await visibleColumns(manager, 'facility');
   return selectPage(query, filters, (row: RawPenalty) =>
     penaltyOf(row, columns),

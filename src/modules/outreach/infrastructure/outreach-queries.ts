@@ -11,6 +11,10 @@ import {
 } from '../../report/infrastructure/column-facets';
 import { officerName } from '../../report/infrastructure/inspection-visit-query';
 import {
+  addFacilitySourceSelects,
+  withFacilitySourceValues,
+} from '../../report/infrastructure/facility-source-values';
+import {
   applyColumnFilters,
   visibleColumns,
   visibleValues,
@@ -53,6 +57,7 @@ export function outreachOf(
     officerId: row.officerId,
     officerName: fullName(row.officer) ?? row.officer?.username ?? null,
     facilityId: row.facilityId,
+    facilityValues: null,
     organisationName: row.organisationName,
     ward: row.ward,
     customValues: visibleValues(row.customValues, columns),
@@ -86,14 +91,14 @@ export async function queryOutreach(
   manager: EntityManager,
   filters: OutreachListQuery,
 ) {
-  const [resolved, columns] = await Promise.all([
+  const [resolved, columns, facilityColumns] = await Promise.all([
     withColumnFacets(manager, ['outreach'], filters),
     visibleColumns(manager, 'outreach'),
+    visibleColumns(manager, 'facility'),
   ]);
-  const [rows, totalItems] = await applyColumnFilters(
-    filterOutreach(manager, filters),
-    resolved,
-  )
+  const query = applyColumnFilters(filterOutreach(manager, filters), resolved)
+    .leftJoin('outreach.facility', 'facility')
+    .addSelect('facility.customValues', 'facilityValues')
     .leftJoinAndSelect('outreach.officer', 'officer')
     .leftJoinAndSelect('officer.profile', 'profile')
     .leftJoinAndSelect('outreach.editedBy', 'editor')
@@ -102,9 +107,45 @@ export async function queryOutreach(
     .addOrderBy('outreach.createdAt', 'ASC')
     .addOrderBy('outreach.id', 'ASC')
     .skip((filters.page - 1) * filters.pageSize)
-    .take(filters.pageSize)
-    .getManyAndCount();
-  return { items: rows.map((row) => outreachOf(row, columns)), totalItems };
+    .take(filters.pageSize);
+  addFacilitySourceSelects(query);
+  const totalItems = await query.getCount();
+  const { entities, raw } = await query.getRawAndEntities();
+  const byId = new Map<
+    string,
+    {
+      outreach_id: string;
+      facilityValues:
+        | string
+        | import('../../table-column/domain/table-column').CustomValues
+        | null;
+    }
+  >(
+    (
+      raw as {
+        outreach_id: string;
+        facilityValues:
+          | string
+          | import('../../table-column/domain/table-column').CustomValues
+          | null;
+      }[]
+    ).map((row) => [row.outreach_id, row]),
+  );
+  return {
+    items: entities.map((row) => ({
+      ...outreachOf(row, columns),
+      facilityValues: row.facilityId
+        ? withFacilitySourceValues(
+            byId.get(row.id) ?? {},
+            visibleValues(
+              byId.get(row.id)?.facilityValues ?? null,
+              facilityColumns,
+            ),
+          )
+        : null,
+    })),
+    totalItems,
+  };
 }
 
 type RawTotals = { rowCount: string | number; facilities: string | number };

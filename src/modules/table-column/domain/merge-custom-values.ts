@@ -157,7 +157,7 @@ export function mergeCustomValues(
   for (const [id, value] of Object.entries(changes)) {
     const column = custom.get(id);
     if (!column || unsafeKeys.has(id)) throw new TableColumnError('invalid');
-    if (column.hidden) continue;
+    if (column.hidden || column.sourceKey != null) continue;
     if (value !== undefined && isEmpty(value)) {
       delete values[id];
       continue;
@@ -179,6 +179,7 @@ export function mergeCustomValues(
   for (const column of custom.values()) {
     if (
       !column.hidden &&
+      column.sourceKey == null &&
       column.required &&
       !isOptional(column, values) &&
       (!Object.hasOwn(values, column.id) || isEmpty(values[column.id]))

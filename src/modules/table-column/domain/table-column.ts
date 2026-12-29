@@ -63,7 +63,23 @@ export type ColumnRules = {
 };
 export type ColumnGroup = { id: string; name: string; position: number };
 
+export const facilitySourceKeys = [
+  'pc07Code',
+  'commandCenterCode',
+  'streetName',
+  'neighborhood',
+  'ward',
+  'field',
+  'industry',
+  'managementOfficer',
+] as const;
+
+export function isSourceColumn(column: Pick<TableColumn, 'sourceKey'>) {
+  return column.sourceKey != null;
+}
+
 export type TableColumn = {
+  sourceKey: string | null;
   color: ColumnColor | null;
   groupId: string | null;
   id: string;

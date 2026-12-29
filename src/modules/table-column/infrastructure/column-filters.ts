@@ -45,7 +45,10 @@ export async function withColumnFacets<T extends { columns?: string[] }>(
       .getMany();
     for (const row of rows) {
       const column = customColumn(row);
-      if (column.type === 'BOOLEAN' || hasOptions(column.type)) {
+      if (
+        column.sourceKey == null &&
+        (column.type === 'BOOLEAN' || hasOptions(column.type))
+      ) {
         columnFacets.push({ table, column });
       }
     }
@@ -109,7 +112,7 @@ export async function visibleColumns(
     .orderBy('column.position', 'ASC')
     .addOrderBy('column.id', 'ASC')
     .getMany();
-  return rows.map(customColumn);
+  return rows.map(customColumn).filter((column) => column.sourceKey == null);
 }
 
 export function visibleValues(

@@ -288,3 +288,45 @@ it.each(['remove', 'retype', 'option'])(
     expect(repository.delete).not.toHaveBeenCalled();
   },
 );
+
+it('hides source columns when the facility source is hidden', async () => {
+  const manager = {
+    getRepository: () => ({
+      createQueryBuilder: () => {
+        let table = '';
+        const builder: Builder = {
+          where: jest.fn((_sql: string, params: { table: string }) => {
+            table = params.table;
+            return builder;
+          }),
+          andWhere: jest.fn().mockReturnThis(),
+          getMany: jest.fn(() =>
+            Promise.resolve(
+              table === 'facility'
+                ? []
+                : [
+                    {
+                      id: 'derived',
+                      role: '',
+                      sourceKey: 'hidden-source',
+                      builtinKey: null,
+                      type: 'TEXT',
+                      rules: {},
+                      options: [],
+                      position: 0,
+                    },
+                  ],
+            ),
+          ),
+        };
+        return builder;
+      },
+    }),
+  };
+  const store = new TypeOrmTableColumnStore({
+    manager,
+  } as unknown as DataSource);
+  expect(
+    (await store.list('report')).some((column) => column.id === 'derived'),
+  ).toBe(false);
+});

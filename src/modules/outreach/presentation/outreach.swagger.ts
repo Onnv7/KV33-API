@@ -25,6 +25,8 @@ export class OutreachResponse {
     string | null;
   @ApiProperty({ type: Object, nullable: true })
   customValues: CustomValues | null;
+  @ApiProperty({ type: Object, nullable: true })
+  facilityValues: CustomValues | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt: Date;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
   @ApiProperty() canEdit: boolean;

@@ -62,6 +62,7 @@ const seed: StoredOutreach = {
   officerId: 'officer',
   officerName: 'Officer',
   facilityId: null,
+  facilityValues: null,
   organisationName: 'Acme',
   ward: 'Ward 1',
   customValues: values,
@@ -89,6 +90,7 @@ const customColumns = [
 ] satisfies Partial<TableColumn>[];
 const columns: TableColumn[] = customColumns.map((column) => ({
   builtin: false,
+  sourceKey: null,
   hidden: false,
   locked: false,
   fields: [],

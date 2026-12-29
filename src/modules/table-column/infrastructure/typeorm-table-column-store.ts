@@ -14,6 +14,7 @@ import type {
   ManagedTableColumn,
   TableColumn,
 } from '../domain/table-column';
+import { facilitySourceKeys } from '../domain/table-column';
 import { customColumn } from './apply-custom-values';
 import { columnConflicts, columnPath, dataTables } from './column-rows';
 import {
@@ -60,6 +61,7 @@ function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
 function publicColumn(column: PositionedColumn): TableColumn {
   return {
     id: column.id,
+    sourceKey: column.sourceKey ?? null,
     builtin: column.builtin,
     color: column.color,
     groupId: column.groupId,
@@ -143,20 +145,25 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
   async list(table: ColumnTable) {
     const rows = await columnRows(this.dataSource.manager, table).getMany();
     const columns = effectiveColumns(table, rows).map(publicColumn);
-    if (table !== 'penalty' && table !== 'report') return columns;
+    if (!['penalty', 'report', 'outreach'].includes(table)) return columns;
     const facility = await columnRows(this.dataSource.manager, 'facility')
       .andWhere('column.builtinKey IS NULL')
       .andWhere('column.hidden = 0')
       .getMany();
     return columns.filter(
       (column) =>
-        !column.linkedRole ||
-        facility.some(
-          (source) =>
-            source.role === column.linkedRole &&
-            (column.linkedRole !== 'facilityStatus' ||
-              source.type === 'SELECT'),
-        ),
+        (column.sourceKey == null ||
+          facilitySourceKeys.includes(
+            column.sourceKey as (typeof facilitySourceKeys)[number],
+          ) ||
+          facility.some((source) => source.id === column.sourceKey)) &&
+        (!column.linkedRole ||
+          facility.some(
+            (source) =>
+              source.role === column.linkedRole &&
+              (column.linkedRole !== 'facilityStatus' ||
+                source.type === 'SELECT'),
+          )),
     );
   }
 
@@ -213,6 +220,7 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
               id: column.builtin ? builtinIds.get(column.id) : column.id,
               tableName: table,
               builtinKey: column.builtin ? column.id : null,
+              sourceKey: column.sourceKey ?? null,
               role: column.role,
               groupId: column.groupId,
               label: column.label,
