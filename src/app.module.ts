@@ -60,6 +60,7 @@ import { PenaltyEntity } from './database/entities/penalty.entity';
 import { OutreachEntity } from './database/entities/outreach.entity';
 import { DailyFiguresEntity } from './database/entities/daily-figures.entity';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
+import { WardEntity } from './database/entities/ward.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { TableColumnModule } from './modules/table-column/table-column.module';
 import { LocationModule } from './modules/location/location.module';
@@ -131,6 +132,7 @@ const entityList = [
   ReportWindowEntity,
   CoordinatingAgencyEntity,
   InspectionTypeEntity,
+  WardEntity,
   CommandCenterEntity,
   InspectionRescheduleEntity,
   InspectionEntity,

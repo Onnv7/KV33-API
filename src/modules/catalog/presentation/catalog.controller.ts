@@ -24,6 +24,7 @@ import {
 } from './catalog.request';
 import {
   CatalogItemResponse,
+  ListedCatalogItemResponse,
   ManagedCatalogItemResponse,
 } from './catalog.response';
 
@@ -50,6 +51,21 @@ export class CatalogController {
     return {
       message: ResponseMessage.GET,
       data: await this.catalogs.visible(catalog),
+    };
+  }
+
+  @ApiConfigApp({
+    summary: 'List catalog items including hidden ones',
+    dataType: [ListedCatalogItemResponse],
+    roles: Object.values(Role),
+  })
+  @Get('with-hidden')
+  async withHidden(
+    @Param('catalog', catalogPipe) catalog: CatalogName,
+  ): Promise<ResponseAPI<ListedCatalogItemResponse[]>> {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.catalogs.withHidden(catalog),
     };
   }
 

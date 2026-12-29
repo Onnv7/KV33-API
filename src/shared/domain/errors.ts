@@ -145,6 +145,18 @@ export const ErrorResponseData = {
     subErrorCode: 736,
     subErrorMessage: 'The catalog item is in use.',
   },
+  INDUSTRY_LIST_DUPLICATED: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 750,
+    subErrorMessage: 'Mã hoặc tên đã tồn tại.',
+  },
+  INDUSTRY_LIST_IN_USE: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],
+    subErrorCode: 751,
+    subErrorMessage: 'Đang có dữ liệu, chỉ có thể ẩn.',
+  },
   INSPECTION_TYPE_UNAVAILABLE: {
     errorCode: ErrorCode.FLOW_INCORRECT,
     errorMessage: ErrorMessage[ErrorCode.FLOW_INCORRECT],

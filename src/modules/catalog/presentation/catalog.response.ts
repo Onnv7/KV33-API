@@ -5,7 +5,10 @@ export class CatalogItemResponse {
   @ApiProperty() name: string;
 }
 
-export class ManagedCatalogItemResponse extends CatalogItemResponse {
+export class ListedCatalogItemResponse extends CatalogItemResponse {
   @ApiProperty() isActive: boolean;
+}
+
+export class ManagedCatalogItemResponse extends ListedCatalogItemResponse {
   @ApiProperty() inUse: boolean;
 }

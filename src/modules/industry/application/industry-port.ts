@@ -1,4 +1,27 @@
-export type IndustryFailure = 'missing';
+export type IndustryFailure =
+  'missing' | 'invalid' | 'not-found' | 'duplicate' | 'in-use';
+
+export type ManagedField = Category & { isActive: boolean; inUse: boolean };
+export type ManagedIndustry = ManagedField & {
+  fieldId: string;
+  fieldName: string;
+};
+
+export type FieldDraft = { code: string; name: string };
+export type FieldChange = { name?: string; isActive?: boolean };
+export type IndustryDraft = FieldDraft & { fieldId: string };
+export type IndustryChange = FieldChange & { fieldId?: string };
+
+export interface IndustryAdminStore {
+  managedFields(): Promise<ManagedField[]>;
+  managedIndustries(): Promise<ManagedIndustry[]>;
+  addField(draft: FieldDraft): Promise<void>;
+  updateField(id: string, change: FieldChange): Promise<void>;
+  removeField(id: string): Promise<void>;
+  addIndustry(draft: IndustryDraft): Promise<void>;
+  updateIndustry(id: string, change: IndustryChange): Promise<void>;
+  removeIndustry(id: string): Promise<void>;
+}
 
 export class IndustryError extends Error {
   constructor(readonly reason: IndustryFailure) {
@@ -43,7 +66,7 @@ export type IndustryStatistics = {
   } | null;
 };
 
-export interface IndustryStore {
+export interface IndustryStore extends IndustryAdminStore {
   fields(): Promise<Field[]>;
   field(filter: { id: string } | { code: string }): Promise<Field | null>;
   statistics(batchId: string, accountId?: string): Promise<IndustryStatistics>;

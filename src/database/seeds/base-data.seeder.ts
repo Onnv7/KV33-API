@@ -3,6 +3,7 @@ import { assignSingleRoles } from './assign-single-role';
 import { readSeed, type SeedAccount, type SeedField } from './seed-data';
 import type { Role, FacilityAppendix } from '../../shared/domain/enums';
 import { InspectionTypeEntity } from '../entities/inspection-type.entity';
+import { WardEntity } from '../entities/ward.entity';
 import { CoordinatingAgencyEntity } from '../entities/coordinating-agency.entity';
 import { AccountRepository } from '../../modules/account/infrastructure/account.repository';
 import * as bcrypt from 'bcrypt';
@@ -29,6 +30,15 @@ export class DataSeederProvider implements OnModuleInit {
     await this.seedAppendixFacilityList();
     await this.seedCoordinatingAgencies();
     await this.seedInspectionTypes();
+    await this.seedWards();
+  }
+
+  async seedWards() {
+    const wards = this.accountRepository.manager.getRepository(WardEntity);
+    if (await wards.exists()) return;
+    await wards.insert(
+      readSeed<{ name: string }>('./src/database/seeds/data/ward.data.json'),
+    );
   }
 
   async seedCoordinatingAgencies() {

@@ -9,6 +9,10 @@ import {
 
 const errorResponses: Record<IndustryFailure, ErrorData> = {
   missing: ErrorResponseData.FIELD_NOT_FOUND,
+  invalid: ErrorResponseData.DATA_SEND_INVALID,
+  'not-found': ErrorResponseData.DATA_SEND_INVALID,
+  duplicate: ErrorResponseData.INDUSTRY_LIST_DUPLICATED,
+  'in-use': ErrorResponseData.INDUSTRY_LIST_IN_USE,
 };
 
 @Catch(IndustryError)

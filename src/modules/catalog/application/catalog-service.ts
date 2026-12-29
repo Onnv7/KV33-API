@@ -18,6 +18,12 @@ export class CatalogService {
     return this.store.findVisible(catalog);
   }
 
+  async withHidden(catalog: CatalogName) {
+    return (await this.store.findAll(catalog)).map(
+      ({ id, name, isActive }) => ({ id, name, isActive }),
+    );
+  }
+
   all(catalog: CatalogName) {
     return this.store.findAll(catalog);
   }

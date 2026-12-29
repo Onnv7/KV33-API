@@ -1,5 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export class ManagedFieldResponse {
+  @ApiProperty() id: string;
+  @ApiProperty() code: string;
+  @ApiProperty() name: string;
+  @ApiProperty() isActive: boolean;
+  @ApiProperty() inUse: boolean;
+}
+
+export class ManagedIndustryResponse extends ManagedFieldResponse {
+  @ApiProperty() fieldId: string;
+  @ApiProperty() fieldName: string;
+}
+
 class FieldResponse {
   @ApiProperty()
   id: string;
