@@ -46,6 +46,7 @@ import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/fi
 import { Role } from '../../../shared/domain/enums';
 
 import { FacilityExceptionFilter } from './facility-exception.filter';
+import { FacilitySortQuery } from './facility-sort.request';
 import { TableColumnExceptionFilter } from '../../table-column/presentation/table-column-exception.filter';
 
 @ApiTags('FACILITY')
@@ -75,6 +76,7 @@ export class FacilityListController extends AppController {
     @Query() batchIdQuery: BatchIdQuery,
     @Query() keyQuery: KeyQuery,
     @Query() facilityFilterQuery: FacilityFilterQuery,
+    @Query() { sortBy, sortDir }: FacilitySortQuery,
   ): Promise<ResponseAPI<GetAllFacilityListResponse>> {
     const data = await this.facilityService.getAllFacilityList({
       page: pageSizeQuery.page,
@@ -82,6 +84,8 @@ export class FacilityListController extends AppController {
       batchId: batchIdQuery.batchId,
       key: keyQuery.key,
       filters: facilityFilterQuery,
+      sortBy,
+      sortDir,
     });
     return {
       message: ResponseMessage.GET,
@@ -119,6 +123,7 @@ export class FacilityListController extends AppController {
     @Query() batchIdQuery: BatchIdQuery,
     @Query() keyQuery: KeyQuery,
     @Query() facilityFilterQuery: FacilityFilterQuery,
+    @Query() { sortBy, sortDir }: FacilitySortQuery,
   ): Promise<ResponseAPI<GetFacilityListResponse>> {
     const data = await this.facilityService.getFacilityList(
       request.user,
@@ -129,6 +134,8 @@ export class FacilityListController extends AppController {
         batchId: batchIdQuery.batchId,
         key: keyQuery.key,
         filters: facilityFilterQuery,
+        sortBy,
+        sortDir,
       },
     );
     return {

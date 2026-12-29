@@ -564,6 +564,39 @@ describe('Facility HTTP contract', () => {
   });
 
   it.each([false, true])(
+    'forwards sort and rejects invalid keys for account scope %s',
+    async (scoped) => {
+      const endpoint = scoped ? accountPath : path;
+      const list = scoped
+        ? facilities.findAllByAccount
+        : facilities.findAllWithFilters;
+      list.mockResolvedValue([[], 0]);
+
+      await api()
+        .get(endpoint)
+        .query({ ...query, pageSize: 0, sortBy: 'field', sortDir: 'asc' })
+        .expect(200);
+      expect(list).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pageSize: 0,
+          sortBy: 'field',
+          sortDir: 'asc',
+        }),
+      );
+
+      const response = await api()
+        .get(endpoint)
+        .query({ ...query, sortBy: 'facility.id' })
+        .expect(400);
+      expect(response.body).toHaveProperty(
+        'error.errorCode',
+        ErrorResponseData.DATA_SEND_INVALID.errorCode,
+      );
+      expect(list).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([false, true])(
     'forwards repeated custom column filters on the account list: %s',
     async (scoped) => {
       const columns = [

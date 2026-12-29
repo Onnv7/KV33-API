@@ -7,6 +7,7 @@ import type {
   CustomValueChanges,
   CustomValues,
 } from '../../table-column/domain/table-column';
+import type { FacilitySort } from '../domain/facility-sort';
 
 export type FacilityInput = {
   name: string;
@@ -24,7 +25,7 @@ export type FacilityUpdate = FacilityInput & {
   facilityRecordStatus: FacilityRecordStatus;
 };
 
-export type FacilityQuery = {
+export type FacilityQuery = FacilitySort & {
   batchId: string;
   page: number;
   pageSize: number;

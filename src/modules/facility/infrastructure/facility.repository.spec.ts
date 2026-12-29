@@ -1,4 +1,4 @@
-import { Brackets, type DataSource } from 'typeorm';
+import { Brackets, DataSource, getMetadataArgsStorage } from 'typeorm';
 import { FacilityRecordStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
 import { countColumn } from '../../table-column/infrastructure/column-counts';
@@ -45,6 +45,7 @@ function repository() {
       groupBy: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       addOrderBy: jest.fn().mockReturnThis(),
+      setParameter: jest.fn().mockReturnThis(),
       skip: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
@@ -122,6 +123,109 @@ it.each([undefined, 'account'])(
         expect(mock.andWhere).toHaveBeenCalledWith('account.id = :accountId', {
           accountId,
         });
+    }
+  },
+);
+
+it.each([
+  ['name', 'facility.name'],
+  ['pc07RecordCode', 'facility.pc07RecordCode'],
+  ['ward', 'facility.ward'],
+  ['streetName', 'facility.streetName'],
+  ['status', 'managementHistory.facilityRecordStatus'],
+  ['field', 'field.name'],
+  ['industry', 'industry.name'],
+  ['createdAt', 'facility.createdAt'],
+] as const)('sorts %s by %s, then facility id', async (sortBy, expression) => {
+  const { store, queries } = repository();
+  await store.findAllWithFilters({
+    batchId: 'batch',
+    page: 1,
+    pageSize: 10,
+    sortBy,
+    sortDir: 'desc',
+  });
+  expect(queries[0].orderBy).toHaveBeenCalledWith(expression, 'DESC');
+  expect(queries[0].addOrderBy).toHaveBeenCalledWith('facility.id', 'ASC');
+});
+
+it('keeps the default order when only a direction is provided', async () => {
+  const { store, queries } = repository();
+  await store.findAllWithFilters({
+    batchId: 'batch',
+    page: 1,
+    pageSize: 10,
+    sortDir: 'asc',
+  });
+  expect(queries[0].orderBy).toHaveBeenCalledWith('facility.createdAt', 'DESC');
+  expect(queries[0].addOrderBy).toHaveBeenCalledWith('facility.id', 'ASC');
+});
+
+it('projects the custom sort value into the MySQL pagination query', async () => {
+  class FacilityDataSource extends DataSource {
+    loadMetadata() {
+      return this.buildMetadatas();
+    }
+  }
+  const dataSource = new FacilityDataSource({
+    type: 'mysql',
+    database: 'facilities',
+    entities: getMetadataArgsStorage().tables.map(({ target }) => target),
+  });
+  await dataSource.loadMetadata();
+  const runner = dataSource.createQueryRunner();
+  const query = jest.spyOn(runner, 'query').mockResolvedValue({ records: [] });
+  jest.spyOn(dataSource, 'createQueryRunner').mockReturnValue(runner);
+  const store = new FacilityRepository(dataSource, {} as never);
+
+  await store.findAllWithFilters({
+    batchId: 'batch',
+    page: 2,
+    pageSize: 10,
+    sortBy: 'column:553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9',
+    sortDir: 'desc',
+  });
+
+  const [sql, parameters] = query.mock.calls[0];
+  expect(sql).toContain('SELECT DISTINCT');
+  expect(sql).toContain('JSON_EXTRACT(`facility`.`custom_values`, ?)');
+  expect(sql).toContain(
+    'ORDER BY `distinctAlias`.`facility_sort_value` DESC, `distinctAlias`.`facility_id` ASC',
+  );
+  expect(sql).toContain('LIMIT 10 OFFSET 10');
+  expect(parameters).toContain('$."553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9"');
+});
+
+it.each([0, 10])(
+  'sorts stored custom values with page size %i',
+  async (pageSize) => {
+    const { store, queries } = repository();
+    await store.findAllByAccount({
+      batchId: 'batch',
+      accountId: 'account',
+      page: 2,
+      pageSize,
+      sortBy: 'column:553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9',
+    });
+    const [query] = queries;
+    expect(query.addSelect).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /CASE WHEN JSON_TYPE\(JSON_EXTRACT\(facility\.customValues, :facilitySortPath\)\) = 'ARRAY'\s+THEN CAST\(JSON_QUOTE\(JSON_UNQUOTE\(.+\)\) AS JSON\)\s+ELSE JSON_EXTRACT\(facility\.customValues, :facilitySortPath\) END/,
+      ),
+      'facility_sort_value',
+    );
+    expect(query.setParameter).toHaveBeenCalledWith(
+      'facilitySortPath',
+      '$."553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9"',
+    );
+    expect(query.orderBy).toHaveBeenCalledWith('facility_sort_value', 'ASC');
+    expect(query.addOrderBy).toHaveBeenCalledWith('facility.id', 'ASC');
+    if (pageSize === 0) {
+      expect(query.skip).not.toHaveBeenCalled();
+      expect(query.take).not.toHaveBeenCalled();
+    } else {
+      expect(query.skip).toHaveBeenCalledWith(10);
+      expect(query.take).toHaveBeenCalledWith(10);
     }
   },
 );

@@ -11,6 +11,7 @@ import {
   OwnerType,
 } from '../../../shared/domain/enums';
 import { PageSizeQuery } from '../../../shared/http/dto/query.dto';
+import { FacilitySortQuery } from './facility-sort.request';
 import {
   CreateFacilityListRequest,
   CreateFacilityRequest,
@@ -38,6 +39,55 @@ const facility = {
 const pipe = new ValidationPipe({ whitelist: true, transform: true });
 const parse = <T>(metatype: Type<T>, body: object): Promise<T> =>
   pipe.transform(body, { type: 'body', metatype }) as Promise<T>;
+
+describe('facility list sort query validation', () => {
+  const parseSort = (query: object) =>
+    pipe.transform(query, { type: 'query', metatype: FacilitySortQuery });
+
+  it('accepts an omitted sort', async () => {
+    await expect(parseSort({})).resolves.toMatchObject({});
+  });
+
+  it.each([
+    'name',
+    'pc07RecordCode',
+    'ward',
+    'streetName',
+    'status',
+    'field',
+    'industry',
+    'createdAt',
+    'column:553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9',
+  ])('accepts sortable key %s and a supported direction', async (sortBy) => {
+    await expect(parseSort({ sortBy, sortDir: 'asc' })).resolves.toMatchObject({
+      sortBy,
+      sortDir: 'asc',
+    });
+    await expect(parseSort({ sortBy, sortDir: 'desc' })).resolves.toMatchObject(
+      {
+        sortBy,
+        sortDir: 'desc',
+      },
+    );
+  });
+
+  it.each([
+    { sortBy: 'id' },
+    { sortBy: 'constructor' },
+    { sortBy: 'facility.name' },
+    { sortBy: 'column:not-a-uuid' },
+    { sortBy: 'column:553aa4d8-d8d2-45f2-af5c-a4fdcfad32d9.extra' },
+    { sortBy: ['name', 'ward'] },
+    { sortBy: null },
+    { sortBy: '' },
+    { sortDir: 'DESC' },
+    { sortDir: ['asc', 'desc'] },
+    { sortDir: null },
+    { sortDir: '' },
+  ])('rejects invalid sort input %j with a validation error', async (query) => {
+    await expect(parseSort(query)).rejects.toMatchObject({ status: 400 });
+  });
+});
 
 describe('facility batch update request validation', () => {
   const item = { facilityId: 'f1', changes: {} };

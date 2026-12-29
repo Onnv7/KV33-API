@@ -15,11 +15,23 @@ import { FacilityEntity } from '../../../database/entities/facility.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { FacilityFilterQuery } from '../../../shared/http/dto/query.dto';
+import type { FacilitySort, FacilitySortField } from '../domain/facility-sort';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
 import { AppError } from '../../../shared/http/response.model';
 import { BatchRepository } from '../../batch/infrastructure/batch.repository';
 
-type FacilityListOptions = {
+const facilitySortExpressions: Record<FacilitySortField, string> = {
+  name: 'facility.name',
+  pc07RecordCode: 'facility.pc07RecordCode',
+  ward: 'facility.ward',
+  streetName: 'facility.streetName',
+  status: 'managementHistory.facilityRecordStatus',
+  field: 'field.name',
+  industry: 'industry.name',
+  createdAt: 'facility.createdAt',
+};
+
+type FacilityListOptions = FacilitySort & {
   page: number;
   pageSize: number;
   batchId: string;
@@ -93,7 +105,15 @@ export class FacilityRepository extends Repository<FacilityEntity> {
   }
 
   private async findFacilities(
-    { page, pageSize, batchId, key, filters }: FacilityListOptions,
+    {
+      page,
+      pageSize,
+      batchId,
+      key,
+      filters,
+      sortBy,
+      sortDir,
+    }: FacilityListOptions,
     accountId?: string,
   ): Promise<[FacilityEntity[], number]> {
     const queryBuilder = this.createQueryBuilder('facility')
@@ -152,9 +172,28 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       queryBuilder,
       await withColumnFacets(this.manager, ['facility'], filters ?? {}),
     );
-    queryBuilder
-      .orderBy('facility.createdAt', 'DESC')
-      .addOrderBy('facility.id', 'ASC');
+    const direction = sortDir === 'desc' ? 'DESC' : 'ASC';
+    if (sortBy?.startsWith('column:')) {
+      const columnId = sortBy.slice('column:'.length).toLowerCase();
+      const value = 'JSON_EXTRACT(facility.customValues, :facilitySortPath)';
+      queryBuilder
+        .addSelect(
+          `CASE WHEN JSON_TYPE(${value}) = 'ARRAY'
+            THEN CAST(JSON_QUOTE(JSON_UNQUOTE(${value})) AS JSON)
+            ELSE ${value} END`,
+          'facility_sort_value',
+        )
+        .setParameter('facilitySortPath', `$.${JSON.stringify(columnId)}`)
+        .orderBy('facility_sort_value', direction);
+    } else if (sortBy && Object.hasOwn(facilitySortExpressions, sortBy)) {
+      queryBuilder.orderBy(
+        facilitySortExpressions[sortBy as FacilitySortField],
+        direction,
+      );
+    } else {
+      queryBuilder.orderBy('facility.createdAt', 'DESC');
+    }
+    queryBuilder.addOrderBy('facility.id', 'ASC');
     if (pageSize !== 0) queryBuilder.skip((page - 1) * pageSize).take(pageSize);
     return queryBuilder.getManyAndCount();
   }
