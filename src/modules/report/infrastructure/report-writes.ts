@@ -4,6 +4,7 @@ import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { changeInspection } from './change-inspection';
+import { facilitySourceSnapshot } from './facility-source-snapshot';
 import { writePenalty } from '../../penalty/infrastructure/penalty-persistence';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { visibleColumns } from '../../table-column/infrastructure/column-filters';
@@ -109,6 +110,11 @@ export function saveReport(
           fields.customValues === undefined ? {} : fields.customValues,
           (columns, changes) =>
             reportCustomChanges(columns, fields.insuranceRequired, changes),
+        ),
+        sourceSnapshot: await facilitySourceSnapshot(
+          manager,
+          facility.id,
+          await visibleColumns(manager, 'report', true),
         ),
         reportedAt: inspection.reportedAt ?? now,
         editedBy: { id: actor.id },

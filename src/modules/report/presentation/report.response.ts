@@ -71,12 +71,16 @@ class ReportPenaltyResponse {
   @ApiProperty({ format: 'date' }) reportedOn: string;
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;
+  @ApiProperty({ type: Object, nullable: true })
+  sourceSnapshot: Record<string, unknown> | null;
 }
 
 class SubmittedReportResponse extends PendingReportResponse {
   @ApiProperty({ format: 'date' }) reportedOn: string;
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;
+  @ApiProperty({ type: Object, nullable: true })
+  sourceSnapshot: Record<string, unknown> | null;
   @ApiProperty() late: boolean;
   @ApiProperty({ type: Boolean, nullable: true }) insuranceRequired:
     boolean | null;

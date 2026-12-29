@@ -30,6 +30,9 @@ jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
     ) => Promise.resolve(changes),
   ),
 }));
+jest.mock('../../table-column/infrastructure/column-filters', () => ({
+  visibleColumns: jest.fn().mockResolvedValue([]),
+}));
 jest.mock('../../table-column/infrastructure/table-column-lock', () => ({
   lockTableColumns: jest.fn(),
 }));
@@ -58,6 +61,7 @@ const summary = {
 };
 const row: StoredPenalty = {
   ...fields,
+  sourceSnapshot: null,
   inspectionId,
   facilityValues: null,
   facility: {
@@ -144,6 +148,7 @@ describe('Penalty HTTP contract', () => {
     today = range.to;
     inspection = Object.assign(new InspectionEntity(), {
       id: inspectionId,
+      facility: { id: 'facility-1' },
       account: { id: officerId },
       reportedAt: new Date('2026-12-24T17:00:00.000Z'),
       inspectionRescheduleList: [],
@@ -169,6 +174,7 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.save).toHaveBeenCalledWith(PenaltyEntity, {
       ...fields,
+      sourceSnapshot: null,
       reportedAt: expect.any(Date) as unknown,
       reportedBy: { id: officerId },
       updatedAt: expect.any(Date) as unknown,
@@ -207,6 +213,7 @@ describe('Penalty HTTP contract', () => {
     await api().put(itemPath).send(fields).expect(200);
     expect(manager.update).toHaveBeenCalledWith(PenaltyEntity, 'penalty-1', {
       ...fields,
+      sourceSnapshot: null,
       updatedAt: expect.any(Date) as unknown,
       editedBy: { id: editorId },
     });

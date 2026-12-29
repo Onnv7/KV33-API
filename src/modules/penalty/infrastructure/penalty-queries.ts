@@ -84,6 +84,7 @@ function penaltyOf(row: RawPenalty, columns: TableColumn[]): StoredPenalty {
     inspectionReportedOn: inspectionToday(row.inspectionReportedAt),
     penaltyReportedOn: inspectionToday(row.penaltyReportedAt),
     customValues: row.customValues,
+    sourceSnapshot: row.sourceSnapshot,
     lastUpdate:
       row.updatedAt &&
       lastUpdateOf({
@@ -140,6 +141,7 @@ export async function queryPenalties(
     .addSelect('i.reportedAt', 'inspectionReportedAt')
     .addSelect('penalty.reportedAt', 'penaltyReportedAt')
     .addSelect('penalty.customValues', 'customValues')
+    .addSelect('penalty.sourceSnapshot', 'sourceSnapshot')
     .addSelect('penalty.updatedAt', 'updatedAt')
     .addSelect('editorProfile.firstName', 'editorFirstName')
     .addSelect('editorProfile.lastName', 'editorLastName')

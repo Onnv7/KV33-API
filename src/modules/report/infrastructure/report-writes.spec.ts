@@ -11,6 +11,11 @@ import type { ValueRules } from '../../table-column/infrastructure/apply-custom-
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { lockTableColumns } from '../../table-column/infrastructure/table-column-lock';
 import { removeReport, saveReport, setPostponed } from './report-writes';
+import { facilitySourceSnapshot } from './facility-source-snapshot';
+
+jest.mock('./facility-source-snapshot', () => ({
+  facilitySourceSnapshot: jest.fn().mockResolvedValue({ ward: 'Saved ward' }),
+}));
 
 jest.mock('../../table-column/infrastructure/apply-custom-values', () => ({
   applyCustomValues: jest.fn(
@@ -130,6 +135,16 @@ it('creates a penalty in the same transaction as a new report', async () => {
     clock,
   );
   expect(database.transaction).toHaveBeenCalledTimes(1);
+  expect(facilitySourceSnapshot).toHaveBeenCalledWith(
+    transaction,
+    inspection.facility.id,
+    [statusColumn],
+  );
+  expect(transaction.update).toHaveBeenCalledWith(
+    InspectionEntity,
+    inspection.id,
+    expect.objectContaining({ sourceSnapshot: { ward: 'Saved ward' } }),
+  );
   expect(transaction.findOne).toHaveBeenNthCalledWith(2, AccountEntity, {
     where: { id: actor.id },
     lock: { mode: 'pessimistic_write' },

@@ -67,8 +67,10 @@ const report: StoredReport = {
   penalty: {
     reportedOn: '2026-12-25',
     customValues: null,
+    sourceSnapshot: null,
   },
   customValues: { column: 'saved' },
+  sourceSnapshot: null,
   lastUpdate: { by: 'Editor', at: '2026-12-24T17:00:00.000Z' },
 };
 const reportBody = {

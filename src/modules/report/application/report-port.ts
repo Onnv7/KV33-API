@@ -87,7 +87,18 @@ export type StoredReport = StoredSchedule & {
   note: string | null;
   hasPenalty: boolean;
   customValues: CustomValues | null;
-  penalty: { reportedOn: string; customValues: CustomValues | null } | null;
+  sourceSnapshot: Record<
+    string,
+    import('../../table-column/domain/table-column').CustomValue | null
+  > | null;
+  penalty: {
+    reportedOn: string;
+    customValues: CustomValues | null;
+    sourceSnapshot: Record<
+      string,
+      import('../../table-column/domain/table-column').CustomValue | null
+    > | null;
+  } | null;
   lastUpdate: LastUpdate;
 };
 

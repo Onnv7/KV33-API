@@ -88,6 +88,7 @@ type RawReport = RawSchedule &
     hasPenalty: number;
     penaltyReportedAt: Date | null;
     penaltyCustomValues: StoredReport['customValues'];
+    penaltySourceSnapshot: StoredReport['sourceSnapshot'];
     updatedAt: Date;
     editorFirstName: string | null;
     editorLastName: string | null;
@@ -132,12 +133,14 @@ function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
     note: row.note,
     hasPenalty: rawFlag(row.hasPenalty),
     customValues: row.customValues,
+    sourceSnapshot: row.sourceSnapshot,
     penalty:
       row.penaltyReportedAt === null
         ? null
         : {
             reportedOn: inspectionToday(row.penaltyReportedAt),
             customValues: row.penaltyCustomValues,
+            sourceSnapshot: row.penaltySourceSnapshot,
           },
     lastUpdate: lastUpdateOf({
       updatedAt: row.updatedAt,
@@ -296,6 +299,8 @@ export async function queryReports(
     .addSelect('i.insuranceRequired', 'insuranceRequired')
     .addSelect('i.note', 'note')
     .addSelect('i.customValues', 'customValues')
+    .addSelect('i.sourceSnapshot', 'sourceSnapshot')
+    .addSelect('penalty.sourceSnapshot', 'penaltySourceSnapshot')
     .addSelect('penalty.customValues', 'penaltyCustomValues')
     .addSelect('i.penalty_id IS NOT NULL', 'hasPenalty')
     .addSelect('penalty.reportedAt', 'penaltyReportedAt')

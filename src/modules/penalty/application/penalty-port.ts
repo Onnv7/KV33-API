@@ -39,6 +39,10 @@ export type StoredPenalty = {
   inspectionReportedOn: string;
   penaltyReportedOn: string;
   customValues: CustomValues | null;
+  sourceSnapshot: Record<
+    string,
+    import('../../table-column/domain/table-column').CustomValue | null
+  > | null;
   lastUpdate: LastUpdate | null;
 };
 

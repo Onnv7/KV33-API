@@ -45,6 +45,8 @@ class PenaltyResponse {
   @ApiProperty({ format: 'date' }) penaltyReportedOn: string;
   @ApiProperty({ type: Object, nullable: true })
   customValues: Record<string, unknown> | null;
+  @ApiProperty({ type: Object, nullable: true })
+  sourceSnapshot: Record<string, unknown> | null;
   @ApiProperty() canEdit: boolean;
   @ApiProperty() canDelete: boolean;
   @ApiPropertyOptional({ type: ReportLastUpdateResponse, nullable: true })

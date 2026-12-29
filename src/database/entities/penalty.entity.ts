@@ -10,6 +10,9 @@ import type { CustomValue } from '../../modules/table-column/domain/table-column
 
 @Entity('penalty')
 export class PenaltyEntity {
+  @Column({ name: 'source_snapshot', type: 'json', nullable: true })
+  sourceSnapshot: Record<string, CustomValue | null> | null;
+
   @Column({ name: 'custom_values', type: 'json', nullable: true })
   customValues: Record<string, CustomValue> | null;
 

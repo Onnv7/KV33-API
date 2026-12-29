@@ -4,6 +4,8 @@ import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type { ReportClock } from '../../report/domain/report-rules';
+import { facilitySourceSnapshot } from '../../report/infrastructure/facility-source-snapshot';
+import { visibleColumns } from '../../table-column/infrastructure/column-filters';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { PenaltyError } from '../application/penalty-port';
 import {
@@ -49,6 +51,11 @@ export async function writePenalty(
       inspection.penalty?.id ?? null,
       inspection.penalty?.customValues ?? null,
       fields.customValues ?? {},
+    ),
+    sourceSnapshot: await facilitySourceSnapshot(
+      manager,
+      inspection.facility.id,
+      await visibleColumns(manager, 'penalty', true),
     ),
     editedBy: { id: actor.id },
     updatedAt: now,

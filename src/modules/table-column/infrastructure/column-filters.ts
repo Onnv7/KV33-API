@@ -105,6 +105,7 @@ export function applyColumnFilters<Entity extends ObjectLiteral>(
 export async function visibleColumns(
   manager: EntityManager,
   table: ColumnTable,
+  includeSources = false,
 ) {
   const rows = await columnRows(manager, table)
     .andWhere('column.builtinKey IS NULL')
@@ -112,7 +113,9 @@ export async function visibleColumns(
     .orderBy('column.position', 'ASC')
     .addOrderBy('column.id', 'ASC')
     .getMany();
-  return rows.map(customColumn).filter((column) => column.sourceKey == null);
+  return rows
+    .map(customColumn)
+    .filter((column) => includeSources || column.sourceKey == null);
 }
 
 export function visibleValues(
