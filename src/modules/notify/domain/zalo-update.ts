@@ -33,7 +33,9 @@ export function zaloMessage(value: unknown): ZaloMessage | null {
   const message = record(updateBody(value)?.message);
   const chat = record(message?.chat);
   const sender = record(message?.from);
-  const chatType = chat?.chat_type ?? chat?.type;
+  const rawType = chat?.chat_type ?? chat?.type;
+  const chatType =
+    typeof rawType === 'string' ? rawType.toLowerCase() : rawType;
   const chatId = identifier(chat?.id);
   if (
     !message ||
