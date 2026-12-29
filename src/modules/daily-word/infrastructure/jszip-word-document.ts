@@ -3,13 +3,15 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import type { WordDocument } from '../application/daily-word-ports';
 import { DailyWordError } from '../domain/daily-word';
-import { documentMarkers, fillDocument } from './docx-filler';
+import { fillDocument } from './docx-filler';
+import { extractOutline } from './docx-outline';
+import { documentMarkers } from './docx-template';
 import { childrenOf, parseXml, xmlOf, type XmlElement } from './word-xml';
 
 const mainDocument = 'word/document.xml';
 const partName = /^word\/(?:document|header[^/]*|footer[^/]*)\.xml$/;
 
-async function readDocument(file: Buffer) {
+async function readDocument(file: Buffer, mainOnly = false) {
   try {
     const zip = await JSZip.loadAsync(file);
     if (!zip.file(mainDocument)) throw new Error('Missing document XML');
@@ -17,6 +19,7 @@ async function readDocument(file: Buffer) {
     const parts: { name: string; xml: XmlElement }[] = [];
     for (const entry of Object.values(zip.files)) {
       if (entry.dir || !partName.test(entry.name)) continue;
+      if (mainOnly && entry.name !== mainDocument) continue;
       const xml = parseXml(await entry.async('string'));
       if (
         entry.name === mainDocument &&
@@ -42,6 +45,15 @@ export class JszipWordDocument implements WordDocument {
   async markers(file: Buffer) {
     const { parts } = await readDocument(file);
     return documentMarkers(parts.map(({ xml }) => xml));
+  }
+
+  async outline(
+    file: Buffer,
+    report: Parameters<WordDocument['outline']>[1],
+    settings: Parameters<WordDocument['outline']>[2],
+  ) {
+    const { parts } = await readDocument(file, true);
+    return extractOutline(parts[0].xml, report, settings);
   }
 
   async render(

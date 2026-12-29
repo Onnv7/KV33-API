@@ -1,53 +1,26 @@
-import {
-  DailyWordError,
-  type TemplateMarkers,
-  type TemplateSettings,
-} from '../domain/daily-word';
+import { DailyWordError, type TemplateSettings } from '../domain/daily-word';
 import type { EvaluatedReport, EvaluatedValue } from '../domain/evaluation';
+import {
+  configurationWarnings,
+  markerText,
+  placeholder,
+  shouldDropLine,
+  tableMarker,
+  tableMarkers,
+  textNodes,
+  totalRowIndex,
+} from './docx-template';
 import {
   childrenOf,
   copyElement,
   descendants,
   element,
   textOf,
-  visibleText,
   wordText,
   wordValue,
   type XmlElement,
   type XmlNode,
 } from './word-xml';
-
-const placeholder = /\{\{\s*([^{}]+?)\s*\}\}/g;
-const tableMarker = /\[BANG:\s*([^[\]]+?)\s*\]|\[KIEM_TRA_TABLE\]/g;
-const markerKey = (match: RegExpMatchArray) => match[1] ?? 'kiem_tra';
-
-function textNodes(node: XmlElement) {
-  return descendants(
-    node,
-    'w:r',
-    node.name === 'w:p' ? 'w:p' : 'w:tbl',
-  ).flatMap((run) => childrenOf(run, 'w:t'));
-}
-
-function markerText(node: XmlElement) {
-  return textNodes(node).map(textOf).join('');
-}
-
-export function documentMarkers(documents: XmlElement[]): TemplateMarkers {
-  const keys = new Set<string>();
-  const tables = new Set<string>();
-  for (const document of documents) {
-    for (const paragraph of descendants(document, 'w:p')) {
-      for (const [, key] of markerText(paragraph).matchAll(placeholder))
-        keys.add(key);
-    }
-    for (const cell of descendants(document, 'w:tc')) {
-      for (const match of markerText(cell).matchAll(tableMarker))
-        tables.add(markerKey(match));
-    }
-  }
-  return { keys: [...keys], tables: [...tables] };
-}
 
 function redRun(
   run: XmlElement,
@@ -215,6 +188,11 @@ function replaceText(
   visit(paragraph);
 }
 
+export function clearTableMarkers(row: XmlElement) {
+  for (const cell of childrenOf(row, 'w:tc'))
+    replaceText(cell, tableMarker, () => '', false);
+}
+
 function setCell(cell: XmlElement, value: string, red: boolean) {
   const paragraphs = childrenOf(cell, 'w:p');
   const first = paragraphs[0] ?? element('w:p', []);
@@ -247,14 +225,12 @@ export function fillDocument(
   settings: Pick<TemplateSettings, 'red' | 'dropZeroLines'>,
   warnings: Set<string>,
 ) {
-  const markers = documentMarkers([document]);
-  for (const key of markers.keys) {
-    if (!report.placeholders.has(key))
-      warnings.add(`Chưa cấu hình khóa “${key}”.`);
-  }
-  for (const key of markers.tables) {
-    if (!report.tables.has(key)) warnings.add(`Chưa cấu hình bảng “${key}”.`);
-  }
+  for (const warning of configurationWarnings(
+    document,
+    (key) => report.placeholders.has(key),
+    (key) => report.tables.has(key),
+  ))
+    warnings.add(warning);
 
   function valueOf(key: string): EvaluatedValue {
     return report.placeholders.get(key) ?? { text: '' };
@@ -265,15 +241,14 @@ export function fillDocument(
     inBody: boolean,
     inTable: boolean,
   ) {
-    const values = [...markerText(paragraph).matchAll(placeholder)].map(
-      ([, key]) => valueOf(key),
-    );
     if (
       inBody &&
       !inTable &&
-      settings.dropZeroLines &&
-      values.length &&
-      values.every(({ numericZero }) => numericZero)
+      shouldDropLine(
+        markerText(paragraph),
+        report.placeholders,
+        settings.dropZeroLines,
+      )
     )
       return [];
     replaceText(
@@ -288,15 +263,7 @@ export function fillDocument(
 
   function fillTable(table: XmlElement, inBody: boolean): XmlElement[] {
     const rows = childrenOf(table, 'w:tr');
-    const markers = rows.flatMap((row, index) =>
-      childrenOf(row, 'w:tc').flatMap((cell) =>
-        [...markerText(cell).matchAll(tableMarker)].map((match) => ({
-          row,
-          index,
-          key: markerKey(match),
-        })),
-      ),
-    );
+    const markers = tableMarkers(rows);
     if (!markers.length) {
       visit(table, inBody, true);
       return [table];
@@ -315,15 +282,11 @@ export function fillDocument(
     if (source?.whenEmpty === 'remove' && !source.rows.length) return [];
 
     const sample = rows[marker.index + 1];
-    const totalIndex = rows.findIndex(
-      (row, index) =>
-        index > marker.index && /tổng\s+cộng/iu.test(visibleText(row)),
-    );
+    const totalIndex = totalRowIndex(rows, marker.index);
     if (!sample || totalIndex === marker.index + 1) {
       throw new DailyWordError(`Bảng “${marker.key}” thiếu dòng mẫu.`);
     }
-    for (const cell of childrenOf(marker.row, 'w:tc'))
-      replaceText(cell, tableMarker, () => '', false);
+    clearTableMarkers(marker.row);
     const examples = new Set(
       rows.slice(marker.index + 1, totalIndex === -1 ? undefined : totalIndex),
     );

@@ -1,6 +1,7 @@
 import {
   DailyWordError,
   defaultOutputName,
+  type Outline,
   type TemplateSettings,
 } from '../domain/daily-word';
 import {
@@ -10,7 +11,7 @@ import {
 } from '../domain/calendar';
 import { buildDefaultConfig, emptyTable } from '../domain/default-config';
 import { outputFileName } from '../domain/report-file-name';
-import { evaluate } from '../domain/evaluation';
+import { evaluate, type EvaluatedReport } from '../domain/evaluation';
 import type {
   DailyWordData,
   ReportStorage,
@@ -157,6 +158,27 @@ export class DailyWordService {
       file,
       warnings,
       fileName: outputFileName(template.outputName, date),
+    };
+  }
+
+  async outline(settings: TemplateSettings, input?: string): Promise<Outline> {
+    const date = this.reportDate(input);
+    const { file } =
+      (await this.templates.find()) ?? (await this.document.bundledTemplate());
+    const { sources, rows } = await this.data.day(date);
+    let report: EvaluatedReport;
+    let error: string | null = null;
+    try {
+      report = evaluate(settings.config, sources, rows, date);
+    } catch (failure) {
+      if (!(failure instanceof DailyWordError)) throw failure;
+      report = { placeholders: new Map(), tables: new Map() };
+      error = failure.message;
+    }
+    return {
+      date,
+      ...(await this.document.outline(file, report, settings)),
+      error,
     };
   }
 

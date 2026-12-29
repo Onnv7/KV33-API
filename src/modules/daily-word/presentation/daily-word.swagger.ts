@@ -15,6 +15,7 @@ import {
   type DailyWordConfig,
   type FieldType,
   type Option,
+  type Outline,
   type SourceId,
 } from '../domain/daily-word';
 
@@ -124,6 +125,33 @@ export class TemplateResponse extends TemplateSettingsRequest {
   @ApiProperty({ type: [String] }) tables: string[];
   @ApiProperty({ type: String, format: 'date', nullable: true }) lastAutoRun:
     string | null;
+}
+
+const flag: SchemaObject = { type: 'boolean' };
+const segments = array({
+  oneOf: [
+    object({ text }),
+    object({ key: text, value: text, zero: flag, configured: flag }),
+  ],
+});
+const outlineBlock = {
+  oneOf: [
+    object({ kind: choices(['paragraph']), segments, dropped: flag }),
+    object({
+      kind: choices(['table']),
+      key: { ...text, nullable: true },
+      removed: flag,
+      rows: array(object({ cells: array(segments), generated: flag })),
+    }),
+  ],
+};
+
+export class OutlineResponse implements Outline {
+  @ApiProperty({ format: 'date' }) date: string;
+  @ApiProperty({ type: 'array', items: outlineBlock })
+  blocks: Outline['blocks'];
+  @ApiProperty({ type: [String] }) warnings: string[];
+  @ApiProperty({ type: String, nullable: true }) error: string | null;
 }
 
 export class ReportFileResponse {

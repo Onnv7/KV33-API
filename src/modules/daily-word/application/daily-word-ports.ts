@@ -1,5 +1,6 @@
 import type {
   DailyData,
+  Outline,
   ReportFile,
   Source,
   TemplateMarkers,
@@ -32,6 +33,11 @@ export interface TemplateStore {
 export interface WordDocument {
   bundledTemplate(): Promise<WordFile>;
   markers(file: Buffer): Promise<TemplateMarkers>;
+  outline(
+    file: Buffer,
+    report: EvaluatedReport,
+    settings: Pick<TemplateSettings, 'config' | 'dropZeroLines'>,
+  ): Promise<Pick<Outline, 'blocks' | 'warnings'>>;
   render(
     file: Buffer,
     report: EvaluatedReport,

@@ -28,6 +28,7 @@ import { DailyWordExceptionFilter } from './daily-word-exception.filter';
 import {
   ApiReportDate,
   ApiWordFile,
+  OutlineResponse,
   ReportFileResponse,
   SourcesResponse,
   TemplateResponse,
@@ -157,6 +158,21 @@ export class DailyWordController {
       response.append('Access-Control-Expose-Headers', warningsHeader);
     }
     sendWord(response, output);
+  }
+
+  @Post('outline')
+  @ApiReportDate()
+  @ApiBody({ type: TemplateSettingsRequest })
+  @ApiConfigApp({
+    summary: 'Xem cấu trúc mẫu báo cáo Word và số liệu theo ngày',
+    roles,
+    dataType: OutlineResponse,
+  })
+  async outline(@Body() body: unknown, @Query('date') date?: string) {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.reports.outline(templateSettings(body), date),
+    };
   }
 
   @Post('reports')
