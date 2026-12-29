@@ -26,6 +26,7 @@ export const columnTypes = [
   'PHONE',
   'EMAIL',
   'URL',
+  'LOCATION',
   'INTEGER',
   'NUMBER',
   'MONEY',

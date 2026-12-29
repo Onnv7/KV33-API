@@ -46,6 +46,7 @@ const fieldTypes: Record<ColumnType, Field['type']> = {
   PHONE: 'text',
   EMAIL: 'text',
   URL: 'text',
+  LOCATION: 'text',
   INTEGER: 'number',
   NUMBER: 'number',
   MONEY: 'money',

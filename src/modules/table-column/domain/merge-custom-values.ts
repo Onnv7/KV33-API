@@ -53,6 +53,19 @@ function isWebLink(value: unknown) {
   );
 }
 
+function isLocation(value: unknown): boolean {
+  if (
+    typeof value !== 'string' ||
+    !/^-?\d{1,2}(?:\.\d{1,6})?,-?\d{1,3}(?:\.\d{1,6})?$/.test(value)
+  ) {
+    return false;
+  }
+  const [latitude, longitude] = value.split(',').map(Number);
+  return (
+    latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
+  );
+}
+
 function validValue(column: TableColumn, value: unknown, current: unknown) {
   function allowedOption(id: unknown) {
     const option = column.options.find((entry) => entry.id === id);
@@ -77,6 +90,8 @@ function validValue(column: TableColumn, value: unknown, current: unknown) {
       return matches(value, emailPattern);
     case 'URL':
       return isWebLink(value);
+    case 'LOCATION':
+      return isLocation(value);
     case 'NUMBER':
       return inNumberRange(value, -1e15, 1e15);
     case 'INTEGER':
