@@ -201,6 +201,7 @@ describe('daily Word HTTP', () => {
           kind: 'paragraph',
           path: { kind: 'paragraph', body: 0 },
           text: '{{count}}',
+          locked: null,
           segments: [
             { key: 'count', value: '02', zero: false, configured: true },
           ],

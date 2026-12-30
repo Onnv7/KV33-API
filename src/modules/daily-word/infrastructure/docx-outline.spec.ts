@@ -72,6 +72,7 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
           kind: 'paragraph',
           path: { kind: 'paragraph', body: 0 },
           text: 'Ngày {{date}}: {{missing}}',
+          locked: null,
           segments: [
             { text: 'Ngày ' },
             date,
@@ -84,6 +85,7 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
           kind: 'paragraph',
           path: { kind: 'paragraph', body: 1 },
           text: 'Số lượt: {{zero}}',
+          locked: null,
           segments: [{ text: 'Số lượt: ' }, zero],
           dropped: true,
         },
@@ -97,30 +99,35 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
               generated: false,
               row: 0,
               texts: ['Kiểm tra'],
+              locked: [null],
               cells: [[{ text: 'Kiểm tra' }]],
             },
             {
               generated: false,
               row: 1,
               texts: [`${marker}Tên\nCơ sở`],
+              locked: [null],
               cells: [[{ text: 'Tên\nCơ sở' }]],
             },
             {
               generated: true,
               row: null,
               texts: null,
+              locked: null,
               cells: [[{ text: '1' }]],
             },
             {
               generated: false,
               row: 4,
               texts: ['Tổng cộng {{zero}}'],
+              locked: [null],
               cells: [[{ text: 'Tổng cộng ' }, zero]],
             },
             {
               generated: false,
               row: 5,
               texts: ['Ghi chú'],
+              locked: [null],
               cells: [[{ text: 'Ghi chú' }]],
             },
           ],
@@ -135,6 +142,7 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
               generated: false,
               row: 0,
               texts: ['Dòng một\nDòng hai {{date}}'],
+              locked: [null],
               cells: [[{ text: 'Dòng một\nDòng hai ' }, date]],
             },
           ],
@@ -170,4 +178,26 @@ it('warns when a marked table has no configuration', () => {
     'Chưa cấu hình khóa “missing”.',
     'Chưa cấu hình bảng “other”.',
   ]);
+});
+
+it('locks a paragraph with a tab and a table cell with a line break', () => {
+  const document = parseXml(
+    '<w:document><w:body>' +
+      '<w:p><w:r><w:t>Số</w:t><w:tab/><w:t>{{date}}</w:t></w:r></w:p>' +
+      paragraph('Bình thường') +
+      table(
+        row(
+          cell('<w:p><w:r><w:t>A</w:t><w:br/><w:t>B</w:t></w:r></w:p>'),
+          cell(paragraph('Ô sửa được'), paragraph('')),
+        ),
+      ) +
+      '</w:body></w:document>',
+  );
+  const { blocks } = extractOutline(document, report, settings);
+  const [tabbed, plain, grid] = blocks;
+  expect(tabbed.kind === 'paragraph' && tabbed.locked).toContain('tab');
+  expect(plain.kind === 'paragraph' && plain.locked).toBeNull();
+  const locks = grid.kind === 'table' ? grid.rows[0].locked : null;
+  expect(locks?.[0]).toContain('tab');
+  expect(locks?.[1]).toBeNull();
 });

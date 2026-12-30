@@ -17,7 +17,7 @@ function textRuns(paragraph: XmlElement) {
   );
 }
 
-function blockedReason(paragraph: XmlElement) {
+export function blockedReason(paragraph: XmlElement) {
   const hasBreak = descendants(paragraph, 'w:r', 'w:p').some((run) =>
     run.children.some(
       (child) => typeof child !== 'string' && breaks.has(child.name),

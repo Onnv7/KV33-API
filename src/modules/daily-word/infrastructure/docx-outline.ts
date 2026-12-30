@@ -15,6 +15,7 @@ import {
   tableMarkers,
   totalRowIndex,
 } from './docx-template';
+import { blockedReason } from './docx-text-patch';
 import { childrenOf, copyElement, type XmlElement } from './word-xml';
 
 export function extractOutline(
@@ -58,11 +59,27 @@ export function extractOutline(
     );
   }
 
-  function templateRow(row: XmlElement, index: number, texts = cellTexts(row)) {
+  function cellLocks(row: XmlElement) {
+    return childrenOf(row, 'w:tc').map(
+      (cell) =>
+        childrenOf(cell, 'w:p')
+          .filter((paragraph) => markerText(paragraph))
+          .map(blockedReason)
+          .find(Boolean) ?? null,
+    );
+  }
+
+  function templateRow(
+    row: XmlElement,
+    index: number,
+    texts = cellTexts(row),
+    locked = cellLocks(row),
+  ) {
     return {
       generated: false,
       row: index,
       texts,
+      locked,
       cells: cellTexts(row).map(segmentsOf),
     };
   }
@@ -95,11 +112,17 @@ export function extractOutline(
         !generated.length,
       rows: [
         ...rows.slice(0, index).map((row, at) => templateRow(row, at)),
-        templateRow(markerRow, index, cellTexts(marker.row)),
+        templateRow(
+          markerRow,
+          index,
+          cellTexts(marker.row),
+          cellLocks(marker.row),
+        ),
         ...generated.map((row) => ({
           generated: true,
           row: null,
           texts: null,
+          locked: null,
           cells: row.map((text) => [{ text }]),
         })),
         ...(totalIndex === -1
@@ -122,6 +145,7 @@ export function extractOutline(
             kind: 'paragraph',
             path: { kind: 'paragraph', body: index },
             text,
+            locked: blockedReason(child),
             segments: segmentsOf(text),
             dropped: shouldDropLine(text, report.placeholders, dropZeroLines),
           });

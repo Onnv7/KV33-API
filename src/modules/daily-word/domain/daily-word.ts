@@ -102,6 +102,7 @@ export type OutlineParagraph = {
   kind: 'paragraph';
   path: TextPath;
   text: string;
+  locked: string | null;
   segments: OutlineSegment[];
   dropped: boolean;
 };
@@ -113,6 +114,7 @@ export type OutlineRow = {
   generated: boolean;
   row: number | null;
   texts: string[] | null;
+  locked: (string | null)[] | null;
 };
 
 export type OutlineTable = {
