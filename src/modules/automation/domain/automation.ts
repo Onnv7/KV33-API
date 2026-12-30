@@ -16,9 +16,20 @@ export type Timing =
 
 export type RecipientConfig = { roles: Role[]; accountIds: string[] };
 
+export type AutomationChain = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  collapsed: boolean;
+};
+
 export type AutomationNode = {
   id: string;
   type: NodeType;
+  chainId: string | null;
   enabled: boolean;
   runOnFailure: boolean;
   timing: Timing;
@@ -44,12 +55,27 @@ export type LinkedAccount = { accountId: string; name: string; role: Role };
 
 export type SystemJob = { name: string; schedule: string; description: string };
 
+export type ReminderSummary = {
+  kind: 'schedule' | 'pending' | 'daily_stats';
+  label: string;
+  enabledCount: number;
+  times: string[];
+  lastSentOn: string | null;
+};
+
+export type AutomationGraph = {
+  chains: AutomationChain[];
+  nodes: AutomationNode[];
+};
+
 export type AutomationView = {
+  chains: AutomationChain[];
   nodes: AutomationNode[];
   today: string;
   runs: AutomationRun[];
   expected: Partial<Record<NodeType, string | null>>;
   systemJobs: SystemJob[];
+  reminders: ReminderSummary[];
   linkedAccounts: LinkedAccount[];
 };
 
@@ -97,6 +123,7 @@ export const allWeekdays = [0, 1, 2, 3, 4, 5, 6];
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const maxDelay = 720;
+const maxChainName = 60;
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 const roles = new Set<string>(Object.values(Role));
 
@@ -197,9 +224,13 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
     invalid(`Thẻ "${label}" không hợp lệ.`);
   if (!Number.isFinite(value.x) || !Number.isFinite(value.y))
     invalid(`Vị trí thẻ "${label}" không hợp lệ.`);
+  const chainId = value.chainId ?? null;
+  if (chainId !== null && typeof chainId !== 'string')
+    invalid(`Thẻ "${label}" thuộc chuỗi không tồn tại.`);
   return {
     id: value.id,
     type,
+    chainId,
     enabled: value.enabled,
     runOnFailure: value.runOnFailure,
     timing: parseTiming(value.timing, label),
@@ -209,10 +240,51 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
   };
 }
 
-export function validateNodes(
-  input: unknown,
-  accounts: Set<string>,
-): AutomationNode[] {
+function parseChain(value: unknown): AutomationChain {
+  if (!isRecord(value)) invalid('Chuỗi không hợp lệ.');
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  if (name.length < 1 || name.length > maxChainName)
+    invalid(`Tên chuỗi "${name}" không hợp lệ hoặc bị trùng.`);
+  if (typeof value.id !== 'string' || !value.id.trim() || value.id.length > 36)
+    invalid(`Chuỗi "${name}" thiếu mã.`);
+  if (
+    [value.x, value.y, value.width, value.height].some(
+      (item) => !Number.isFinite(item),
+    ) ||
+    (value.width as number) <= 0 ||
+    (value.height as number) <= 0
+  )
+    invalid(`Vị trí chuỗi "${name}" không hợp lệ.`);
+  if (typeof value.collapsed !== 'boolean')
+    invalid(`Chuỗi "${name}" không hợp lệ.`);
+  return {
+    id: value.id,
+    name,
+    x: value.x as number,
+    y: value.y as number,
+    width: value.width as number,
+    height: value.height as number,
+    collapsed: value.collapsed,
+  };
+}
+
+function parseChains(input: unknown) {
+  if (!Array.isArray(input)) invalid('Sơ đồ không hợp lệ.');
+  const chains = input.map(parseChain);
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  for (const chain of chains) {
+    const key = chain.name.toLocaleLowerCase('vi');
+    if (names.has(key))
+      invalid(`Tên chuỗi "${chain.name}" không hợp lệ hoặc bị trùng.`);
+    if (ids.has(chain.id)) invalid('Mã chuỗi bị trùng.');
+    names.add(key);
+    ids.add(chain.id);
+  }
+  return chains;
+}
+
+function parseNodes(input: unknown, accounts: Set<string>) {
   if (!Array.isArray(input)) invalid('Sơ đồ không hợp lệ.');
   const nodes = input.map((value) => parseNode(value, accounts));
   const types = new Set<NodeType>();
@@ -224,16 +296,46 @@ export function validateNodes(
     types.add(node.type);
     ids.add(node.id);
   }
-  for (const type of ['report_open', 'report_lock'] as const)
-    if (!types.has(type)) invalid(`Sơ đồ phải có thẻ "${nodeLabels[type]}".`);
+  for (const type of nodeTypes)
+    if (!types.has(type)) invalid(`Thiếu thẻ "${nodeLabels[type]}".`);
+  return nodes;
+}
+
+function checkChains(chains: AutomationChain[], nodes: AutomationNode[]) {
+  const chainIds = new Set(chains.map((chain) => chain.id));
+  for (const node of nodes) {
+    const label = nodeLabels[node.type];
+    if (node.chainId !== null && !chainIds.has(node.chainId))
+      invalid(`Thẻ "${label}" thuộc chuỗi không tồn tại.`);
+    if (node.chainId === null && node.timing.mode !== 'fixed')
+      invalid(`Thẻ "${label}" chạy riêng phải có giờ cụ thể.`);
+  }
+  for (const chain of chains) {
+    const members = nodes.filter((node) => node.chainId === chain.id);
+    const roots = members.filter((node) => node.timing.mode === 'fixed');
+    if (members.length > 0 && roots.length !== 1)
+      invalid(`Chuỗi "${chain.name}" phải có đúng một thẻ đầu có giờ cụ thể.`);
+  }
+}
+
+export function validateGraph(
+  input: unknown,
+  accounts: Set<string>,
+): AutomationGraph {
+  if (!isRecord(input)) invalid('Sơ đồ không hợp lệ.');
+  const chains = parseChains(input.chains);
+  const nodes = parseNodes(input.nodes, accounts);
+  checkChains(chains, nodes);
   const byId = new Map(nodes.map((node) => [node.id, node]));
   for (const node of nodes) {
     if (node.timing.mode !== 'after') continue;
     const label = nodeLabels[node.type];
     if (node.timing.parentId === node.id)
       invalid(`Thẻ "${label}" không được nối với chính nó.`);
-    if (!byId.has(node.timing.parentId))
-      invalid(`Thẻ "${label}" nối với thẻ không tồn tại.`);
+    const parent = byId.get(node.timing.parentId);
+    if (!parent) invalid(`Thẻ "${label}" nối với thẻ không tồn tại.`);
+    if (parent.chainId !== node.chainId)
+      invalid(`Thẻ "${label}" chỉ nối được với thẻ cùng chuỗi.`);
     const seen = new Set([node.id]);
     let current = byId.get(node.timing.parentId);
     while (current) {
@@ -246,7 +348,7 @@ export function validateNodes(
           : undefined;
     }
   }
-  return nodes;
+  return { chains, nodes };
 }
 
 function sameTiming(left: Timing, right: Timing) {
@@ -415,6 +517,7 @@ export function nextWindowChange(
 }
 
 export function publicNode(node: NodeRecord | AutomationNode): AutomationNode {
-  const { id, type, enabled, runOnFailure, timing, config, x, y } = node;
-  return { id, type, enabled, runOnFailure, timing, config, x, y };
+  const { id, type, chainId, enabled, runOnFailure, timing, config, x, y } =
+    node;
+  return { id, type, chainId, enabled, runOnFailure, timing, config, x, y };
 }

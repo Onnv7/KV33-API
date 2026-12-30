@@ -8,8 +8,9 @@ import {
   nextWindowChange,
   orderNodes,
   timingChanged,
-  validateNodes,
+  validateGraph,
   vietnamDateTime,
+  type AutomationChain,
   type AutomationNode,
   type AutomationRun,
 } from './automation';
@@ -22,6 +23,7 @@ const fixed = (
 ): AutomationNode => ({
   id,
   type,
+  chainId: null,
   enabled: true,
   runOnFailure: false,
   timing: { mode: 'fixed', time, weekdays },
@@ -62,9 +64,46 @@ const base = [
   fixed('lock', 'report_lock', '18:30'),
 ];
 
+const chain = (id: string, name: string): AutomationChain => ({
+  id,
+  name,
+  x: 0,
+  y: 0,
+  width: 320,
+  height: 160,
+  collapsed: false,
+});
+
+const inChain = (node: AutomationNode, chainId: string) => ({
+  ...node,
+  chainId,
+});
+
+const zalo = (parentId: string, chainId: string | null = 'evening') => ({
+  ...after('zalo', 'zalo_word_link', parentId),
+  chainId,
+  config: { roles: [Role.LEADER], accountIds: [] },
+});
+
+const graph = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  chains: [chain('evening', 'Chuỗi 18:00')],
+  nodes: [
+    ...base,
+    fixed('figures', 'figures_random', '17:00'),
+    inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+    zalo('word'),
+  ],
+  ...overrides,
+});
+
+const withNodes = (
+  nodes: unknown[],
+  chains = [chain('evening', 'Chuỗi 18:00')],
+) => graph({ chains, nodes });
+
 const invalidMessage = (input: unknown, accounts = new Set<string>()) => {
   try {
-    validateNodes(input, accounts);
+    validateGraph(input, accounts);
   } catch (error) {
     expect(error).toBeInstanceOf(AutomationError);
     return (error as AutomationError).message;
@@ -72,72 +111,229 @@ const invalidMessage = (input: unknown, accounts = new Set<string>()) => {
   throw new Error('expected validation to fail');
 };
 
-describe('validateNodes', () => {
+describe('validateGraph', () => {
   it('accepts a valid diagram and normalizes it', () => {
-    const zalo = {
-      ...after('zalo', 'zalo_word_link', 'word'),
-      config: { roles: [Role.LEADER], accountIds: ['a1'], extra: 1 },
-    };
-    const nodes = validateNodes(
-      [...base, fixed('word', 'daily_word', '18:00', [3, 1, 1]), zalo],
+    const { chains, nodes } = validateGraph(
+      graph({
+        chains: [{ ...chain('evening', '  Chuỗi 18:00 '), extra: 1 }],
+        nodes: [
+          ...base,
+          fixed('figures', 'figures_random', '17:00'),
+          inChain(fixed('word', 'daily_word', '18:00', [3, 1, 1]), 'evening'),
+          {
+            ...zalo('word'),
+            config: { roles: [Role.LEADER], accountIds: ['a1'], extra: 1 },
+          },
+        ],
+      }),
       new Set(['a1']),
     );
-    expect(nodes[2].timing).toEqual({
-      mode: 'fixed',
-      time: '18:00',
-      weekdays: [1, 3],
+    expect(chains).toEqual([chain('evening', 'Chuỗi 18:00')]);
+    expect(nodes[3]).toMatchObject({
+      chainId: 'evening',
+      timing: { mode: 'fixed', time: '18:00', weekdays: [1, 3] },
     });
-    expect(nodes[3].config).toEqual({
+    expect(nodes[4].config).toEqual({
       roles: [Role.LEADER],
       accountIds: ['a1'],
     });
   });
 
-  it('rejects a cycle A to B to A', () => {
-    expect(
-      invalidMessage([
-        ...base,
-        after('a', 'figures_random', 'b'),
-        after('b', 'daily_word', 'a'),
-      ]),
-    ).toContain('vòng lặp');
+  it('treats a missing chainId as standalone and allows empty chains', () => {
+    const open: Partial<AutomationNode> = { ...base[0] };
+    delete open.chainId;
+    const { nodes } = validateGraph(
+      withNodes(
+        [
+          open,
+          base[1],
+          fixed('figures', 'figures_random', '17:00'),
+          fixed('word', 'daily_word', '18:00'),
+          { ...fixed('zalo', 'zalo_word_link', '18:10'), enabled: false },
+        ],
+        [chain('evening', 'Chuỗi 18:00'), chain('empty', 'Trống')],
+      ),
+      new Set(),
+    );
+    expect(nodes[0].chainId).toBeNull();
   });
 
-  it('rejects a diagram without the lock card', () => {
-    expect(invalidMessage([base[0]])).toContain('Khóa báo cáo');
+  it('rejects a chain whose fixed card was moved out', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          ...base,
+          fixed('figures', 'figures_random', '17:00'),
+          fixed('word', 'daily_word', '18:00'),
+          zalo('word'),
+        ]),
+      ),
+    ).toBe('Chuỗi "Chuỗi 18:00" phải có đúng một thẻ đầu có giờ cụ thể.');
+  });
+
+  it('rejects a chain with two fixed cards', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          ...base,
+          inChain(fixed('figures', 'figures_random', '17:00'), 'evening'),
+          inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+          zalo('word'),
+        ]),
+      ),
+    ).toBe('Chuỗi "Chuỗi 18:00" phải có đúng một thẻ đầu có giờ cụ thể.');
+  });
+
+  it('rejects a standalone card that waits for another card', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          ...base,
+          fixed('figures', 'figures_random', '17:00'),
+          inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+          zalo('word', null),
+        ]),
+      ),
+    ).toBe('Thẻ "Gửi link Word qua Zalo" chạy riêng phải có giờ cụ thể.');
+  });
+
+  it('rejects a link to a card of another chain', () => {
+    expect(
+      invalidMessage(
+        withNodes(
+          [
+            ...base,
+            inChain(fixed('figures', 'figures_random', '17:00'), 'other'),
+            inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+            zalo('figures'),
+          ],
+          [chain('evening', 'Chuỗi 18:00'), chain('other', 'Chuỗi 17:00')],
+        ),
+      ),
+    ).toBe('Thẻ "Gửi link Word qua Zalo" chỉ nối được với thẻ cùng chuỗi.');
+  });
+
+  it('rejects a card in an unknown chain', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          ...base,
+          inChain(fixed('figures', 'figures_random', '17:00'), 'ghost'),
+          inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+          zalo('word'),
+        ]),
+      ),
+    ).toBe('Thẻ "Tạo số ngẫu nhiên" thuộc chuỗi không tồn tại.');
   });
 
   it.each([
-    ['a duplicate type', [...base, fixed('x', 'report_open', '06:00')]],
-    ['an unknown type', [...base, { ...base[0], id: 'x', type: 'other' }]],
-    ['a bad time', [fixed('open', 'report_open', '25:00'), base[1]]],
-    ['empty weekdays', [fixed('open', 'report_open', '05:00', []), base[1]]],
+    ['an empty name', [chain('evening', '   ')]],
+    ['a long name', [chain('evening', 'x'.repeat(61))]],
+    [
+      'a duplicate name ignoring case',
+      [chain('evening', 'Chuỗi 18:00'), chain('other', 'CHUỖI 18:00')],
+    ],
+  ])('rejects %s', (_label, chains) => {
+    expect(invalidMessage(graph({ chains }))).toContain(
+      'không hợp lệ hoặc bị trùng',
+    );
+  });
+
+  it('rejects a missing card type', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          base[0],
+          fixed('figures', 'figures_random', '17:00'),
+          inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+          zalo('word'),
+        ]),
+      ),
+    ).toBe('Thiếu thẻ "Khóa báo cáo".');
+  });
+
+  it('rejects a cycle A to B to A', () => {
+    expect(
+      invalidMessage(
+        withNodes([
+          ...base,
+          inChain(fixed('figures', 'figures_random', '17:00'), 'evening'),
+          inChain(after('word', 'daily_word', 'zalo'), 'evening'),
+          zalo('word'),
+        ]),
+      ),
+    ).toContain('vòng lặp');
+  });
+
+  const nodes = graph().nodes;
+  it.each([
+    ['a non-object body', []],
+    ['missing chains', { nodes }],
+    [
+      'a duplicate type',
+      withNodes([...nodes, fixed('x', 'report_open', '06:00')]),
+    ],
+    [
+      'an unknown type',
+      withNodes([...nodes, { ...base[0], id: 'x', type: 'other' }]),
+    ],
+    [
+      'a bad time',
+      withNodes([fixed('open', 'report_open', '25:00'), ...nodes.slice(1)]),
+    ],
+    [
+      'empty weekdays',
+      withNodes([fixed('open', 'report_open', '05:00', []), ...nodes.slice(1)]),
+    ],
     [
       'a weekday out of range',
-      [fixed('open', 'report_open', '05:00', [7]), base[1]],
+      withNodes([
+        fixed('open', 'report_open', '05:00', [7]),
+        ...nodes.slice(1),
+      ]),
     ],
-    ['a missing parent', [...base, after('w', 'daily_word', 'none')]],
-    ['a self parent', [...base, after('w', 'daily_word', 'w')]],
-    ['a delay over 720', [...base, after('w', 'daily_word', 'open', 721)]],
-    ['a fractional delay', [...base, after('w', 'daily_word', 'open', 1.5)]],
+    ['a missing parent', withNodes([...nodes.slice(0, 4), zalo('none')])],
+    ['a self parent', withNodes([...nodes.slice(0, 4), zalo('zalo')])],
+    [
+      'a delay over 720',
+      withNodes([
+        ...nodes.slice(0, 4),
+        {
+          ...zalo('word'),
+          timing: { mode: 'after', parentId: 'word', delayMinutes: 721 },
+        },
+      ]),
+    ],
     [
       'a zalo card without recipients',
-      [...base, after('z', 'zalo_word_link', 'open')],
+      withNodes([...nodes.slice(0, 4), { ...zalo('word'), config: {} }]),
     ],
-    ['a non-finite position', [{ ...base[0], x: Infinity }, base[1]]],
+    [
+      'a non-finite position',
+      withNodes([{ ...base[0], x: Infinity }, ...nodes.slice(1)]),
+    ],
+    [
+      'a non-positive chain size',
+      graph({ chains: [{ ...chain('evening', 'Chuỗi 18:00'), width: 0 }] }),
+    ],
+    [
+      'a duplicate chain id',
+      graph({
+        chains: [chain('evening', 'Chuỗi 18:00'), chain('evening', 'Khác')],
+      }),
+    ],
   ])('rejects %s', (_label, input) => {
-    expect(() => validateNodes(input, new Set())).toThrow(AutomationError);
+    expect(() => validateGraph(input, new Set())).toThrow(AutomationError);
   });
 
   it('rejects recipients that are not linked', () => {
     expect(
-      invalidMessage([
-        ...base,
-        {
-          ...after('z', 'zalo_word_link', 'open'),
-          config: { roles: [], accountIds: ['ghost'] },
-        },
-      ]),
+      invalidMessage(
+        withNodes([
+          ...nodes.slice(0, 4),
+          { ...zalo('word'), config: { roles: [], accountIds: ['ghost'] } },
+        ]),
+      ),
     ).toContain('chưa liên kết Zalo');
   });
 });
