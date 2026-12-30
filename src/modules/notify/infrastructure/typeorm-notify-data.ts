@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import { DiskReportStorage } from '../../daily-word/infrastructure/disk-report-storage';
+import { TypeOrmDailyWordData } from '../../daily-word/infrastructure/typeorm-daily-word-data';
 import { queryOutreachSummary } from '../../outreach/infrastructure/outreach-queries';
 import { queryPenaltySummary } from '../../penalty/infrastructure/penalty-queries';
 import {
@@ -19,7 +20,16 @@ export class TypeOrmNotifyData implements NotifyData {
   constructor(
     private readonly database: DataSource,
     private readonly reports: DiskReportStorage,
+    private readonly dailyWord: TypeOrmDailyWordData,
   ) {}
+
+  sources() {
+    return this.dailyWord.sources();
+  }
+
+  load(range: { from: string; to: string }) {
+    return this.dailyWord.load(range);
+  }
 
   async account(id: string) {
     const account = await this.database.manager.findOne(AccountEntity, {

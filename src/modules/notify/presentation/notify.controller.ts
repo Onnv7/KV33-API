@@ -19,6 +19,7 @@ import { Role } from '../../../shared/domain/enums';
 import { ResponseMessage } from '../../../shared/http/constants/response.constant';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import { SensitiveResponse } from '../../../shared/http/sensitive-route';
+import { SourcesResponse } from '../../daily-word/presentation/daily-word.swagger';
 import { NotifyService } from '../application/notify-service';
 import {
   NotifyError,
@@ -27,6 +28,7 @@ import {
   reminderKind,
   requiredText,
   validateCommand,
+  validateCommandContent,
   validateReminders,
 } from '../domain/notify-settings';
 import { NotifyExceptionFilter } from './notify-exception.filter';
@@ -229,6 +231,19 @@ export class NotifyController {
     return { message: ResponseMessage.GET, data: await this.notify.commands() };
   }
 
+  @Get('commands/sources')
+  @ApiConfigApp({
+    summary: 'Xem nguồn dữ liệu cho khối của lệnh',
+    roles,
+    dataType: SourcesResponse,
+  })
+  async commandSources() {
+    return {
+      message: ResponseMessage.GET,
+      data: { sources: await this.notify.sources() },
+    };
+  }
+
   @Post('commands')
   @ApiBody({ type: CommandRequest })
   @ApiConfigApp({
@@ -282,13 +297,15 @@ export class NotifyController {
     @Body() body: unknown,
     @Req() { user }: { user: UserContextType },
   ) {
-    const { reply, accountId } = objectOf(body);
+    const { accountId } = objectOf(body);
+    const command = validateCommandContent(body);
     return {
       message: ResponseMessage.GET,
       data: await this.notify.preview(
-        requiredText(reply, 'Nội dung trả lời', 12000),
+        command.reply,
         previewAccountId(accountId),
         user.id,
+        command,
       ),
     };
   }

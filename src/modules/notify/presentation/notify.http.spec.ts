@@ -47,6 +47,7 @@ describe('notify HTTP', () => {
           useValue: {
             settings: () => settings,
             myLinks: () => myLinks,
+            sources: () => [],
           },
         },
         { provide: NotifyRuntime, useValue: { webhook } },
@@ -118,6 +119,19 @@ describe('notify HTTP', () => {
       .expect(200)
       .expect(({ body }: { body: { data: unknown } }) =>
         expect(body.data).toEqual(myLinks),
+      );
+  });
+
+  it('lists command block sources for admins only', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/notify/zalo/commands/sources';
+    await request(server).get(path).set('test-role', Role.LEADER).expect(403);
+    await request(server)
+      .get(path)
+      .set('test-role', Role.ADMIN)
+      .expect(200)
+      .expect(({ body }: { body: { data: unknown } }) =>
+        expect(body.data).toEqual({ sources: [] }),
       );
   });
 

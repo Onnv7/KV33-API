@@ -1,8 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../../shared/domain/enums';
+import type { PlaceholderSource } from '../../daily-word/domain/daily-word';
 import {
   modes,
+  periods,
   reminderKinds,
+  type Period,
   type ReceiveMode,
   type ReminderKind,
 } from '../domain/notify';
@@ -48,8 +51,18 @@ export class TextPreviewRequest extends TextRequest {
   @ApiPropertyOptional({ format: 'uuid' }) accountId?: string;
 }
 
-export class CommandPreviewRequest {
+class CommandContentRequest {
   @ApiProperty() reply: string;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'object' },
+  })
+  blocks?: Record<string, PlaceholderSource>;
+  @ApiPropertyOptional({ enum: periods }) period?: Period;
+  @ApiPropertyOptional() mine?: boolean;
+}
+
+export class CommandPreviewRequest extends CommandContentRequest {
   @ApiPropertyOptional({ format: 'uuid' }) accountId?: string;
 }
 
@@ -81,12 +94,11 @@ export class TemplateResponse extends TextRequest {
   @ApiProperty({ type: [TagResponse] }) tags: TagResponse[];
 }
 
-export class CommandRequest {
+export class CommandRequest extends CommandContentRequest {
   @ApiProperty({ minLength: 2, maxLength: 20, pattern: '^[a-z0-9_]+$' })
   name: string;
   @ApiProperty() description: string;
   @ApiProperty({ enum: Role, isArray: true }) roles: Role[];
-  @ApiProperty() reply: string;
   @ApiProperty() enabled: boolean;
 }
 

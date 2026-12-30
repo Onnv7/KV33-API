@@ -1,4 +1,5 @@
 import type { Role } from '../../../shared/domain/enums';
+import type { DailyWordData } from '../../daily-word/application/daily-word-ports';
 import type {
   Chat,
   Command,
@@ -57,7 +58,7 @@ export type DailyStats = {
   outreach: number;
 };
 
-export interface NotifyData {
+export interface NotifyData extends DailyWordData {
   account(id: string): Promise<Account | null>;
   schedule(accountId: string, from: string, to: string): Promise<Visit[]>;
   pending(accountId: string, today: string): Promise<Visit[]>;

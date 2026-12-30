@@ -65,7 +65,7 @@ describe('daily Word HTTP', () => {
   const document = new JszipWordDocument();
   const data: DailyWordData = {
     sources: () => Promise.resolve([]),
-    day: (date) =>
+    load: ({ from: date }) =>
       Promise.resolve({
         sources: [],
         rows: {

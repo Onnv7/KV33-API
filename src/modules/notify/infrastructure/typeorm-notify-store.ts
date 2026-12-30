@@ -392,8 +392,21 @@ export class TypeOrmNotifyStore implements NotifyStore {
     roles,
     reply,
     enabled,
+    blocks,
+    period,
+    mine,
   }: NotifyCommandEntity) {
-    return { id, name, description, roles, reply, enabled };
+    return {
+      id,
+      name,
+      description,
+      roles,
+      reply,
+      enabled,
+      blocks: blocks ?? {},
+      period,
+      mine,
+    };
   }
 
   async commands() {

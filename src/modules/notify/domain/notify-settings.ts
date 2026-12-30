@@ -1,8 +1,23 @@
 import { Role } from '../../../shared/domain/enums';
 import {
+  DailyWordError,
+  type DailyData,
+  type PlaceholderSource,
+  type Source,
+} from '../../daily-word/domain/daily-word';
+import { evaluate } from '../../daily-word/domain/evaluation';
+import {
+  isPlaceholderSource,
+  isRecord,
+  oneOf,
+} from '../../daily-word/domain/placeholder-source';
+import {
   modes,
+  periods,
   reminderKinds,
   systemCommands,
+  tags,
+  type CommandContent,
   type CommandInput,
   type ReceiveMode,
   type Reminder,
@@ -141,8 +156,90 @@ export function validateReminders(body: unknown): Reminder[] {
   });
 }
 
+function commandBlocks(reply: string, value: unknown) {
+  if (!isRecord(value))
+    throw new NotifyError('Danh sách khối dữ liệu không hợp lệ.');
+  const used = new Set(
+    Array.from(reply.matchAll(/\{([a-z0-9_]+)\}/g), ([, key]) => key),
+  );
+  const blocks: [string, PlaceholderSource][] = [];
+  for (const key of used) {
+    const isTag = Object.hasOwn(tags, key);
+    if (!Object.hasOwn(value, key)) {
+      if (isTag) continue;
+      throw new NotifyError(
+        `Nội dung trả lời có {${key}} không phải thẻ hệ thống hay khối dữ liệu.`,
+      );
+    }
+    if (isTag || !/^[a-z0-9_]{2,30}$/.test(key)) {
+      throw new NotifyError(
+        `Tên khối “${key}” phải có 2 đến 30 ký tự a-z, 0-9 hoặc _, và khác thẻ hệ thống.`,
+      );
+    }
+    const block = value[key];
+    if (!isPlaceholderSource(block))
+      throw new NotifyError(`Cấu hình khối “${key}” không hợp lệ.`);
+    blocks.push([key, block]);
+  }
+  return Object.fromEntries(blocks);
+}
+
+export function validateCommandContent(body: unknown): CommandContent {
+  const { reply, blocks = {}, period = 'today', mine = false } = objectOf(body);
+  if (!oneOf(period, periods) || typeof mine !== 'boolean') {
+    throw new NotifyError('Kỳ số liệu của lệnh không hợp lệ.');
+  }
+  const text = requiredText(reply, 'Nội dung trả lời', 12000);
+  return {
+    reply: text,
+    blocks: commandBlocks(text, blocks),
+    period,
+    mine,
+  };
+}
+
+export function validateBlockFields(
+  blocks: Record<string, PlaceholderSource>,
+  sources: Source[],
+) {
+  for (const [key, block] of Object.entries(blocks)) {
+    if (block.kind === 'date' || block.kind === 'text') continue;
+    const fields = new Map(
+      sources
+        .find(({ id }) => id === block.source)
+        ?.fields.map((field) => [field.id, field]),
+    );
+    const summed = block.kind === 'sum' ? fields.get(block.fieldId) : undefined;
+    if (
+      block.filters.some(({ fieldId }) => !fields.has(fieldId)) ||
+      (block.kind === 'sum' &&
+        summed?.type !== 'number' &&
+        summed?.type !== 'money')
+    ) {
+      throw new NotifyError(`Khối “${key}” dùng cột không hợp lệ.`);
+    }
+  }
+  const empty: DailyData = {
+    inspection: [],
+    penalty: [],
+    outreach: [],
+    figures: [],
+  };
+  try {
+    evaluate(
+      { placeholders: blocks, tables: {} },
+      sources,
+      empty,
+      '2026-12-31',
+    );
+  } catch (error) {
+    if (error instanceof DailyWordError) throw new NotifyError(error.message);
+    throw error;
+  }
+}
+
 export function validateCommand(body: unknown): CommandInput {
-  const { name, description, roles, reply, enabled } = objectOf(body);
+  const { name, description, roles, enabled } = objectOf(body);
   if (
     typeof name !== 'string' ||
     !/^[a-z0-9_]{2,20}$/.test(name) ||
@@ -166,7 +263,7 @@ export function validateCommand(body: unknown): CommandInput {
     name,
     description: requiredText(description, 'Mô tả', 255),
     roles: [...new Set(roles)],
-    reply: requiredText(reply, 'Nội dung trả lời', 12000),
+    ...validateCommandContent(body),
     enabled,
   };
 }

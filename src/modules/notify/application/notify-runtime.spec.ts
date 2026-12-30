@@ -11,6 +11,7 @@ import { NotifyDelivery } from './notify-delivery';
 import { NotifyRenderer } from './notify-renderer';
 import { NotifyRuntime } from './notify-runtime';
 
+const plain = { blocks: {}, period: 'today', mine: false };
 const account = {
   id: 'account',
   name: 'Nguyễn Văn A',
@@ -51,6 +52,7 @@ function runtime(mode: ChannelSettings['mode']) {
   const log = jest.fn().mockResolvedValue(undefined);
   const commands = jest.fn().mockResolvedValue([
     {
+      ...plain,
       id: '1',
       name: 'lich',
       enabled: true,
@@ -59,6 +61,7 @@ function runtime(mode: ChannelSettings['mode']) {
       reply: 'Chào {ten}.',
     },
     {
+      ...plain,
       id: '2',
       name: 'admin',
       enabled: true,
@@ -67,6 +70,7 @@ function runtime(mode: ChannelSettings['mode']) {
       reply: 'Không xem được.',
     },
     {
+      ...plain,
       id: '3',
       name: 'disabled',
       enabled: false,
@@ -85,7 +89,21 @@ function runtime(mode: ChannelSettings['mode']) {
   const poll = jest.fn();
   const send = jest.fn().mockResolvedValue(undefined);
   const channel = { poll, send } as unknown as NotifyChannel;
-  const data = {} as NotifyData;
+  const load = jest.fn().mockResolvedValue({
+    sources: [
+      { id: 'inspection', label: 'Kiểm tra', fields: [] },
+      { id: 'penalty', label: 'Xử phạt', fields: [] },
+      { id: 'outreach', label: 'Tuyên truyền', fields: [] },
+      { id: 'figures', label: 'Số liệu ngày', fields: [] },
+    ],
+    rows: {
+      inspection: [{ officerId: account.id }, { officerId: 'other' }],
+      penalty: [],
+      outreach: [],
+      figures: [],
+    },
+  });
+  const data = { load } as unknown as NotifyData;
   const renderer = new NotifyRenderer(data, null, 'secret');
   const delivery = new NotifyDelivery(store, channel);
   return {
@@ -98,6 +116,7 @@ function runtime(mode: ChannelSettings['mode']) {
       jest.fn(),
     ),
     accountLink,
+    commands,
     recordPoll,
     log,
     poll,
@@ -171,3 +190,37 @@ it('uses the same commands while polling and records the greatest acknowledged o
     expect.stringContaining('/lienket <mã>'),
   );
 });
+
+it.each([
+  [false, 'Nguyễn Văn A: 2 lượt'],
+  [true, 'Nguyễn Văn A: 1 lượt'],
+])(
+  'renders blocks for a command open to every role (mine %s)',
+  async (mine, text) => {
+    const target = runtime('webhook');
+    target.commands.mockResolvedValue([
+      {
+        id: '4',
+        name: 'dem',
+        enabled: true,
+        description: 'Đếm',
+        roles: [],
+        reply: '{ten}: {so_luot} lượt',
+        blocks: {
+          so_luot: {
+            kind: 'count',
+            source: 'inspection',
+            filters: [],
+            format: 'plain',
+          },
+        },
+        period: 'today',
+        mine,
+      },
+    ]);
+
+    await target.notify.webhook('secret', update('/dem'));
+
+    expect(target.send).toHaveBeenCalledWith('token', 'chat', text);
+  },
+);

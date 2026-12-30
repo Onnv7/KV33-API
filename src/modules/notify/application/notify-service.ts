@@ -4,6 +4,7 @@ import {
   reminderKinds,
   systemCommands,
   tags,
+  type CommandContent,
   type CommandInput,
   type Reminder,
   type ReminderKind,
@@ -11,6 +12,7 @@ import {
 import {
   apiUrl,
   NotifyError,
+  validateBlockFields,
   validateSettings,
 } from '../domain/notify-settings';
 import type {
@@ -224,12 +226,22 @@ export class NotifyService {
     return this.templateView(kind, text);
   }
 
-  async preview(text: string, accountId: string | undefined, ownId: string) {
+  async preview(
+    text: string,
+    accountId: string | undefined,
+    ownId: string,
+    command?: CommandContent,
+  ) {
+    if (command) await this.checkBlocks(command);
     const account = await this.data.account(accountId ?? ownId);
     if (!account)
       throw new NotifyError('Không tìm thấy tài khoản.', 'not-found');
     return {
-      text: await this.renderer.render(text, { account, at: new Date() }),
+      text: await this.renderer.render(text, {
+        account,
+        at: new Date(),
+        command,
+      }),
     };
   }
 
@@ -237,7 +249,17 @@ export class NotifyService {
     return [...systemCommands, ...(await this.store.commands())];
   }
 
-  saveCommand(command: CommandInput, id?: string) {
+  sources() {
+    return this.data.sources();
+  }
+
+  private async checkBlocks({ blocks }: CommandContent) {
+    if (Object.keys(blocks).length)
+      validateBlockFields(blocks, await this.data.sources());
+  }
+
+  async saveCommand(command: CommandInput, id?: string) {
+    await this.checkBlocks(command);
     return this.store.saveCommand(command, id);
   }
 

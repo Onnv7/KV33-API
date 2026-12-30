@@ -16,7 +16,12 @@ import { DailyWordController } from './presentation/daily-word.controller';
 @Module({
   imports: [TypeOrmModule.forFeature([DailyWordTemplateEntity])],
   controllers: [DailyWordController],
-  exports: [AutomaticReportEvents, DiskReportStorage, TypeOrmTemplateStore],
+  exports: [
+    AutomaticReportEvents,
+    DiskReportStorage,
+    TypeOrmDailyWordData,
+    TypeOrmTemplateStore,
+  ],
   providers: [
     TypeOrmTemplateStore,
     TypeOrmDailyWordData,

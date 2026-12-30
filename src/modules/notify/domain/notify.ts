@@ -1,4 +1,5 @@
 import type { Role } from '../../../shared/domain/enums';
+import type { PlaceholderSource } from '../../daily-word/domain/daily-word';
 
 export const channelId = 'zalo' as const;
 export const modes = ['polling', 'webhook'] as const;
@@ -19,11 +20,23 @@ export type Reminder = {
   daysBefore: number;
 };
 
-export type CommandInput = {
+export const periods = [
+  'today',
+  'yesterday',
+  'this_week',
+  'this_month',
+] as const;
+export type Period = (typeof periods)[number];
+export type CommandContent = {
+  reply: string;
+  blocks: Record<string, PlaceholderSource>;
+  period: Period;
+  mine: boolean;
+};
+export type CommandInput = CommandContent & {
   name: string;
   description: string;
   roles: Role[];
-  reply: string;
   enabled: boolean;
 };
 export type Command = CommandInput & { id: string; system?: true };
@@ -62,6 +75,9 @@ export const systemCommands: Command[] = [
     roles: [],
     reply: '',
     enabled: true,
+    blocks: {},
+    period: 'today',
+    mine: false,
     system: true,
   },
   {
@@ -71,6 +87,9 @@ export const systemCommands: Command[] = [
     roles: [],
     reply: '',
     enabled: true,
+    blocks: {},
+    period: 'today',
+    mine: false,
     system: true,
   },
   {
@@ -80,6 +99,9 @@ export const systemCommands: Command[] = [
     roles: [],
     reply: '',
     enabled: true,
+    blocks: {},
+    period: 'today',
+    mine: false,
     system: true,
   },
   {
@@ -90,6 +112,9 @@ export const systemCommands: Command[] = [
     reply:
       'Tài khoản: {ten}\nChưa nhập báo cáo ({so_chua_bao_cao}):\n{chua_bao_cao}',
     enabled: true,
+    blocks: {},
+    period: 'today',
+    mine: false,
     system: true,
   },
   {
@@ -99,6 +124,9 @@ export const systemCommands: Command[] = [
     roles: [],
     reply: 'Lịch kiểm tra hôm nay ({ngay}):\n{lich_hom_nay}',
     enabled: true,
+    blocks: {},
+    period: 'today',
+    mine: false,
     system: true,
   },
 ];

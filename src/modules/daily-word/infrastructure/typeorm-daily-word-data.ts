@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, type EntityManager } from 'typeorm';
+import { Between, DataSource, type EntityManager } from 'typeorm';
 import { CoordinatingAgencyEntity } from '../../../database/entities/coordinating-agency.entity';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { OutreachEntity } from '../../../database/entities/outreach.entity';
@@ -227,9 +227,8 @@ export class TypeOrmDailyWordData implements DailyWordData {
     return (await catalog(this.database.manager)).sources;
   }
 
-  day(date: string) {
+  load(range: { from: string; to: string }) {
     return this.database.transaction('REPEATABLE READ', async (manager) => {
-      const range = { from: date, to: date };
       const [definitions, inspections, penalties, outreach, figures] =
         await Promise.all([
           catalog(manager),
@@ -240,12 +239,12 @@ export class TypeOrmDailyWordData implements DailyWordData {
             queryPenalties(manager, { ...range, page, pageSize }),
           ),
           manager.find(OutreachEntity, {
-            where: { day: date },
+            where: { day: Between(range.from, range.to) },
             relations: {
               officer: { profile: true },
               editedBy: { profile: true },
             },
-            order: { createdAt: 'ASC', id: 'ASC' },
+            order: { day: 'ASC', createdAt: 'ASC', id: 'ASC' },
           }),
           queryFiguresSummary(manager, range),
         ]);
@@ -268,6 +267,7 @@ export class TypeOrmDailyWordData implements DailyWordData {
                 ward: row.facility.ward,
                 address: row.facility.address,
                 officer: row.officerName,
+                officerId: row.officerId,
                 type: row.type.id,
                 appendix: [
                   ...(appendix2 &&
@@ -289,12 +289,14 @@ export class TypeOrmDailyWordData implements DailyWordData {
             ...columnValues(row.customValues, definitions.penalty),
             facilityName: row.facility.name,
             ward: row.facility.ward,
+            officerId: row.officerId,
           })),
           outreach: outreach.map((entity) => {
             const row = outreachOf(entity, definitions.outreach);
             return {
               ...columnValues(row.customValues, definitions.outreach),
               officer: row.officerName,
+              officerId: entity.officerId,
               organisation: row.organisationName,
               ward: row.ward,
               date: row.day,
@@ -304,6 +306,7 @@ export class TypeOrmDailyWordData implements DailyWordData {
           figures: figures.rows.map((row) => ({
             ...columnValues(row.customValues, definitions.numericFigures),
             officer: row.officerName,
+            officerId: row.officerId,
           })),
         },
       };

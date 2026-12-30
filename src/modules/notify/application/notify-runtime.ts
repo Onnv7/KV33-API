@@ -33,7 +33,9 @@ const linkAttemptWindow = 10 * 60 * 1000;
 function allowed(command: Command, account: Account) {
   return (
     command.enabled &&
-    (command.system || (account.role && command.roles.includes(account.role)))
+    (command.system ||
+      (account.role &&
+        (!command.roles.length || command.roles.includes(account.role))))
   );
 }
 
@@ -216,7 +218,11 @@ export class NotifyRuntime {
     } else {
       const command = system ?? custom.find((item) => item.name === name);
       if (command?.reply) {
-        text = await this.renderer.render(command.reply, { account, at });
+        text = await this.renderer.render(command.reply, {
+          account,
+          at,
+          command,
+        });
         kind = command.name;
       }
     }

@@ -1,12 +1,13 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Role } from '../../../shared/domain/enums';
+import { dayInVietnam } from '../../daily-word/domain/calendar';
 import {
   reminderKinds,
   tags,
+  type Period,
   type ReceiveMode,
   type Reminder,
   type Tag,
-  type TagValues,
 } from './notify';
 
 export const vietnamTimeZone = 'Asia/Ho_Chi_Minh';
@@ -36,6 +37,22 @@ export function weekOf(day: string) {
   return { from: addDays(day, -weekday), to: addDays(day, 6 - weekday) };
 }
 
+export function periodRange(period: Period, at: Date) {
+  const day = dayInVietnam(at);
+  switch (period) {
+    case 'today':
+      return { from: day, to: day };
+    case 'yesterday': {
+      const previous = addDays(day, -1);
+      return { from: previous, to: previous };
+    }
+    case 'this_week':
+      return { from: weekOf(day).from, to: day };
+    case 'this_month':
+      return { from: `${day.slice(0, 7)}-01`, to: day };
+  }
+}
+
 export function renderList(
   rows: { name: string; ward: string | null; type: string }[],
 ) {
@@ -57,9 +74,12 @@ export function templateTags(text: string): Set<Tag> {
   );
 }
 
-export function renderTemplate(text: string, values: TagValues) {
-  return text.replace(/\{([a-z_]+)\}/g, (match: string, tag: Tag) =>
-    Object.hasOwn(values, tag) ? (values[tag] ?? match) : match,
+export function renderTemplate(
+  text: string,
+  values: Partial<Record<string, string>>,
+) {
+  return text.replace(/\{([a-z0-9_]+)\}/g, (match: string, key: string) =>
+    Object.hasOwn(values, key) ? (values[key] ?? match) : match,
   );
 }
 

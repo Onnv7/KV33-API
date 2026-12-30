@@ -16,7 +16,7 @@ export type RenderedFile = { file: Buffer; warnings: string[] };
 
 export interface DailyWordData {
   sources(): Promise<Source[]>;
-  day(date: string): Promise<{
+  load(range: { from: string; to: string }): Promise<{
     sources: Source[];
     rows: DailyData;
     generatedCells?: number;

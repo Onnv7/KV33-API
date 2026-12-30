@@ -1,8 +1,14 @@
+import {
+  DailyWordError,
+  type PlaceholderSource,
+} from '../../daily-word/domain/daily-word';
+import { evaluate } from '../../daily-word/domain/evaluation';
 import { createFileToken, readFileToken } from '../domain/file-token';
-import type { TagValues } from '../domain/notify';
+import type { CommandContent, TagValues } from '../domain/notify';
 import {
   addDays,
   emptyList,
+  periodRange,
   renderList,
   renderTemplate,
   templateTags,
@@ -18,6 +24,7 @@ export type RenderContext = {
   daysBefore?: number;
   reportId?: string;
   pending?: Visit[];
+  command?: Omit<CommandContent, 'reply'>;
 };
 
 export class NotifyRenderer {
@@ -33,7 +40,7 @@ export class NotifyRenderer {
 
   async render(
     text: string,
-    { account, at, daysBefore = 0, reportId, pending }: RenderContext,
+    { account, at, daysBefore = 0, reportId, pending, command }: RenderContext,
   ) {
     const { day, time } = vietnamClock(at);
     const target = addDays(day, daysBefore);
@@ -89,7 +96,42 @@ export class NotifyRenderer {
     if (used.has('link_bao_cao_word')) {
       values.link_bao_cao_word = await this.wordLink(day, at, reportId);
     }
-    return renderTemplate(text, values);
+    const blocks = command ? await this.blockValues(command, account, at) : {};
+    return renderTemplate(text, { ...values, ...blocks });
+  }
+
+  private async blockValues(
+    { blocks, period, mine }: Omit<CommandContent, 'reply'>,
+    account: Account | null,
+    at: Date,
+  ) {
+    const entries: [string, PlaceholderSource][] = Object.entries(blocks);
+    if (!entries.length) return {};
+    const range = periodRange(period, at);
+    const { sources, rows } = await this.data.load(range);
+    if (mine) {
+      for (const source of sources) {
+        rows[source.id] = rows[source.id].filter(
+          ({ officerId }) => !!account && officerId === account.id,
+        );
+      }
+    }
+    return Object.fromEntries(
+      entries.map(([key, block]) => {
+        try {
+          const { placeholders } = evaluate(
+            { placeholders: { [key]: block }, tables: {} },
+            sources,
+            rows,
+            range.to,
+          );
+          return [key, placeholders.get(key)?.text ?? ''];
+        } catch (error) {
+          if (!(error instanceof DailyWordError)) throw error;
+          return [key, 'Không tính được (khối lỗi cấu hình)'];
+        }
+      }),
+    );
   }
 
   private async wordLink(day: string, at: Date, reportId?: string) {

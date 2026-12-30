@@ -144,7 +144,10 @@ export class DailyWordService {
   }
 
   private async render(template: StoredTemplate, date: string) {
-    const { sources, rows, generatedCells } = await this.data.day(date);
+    const { sources, rows, generatedCells } = await this.data.load({
+      from: date,
+      to: date,
+    });
     return this.document.render(
       template.file,
       evaluate(template.config, sources, rows, date),
@@ -168,7 +171,7 @@ export class DailyWordService {
     const date = this.reportDate(input);
     const { file } =
       (await this.templates.find()) ?? (await this.document.bundledTemplate());
-    const { sources, rows } = await this.data.day(date);
+    const { sources, rows } = await this.data.load({ from: date, to: date });
     let report: EvaluatedReport;
     let error: string | null = null;
     try {
