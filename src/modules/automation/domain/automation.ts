@@ -122,22 +122,26 @@ export const nodeLabels: Record<NodeType, string> = {
   zalo_word_link: 'Gửi link Word qua Zalo',
 };
 
+const pollJob: SystemJob = {
+  name: 'Nhận tin Zalo',
+  schedule: 'Mỗi 2 giây',
+  description: 'Đọc tin nhắn mới gửi đến bot Zalo.',
+};
+const zaloCleanupJob: SystemJob = {
+  name: 'Dọn dữ liệu Zalo',
+  schedule: 'Mỗi phút',
+  description: 'Xóa mã liên kết và nhật ký Zalo đã hết hạn.',
+};
+const wordCleanupJob: SystemJob = {
+  name: 'Dọn báo cáo Word',
+  schedule: 'Mỗi phút và khi khởi động',
+  description: 'Xóa báo cáo Word đã hết hạn.',
+};
+
 export const systemJobs: SystemJob[] = [
-  {
-    name: 'Nhận tin Zalo',
-    schedule: 'Mỗi 2 giây',
-    description: 'Đọc tin nhắn mới gửi đến bot Zalo.',
-  },
-  {
-    name: 'Dọn dữ liệu Zalo',
-    schedule: 'Mỗi phút',
-    description: 'Xóa mã liên kết và nhật ký Zalo đã hết hạn.',
-  },
-  {
-    name: 'Dọn báo cáo Word',
-    schedule: 'Mỗi phút và khi khởi động',
-    description: 'Xóa báo cáo Word đã hết hạn.',
-  },
+  pollJob,
+  zaloCleanupJob,
+  wordCleanupJob,
   {
     name: 'Nhắc hẹn Zalo theo người',
     schedule: 'Mỗi phút, theo cài đặt từng người — Cấu hình Zalo',
@@ -159,9 +163,9 @@ const reminderCardKinds: Partial<Record<InfoCardKey, ReminderSummary['kind']>> =
   };
 
 const systemCardJobs: Partial<Record<InfoCardKey, SystemJob>> = {
-  system_zalo_poll: systemJobs[0],
-  system_zalo_cleanup: systemJobs[1],
-  system_word_cleanup: systemJobs[2],
+  system_zalo_poll: pollJob,
+  system_zalo_cleanup: zaloCleanupJob,
+  system_word_cleanup: wordCleanupJob,
 };
 
 function reminderSummary(reminder: ReminderSummary | undefined) {
