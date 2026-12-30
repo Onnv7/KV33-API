@@ -3,32 +3,19 @@ import {
   Logger,
   type OnApplicationBootstrap,
   type OnModuleDestroy,
-  type OnModuleInit,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { AutomaticReportEvents } from '../../daily-word/application/automatic-report-events';
 import { NotifyRuntime } from '../application/notify-runtime';
 import { vietnamTimeZone } from '../domain/notify-rules';
 
 @Injectable()
 export class NotifyScheduler
-  implements OnApplicationBootstrap, OnModuleDestroy, OnModuleInit
+  implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(NotifyScheduler.name);
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
-  private unsubscribe?: () => void;
-
-  constructor(
-    private readonly notify: NotifyRuntime,
-    private readonly reports: AutomaticReportEvents,
-  ) {}
-
-  onModuleInit() {
-    this.unsubscribe = this.reports.subscribe((report) =>
-      this.notify.wordCreated(report),
-    );
-  }
+  constructor(private readonly notify: NotifyRuntime) {}
 
   onApplicationBootstrap() {
     this.schedulePoll();
@@ -37,7 +24,6 @@ export class NotifyScheduler
   onModuleDestroy() {
     this.stopped = true;
     clearTimeout(this.timer);
-    this.unsubscribe?.();
   }
 
   @Cron(CronExpression.EVERY_MINUTE, {

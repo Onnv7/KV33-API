@@ -14,9 +14,6 @@ const admin = { id: 'admin', role: Role.ADMIN };
 
 function setup(settings: Partial<StoredRandomSettings> = {}) {
   const stored: StoredRandomSettings = {
-    autoTime: '17:00',
-    weekdays: [3],
-    lastRun: null,
     updatedBy: 'owner',
     ...settings,
   };
@@ -31,7 +28,6 @@ function setup(settings: Partial<StoredRandomSettings> = {}) {
   const save = jest.fn<Promise<void>, Parameters<FiguresTransaction['save']>>(
     () => Promise.resolve(),
   );
-  const markRun = jest.fn(() => Promise.resolve());
   const store: FiguresRandomStore = {
     settings: () => Promise.resolve(stored),
     columns: () =>
@@ -50,26 +46,26 @@ function setup(settings: Partial<StoredRandomSettings> = {}) {
       ),
     officerIds: () => Promise.resolve(['typed', 'empty']),
     save: () => Promise.resolve(),
-    markRun,
   };
-  const figures = {
-    change: (
+  const change = jest.fn(
+    (
       _day: string,
       operation: (transaction: FiguresTransaction) => Promise<number>,
     ) => operation({ rows, save } as unknown as FiguresTransaction),
-  } as unknown as FiguresStore;
+  );
+  const figures = { change } as unknown as FiguresStore;
   const service = new FiguresRandomService(
     store,
     figures,
     () => new Date('2026-12-30T11:00:00.000Z'),
     () => 0,
   );
-  return { service, save, markRun, rows };
+  return { service, change, save, rows };
 }
 
 describe('FiguresRandomService', () => {
   it('fills only empty cells and creates missing rows', async () => {
-    const { service, save, markRun, rows } = setup();
+    const { service, save, rows } = setup();
 
     await expect(service.runNow(admin)).resolves.toEqual({ filled: 3 });
     expect(save.mock.calls).toEqual([
@@ -82,7 +78,6 @@ describe('FiguresRandomService', () => {
         ['visits', 'checks'],
       ],
     ]);
-    expect(markRun).not.toHaveBeenCalled();
   });
 
   it('falls back to the calling admin when there is no owner', async () => {
@@ -93,17 +88,14 @@ describe('FiguresRandomService', () => {
     expect(save.mock.calls[0][3]).toBe('admin');
   });
 
-  it('records the day after an automatic run', async () => {
-    const { service, markRun } = setup();
+  it('fills the supplied date using the settings author', async () => {
+    const { service, change, save } = setup();
 
-    await expect(service.runAutomatic()).resolves.toBe(3);
-    expect(markRun).toHaveBeenCalledWith('2026-12-30');
-  });
-
-  it('skips the automatic run that already happened today', async () => {
-    const { service, save } = setup({ lastRun: '2026-12-30' });
-
-    await expect(service.runAutomatic()).resolves.toBeNull();
-    expect(save).not.toHaveBeenCalled();
+    await expect(service.runFor('2026-12-28')).resolves.toBe(3);
+    expect(change.mock.calls.map(([day]) => day)).toEqual(['2026-12-28']);
+    expect(save.mock.calls.map(([, , , actorId]) => actorId)).toEqual([
+      'owner',
+      'owner',
+    ]);
   });
 });

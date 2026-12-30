@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Role } from '../../../shared/domain/enums';
 import { dayInVietnam } from '../../daily-word/domain/calendar';
 import {
-  reminderKinds,
+  linkReminderKinds,
   tags,
   type Period,
   type ReceiveMode,
@@ -124,9 +124,8 @@ export function defaultReminders(
     schedule: '06:30',
     pending: pendingTime,
     daily_stats: '18:00',
-    word_report: '18:00',
   };
-  return reminderKinds.map((kind) => ({
+  return linkReminderKinds.map((kind) => ({
     kind,
     enabled: kind === 'schedule' || kind === 'pending' ? officer : leader,
     time: times[kind],

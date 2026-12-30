@@ -27,7 +27,6 @@ type Body = { data: unknown; error: { errorMessage: string } };
 
 const id = '2026-12-28__28.12.PCCC.KV33.docx';
 const outlineSettings: TemplateSettings = {
-  autoTime: null,
   red: false,
   dropZeroLines: true,
   outputName: '{dd}.{MM}',
@@ -81,11 +80,11 @@ describe('daily Word HTTP', () => {
     seed: (template) => Promise.resolve((stored ??= template)),
     change: (update) =>
       Promise.resolve((stored = { ...stored, ...update(stored) })),
-    autoRun: () => Promise.resolve(),
   };
   const reports: ReportStorage = {
     save: () => Promise.reject(new Error('Unexpected report save')),
     list: () => Promise.resolve([]),
+    latestAutomatic: () => Promise.resolve(null),
     read: () => Promise.reject(new Error('Unexpected report read')),
     remove: () => Promise.reject(new Error('Unexpected report deletion')),
     cleanup: () => Promise.resolve(),
@@ -156,7 +155,7 @@ describe('daily Word HTTP', () => {
     expect((response.body as Body).data).toEqual({ sources: [] });
     await request(app.getHttpServer())
       .put('/api/daily-word/template')
-      .send({ autoTime: '29:00' })
+      .send({ ...outlineSettings, red: 'invalid' })
       .expect(400);
     await request(app.getHttpServer())
       .post('/api/daily-word/preview?date=2026-02-30')
@@ -259,7 +258,7 @@ describe('daily Word HTTP', () => {
   });
 
   it('validates outline settings and dates like the existing endpoints', async () => {
-    const invalidSettings = { ...outlineSettings, autoTime: '29:00' };
+    const invalidSettings = { ...outlineSettings, red: 'invalid' };
     const settings = await request(app.getHttpServer())
       .post('/api/daily-word/outline')
       .send(invalidSettings)
@@ -284,7 +283,6 @@ describe('daily Word HTTP', () => {
     await request(app.getHttpServer())
       .get('/api/daily-word/template')
       .expect(200);
-    stored.autoTime = '06:30';
     stored.config.placeholders.ngay_bao_cao = { kind: 'text', text: 'Giữ lại' };
     const zip = await JSZip.loadAsync(stored.file);
     const part = 'word/document.xml';
@@ -305,7 +303,6 @@ describe('daily Word HTTP', () => {
       .expect(200);
     expect((uploaded.body as Body).data).toMatchObject({
       fileName: 'new-template.docx',
-      autoTime: '06:30',
       tables: ['new_table'],
       config: {
         placeholders: {
@@ -329,7 +326,6 @@ describe('daily Word HTTP', () => {
       .expect(200);
     expect((reset.body as Body).data).toMatchObject({
       fileName: 'default-template.docx',
-      autoTime: '06:30',
       tables: ['kiem_tra'],
       config: {
         placeholders: { ngay_bao_cao: { kind: 'date', format: 'report' } },

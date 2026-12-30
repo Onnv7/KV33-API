@@ -1,5 +1,4 @@
 import {
-  due,
   enabledRanges,
   fillRow,
   validateSettings,
@@ -20,8 +19,6 @@ const column = (change: Partial<RandomColumn> = {}): RandomColumn => ({
 });
 
 const input = (change: object = {}, columnChange: object = {}) => ({
-  autoTime: '17:30',
-  weekdays: [1, 2],
   columns: [
     { columnId: 'visits', enabled: true, min: 1, max: 5, ...columnChange },
   ],
@@ -29,22 +26,20 @@ const input = (change: object = {}, columnChange: object = {}) => ({
 });
 
 describe('validateSettings', () => {
-  it('accepts a valid input and sorts weekdays', () => {
-    expect(
-      validateSettings(input({ weekdays: [6, 0, 6] }), [column()]),
-    ).toEqual({
-      autoTime: '17:30',
-      weekdays: [0, 6],
+  it('accepts valid column settings', () => {
+    expect(validateSettings(input(), [column()])).toEqual({
       columns: [{ columnId: 'visits', enabled: true, min: 1, max: 5 }],
     });
   });
 
-  it('accepts a disabled column without bounds and an empty time', () => {
+  it('accepts a disabled column without bounds', () => {
     const value = validateSettings(
-      input({ autoTime: null }, { enabled: false, min: null, max: null }),
+      input({}, { enabled: false, min: null, max: null }),
       [column()],
     );
-    expect(value.autoTime).toBeNull();
+    expect(value.columns).toEqual([
+      { columnId: 'visits', enabled: false, min: null, max: null },
+    ]);
   });
 
   it.each([
@@ -55,8 +50,6 @@ describe('validateSettings', () => {
     ['above rule', input({}, { max: 101 }), 'lớn hơn 100'],
     ['enabled without bounds', input({}, { min: null }), 'khi bật'],
     ['unknown column', input({}, { columnId: 'x' }), 'không tồn tại'],
-    ['weekday', input({ weekdays: [7] }), 'Thứ chạy'],
-    ['time', input({ autoTime: '24:00' }), 'HH:mm'],
     ['shape', {}, 'không hợp lệ'],
   ])('rejects %s', (_name, value, message) => {
     expect(() => validateSettings(value, [column()])).toThrow(message);
@@ -91,24 +84,5 @@ describe('fillRow', () => {
         column({ columnId: 'outside', ruleMin: 50 }),
       ]),
     ).toEqual([{ columnId: 'visits', min: 2, max: 3 }]);
-  });
-});
-
-describe('due', () => {
-  const at = new Date('2026-12-30T10:30:00.000Z');
-  const schedule = { autoTime: '17:30', weekdays: [3], lastRun: null };
-
-  it('runs once the Vietnam time is reached on a chosen weekday', () => {
-    expect(due(at, schedule)).toBe('2026-12-30');
-    expect(due(at, { ...schedule, lastRun: '2026-12-29' })).toBe('2026-12-30');
-  });
-
-  it.each([
-    ['time not reached', { autoTime: '17:31' }],
-    ['disabled', { autoTime: null }],
-    ['other weekday', { weekdays: [0, 1, 2, 4, 5, 6] }],
-    ['already ran', { lastRun: '2026-12-30' }],
-  ])('does not run when %s', (_name, change) => {
-    expect(due(at, { ...schedule, ...change })).toBeNull();
   });
 });

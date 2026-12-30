@@ -1,3 +1,5 @@
+import type { Role } from '../../../shared/domain/enums';
+import { NotifyError } from '../domain/notify-settings';
 import {
   defaultTemplates,
   linkInstruction,
@@ -247,22 +249,59 @@ export class NotifyRuntime {
     await this.reminders(at);
   }
 
-  async wordCreated(
+  async sendWordLink(
     report: { id: string; reportDate: string },
-    at = new Date(),
-  ) {
-    await this.reminders(at, report);
+    recipients: { roles: Role[]; accountIds: string[] },
+  ): Promise<{ sent: number; failed: number }> {
+    const { enabled, token } = await this.store.settings();
+    if (!enabled || !token) throw new NotifyError('Bot Zalo đang tắt.');
+
+    const links = (await this.store.links()).filter(
+      ({ account }) =>
+        account.active &&
+        (recipients.accountIds.includes(account.id) ||
+          (account.role !== null && recipients.roles.includes(account.role))),
+    );
+    if (!links.length) return { sent: 0, failed: 0 };
+
+    const templates = await this.store.templates();
+    const template = templates.word_report ?? defaultTemplates.word_report;
+    const at = new Date();
+    let sent = 0;
+    let failed = 0;
+    let firstError: unknown;
+    for (const { chatId, account } of links) {
+      try {
+        const text = await this.renderer.render(template, {
+          account,
+          at,
+          reportId: report.id,
+          reportDate: report.reportDate,
+        });
+        await this.delivery.send(
+          token,
+          chatId,
+          account.id,
+          'word_report',
+          text,
+        );
+        sent++;
+      } catch (error) {
+        if (failed === 0) firstError = error;
+        failed++;
+        this.reportError(deliveryError(error));
+      }
+    }
+    if (failed && !sent) throw firstError;
+    return { sent, failed };
   }
 
-  private async reminders(
-    at: Date,
-    report?: { id: string; reportDate: string },
-  ) {
+  private async reminders(at: Date) {
     const settings = await this.store.settings();
     if (!settings.enabled || !settings.token) return;
-    const day = report?.reportDate ?? vietnamClock(at).day;
-    const jobs = (await this.store.reminderJobs(!!report)).filter((job) =>
-      report ? job.lastSentOn !== day : isReminderDue(job, job.lastSentOn, at),
+    const day = vietnamClock(at).day;
+    const jobs = (await this.store.reminderJobs()).filter((job) =>
+      isReminderDue(job, job.lastSentOn, at),
     );
     if (!jobs.length) return;
     const templates = await this.store.templates();
@@ -275,7 +314,6 @@ export class NotifyRuntime {
           templates[job.kind] ?? defaultTemplates[job.kind],
           day,
           at,
-          report?.id,
         );
       } catch (error) {
         this.reportError(deliveryError(error));
@@ -290,7 +328,6 @@ export class NotifyRuntime {
     template: string,
     day: string,
     at: Date,
-    reportId?: string,
   ) {
     const { link, kind } = job;
     const pending =
@@ -302,7 +339,6 @@ export class NotifyRuntime {
       account: link.account,
       at,
       daysBefore: kind === 'schedule' ? job.daysBefore : 0,
-      reportId,
       pending,
     });
     if (await this.store.claimReminder(job, day, settings)) {

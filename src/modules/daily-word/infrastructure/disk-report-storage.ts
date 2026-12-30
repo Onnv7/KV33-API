@@ -120,11 +120,28 @@ export class DiskReportStorage implements ReportStorage {
   }
 
   list(today: string) {
+    return this.listMatching(
+      ({ modifiedAt }) => dayInVietnam(modifiedAt) === today,
+    );
+  }
+
+  async latestAutomatic(day: string) {
+    const reports = await this.listMatching(
+      ({ reportDate }) => reportDate === day,
+    );
+    const latest = reports.find(({ automatic }) => automatic);
+    return latest ? { id: latest.id, reportDate: latest.reportDate } : null;
+  }
+
+  private listMatching(
+    matches: (file: { reportDate: string; modifiedAt: Date }) => boolean,
+  ) {
     return this.serial(async () => {
       const reports = await Promise.all(
         (await this.files()).map(async ({ id, reportDate }) => {
           const info = await this.info(id, reportDate);
-          if (!info || dayInVietnam(info.stats.mtime) !== today) return null;
+          if (!info || !matches({ reportDate, modifiedAt: info.stats.mtime }))
+            return null;
           return {
             id,
             reportDate,

@@ -131,7 +131,7 @@ export interface NotifyStore {
   commands(): Promise<Command[]>;
   saveCommand(input: CommandInput, id?: string): Promise<Command>;
   removeCommand(id: string): Promise<void>;
-  reminderJobs(word: boolean): Promise<ReminderJob[]>;
+  reminderJobs(): Promise<ReminderJob[]>;
   claimReminder(
     job: ReminderJob,
     day: string,

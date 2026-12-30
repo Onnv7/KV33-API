@@ -4,6 +4,7 @@ import type { PlaceholderSource } from '../../daily-word/domain/daily-word';
 import {
   modes,
   periods,
+  linkReminderKinds,
   reminderKinds,
   type Period,
   type ReceiveMode,
@@ -67,7 +68,7 @@ export class CommandPreviewRequest extends CommandContentRequest {
 }
 
 export class ReminderResponse {
-  @ApiProperty({ enum: reminderKinds }) kind: ReminderKind;
+  @ApiProperty({ enum: linkReminderKinds }) kind: ReminderKind;
   @ApiProperty() enabled: boolean;
   @ApiProperty({ example: '06:30' }) time: string;
   @ApiProperty({ minimum: 0, maximum: 7 }) daysBefore: number;

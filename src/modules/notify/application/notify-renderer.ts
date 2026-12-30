@@ -23,6 +23,7 @@ export type RenderContext = {
   at: Date;
   daysBefore?: number;
   reportId?: string;
+  reportDate?: string;
   pending?: Visit[];
   command?: Omit<CommandContent, 'reply'>;
 };
@@ -40,15 +41,24 @@ export class NotifyRenderer {
 
   async render(
     text: string,
-    { account, at, daysBefore = 0, reportId, pending, command }: RenderContext,
+    {
+      account,
+      at,
+      daysBefore = 0,
+      reportId,
+      reportDate,
+      pending,
+      command,
+    }: RenderContext,
   ) {
-    const { day, time } = vietnamClock(at);
+    const clock = vietnamClock(at);
+    const day = reportDate ?? clock.day;
     const target = addDays(day, daysBefore);
     const used = templateTags(text);
     const values: TagValues = {
       ten: account?.name ?? 'Người nhận',
       ngay: day.split('-').reverse().join('/'),
-      gio: time,
+      gio: clock.time,
     };
 
     const renderSchedule = async (from: string, to: string) =>

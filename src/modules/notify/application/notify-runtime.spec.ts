@@ -1,4 +1,5 @@
 import { Role } from '../../../shared/domain/enums';
+import { NotifyError } from '../domain/notify-settings';
 import {
   initialSettings,
   type ChannelSettings,
@@ -49,7 +50,9 @@ function runtime(mode: ChannelSettings['mode']) {
   };
   const accountLink = jest.fn().mockResolvedValue(link);
   const recordPoll = jest.fn().mockResolvedValue(undefined);
-  const log = jest.fn().mockResolvedValue(undefined);
+  const log = jest
+    .fn<Promise<void>, Parameters<NotifyStore['log']>>()
+    .mockResolvedValue(undefined);
   const commands = jest.fn().mockResolvedValue([
     {
       ...plain,
@@ -79,15 +82,22 @@ function runtime(mode: ChannelSettings['mode']) {
       reply: '{ten}',
     },
   ]);
+  const links = jest.fn().mockResolvedValue([link]);
   const store = {
     settings: jest.fn().mockResolvedValue(settings),
+    links,
+    templates: jest.fn().mockResolvedValue({
+      word_report: '{ten} - {ngay} - {link_bao_cao_word}',
+    }),
     linkByChat: accountLink,
     recordPoll,
     log,
     commands,
   } as unknown as NotifyStore;
   const poll = jest.fn();
-  const send = jest.fn().mockResolvedValue(undefined);
+  const send = jest
+    .fn<Promise<void>, Parameters<NotifyChannel['send']>>()
+    .mockResolvedValue(undefined);
   const channel = { poll, send } as unknown as NotifyChannel;
   const load = jest.fn().mockResolvedValue({
     sources: [
@@ -104,7 +114,7 @@ function runtime(mode: ChannelSettings['mode']) {
     },
   });
   const data = { load } as unknown as NotifyData;
-  const renderer = new NotifyRenderer(data, null, 'secret');
+  const renderer = new NotifyRenderer(data, 'https://example.test', 'secret');
   const delivery = new NotifyDelivery(store, channel);
   return {
     notify: new NotifyRuntime(
@@ -116,6 +126,8 @@ function runtime(mode: ChannelSettings['mode']) {
       jest.fn(),
     ),
     accountLink,
+    links,
+    settings,
     commands,
     recordPoll,
     log,
@@ -224,3 +236,85 @@ it.each([
     expect(target.send).toHaveBeenCalledWith('token', 'chat', text);
   },
 );
+
+describe('sendWordLink', () => {
+  const report = { id: '2026-12-30__report.docx', reportDate: '2026-12-30' };
+  const recipients = {
+    roles: [account.role],
+    accountIds: [account.id, 'selected'],
+  };
+
+  it('sends once to each active role or account match and logs the outcome', async () => {
+    const { notify, links, send, log } = runtime('polling');
+    links.mockResolvedValue([
+      link,
+      {
+        ...link,
+        chatId: 'selected-chat',
+        account: { ...account, id: 'selected', role: Role.ADMIN },
+      },
+      { ...link, account: { ...account, id: 'inactive', active: false } },
+      { ...link, account: { ...account, id: 'unselected', role: Role.ADMIN } },
+    ]);
+    send.mockRejectedValueOnce(new NotifyError('Delivery failed'));
+
+    await expect(notify.sendWordLink(report, recipients)).resolves.toEqual({
+      sent: 1,
+      failed: 1,
+    });
+    expect(send.mock.calls.map(([, chatId]) => chatId)).toEqual([
+      'chat',
+      'selected-chat',
+    ]);
+    expect(send).toHaveBeenCalledWith(
+      'token',
+      'selected-chat',
+      expect.stringContaining('30/12/2026 - https://example.test/'),
+    );
+    expect(log.mock.calls.map(([entry]) => entry)).toEqual([
+      expect.objectContaining({
+        accountId: account.id,
+        kind: 'word_report',
+        ok: false,
+        error: 'Delivery failed',
+      }),
+      expect.objectContaining({
+        accountId: 'selected',
+        kind: 'word_report',
+        ok: true,
+      }),
+    ]);
+  });
+
+  it('throws the first delivery error when all sends fail', async () => {
+    const { notify, links, send } = runtime('polling');
+    links.mockResolvedValue([
+      link,
+      {
+        ...link,
+        chatId: 'another-chat',
+        account: { ...account, id: 'another' },
+      },
+    ]);
+    const first = new NotifyError('First failure');
+    send
+      .mockRejectedValueOnce(first)
+      .mockRejectedValueOnce(new NotifyError('Second failure'));
+
+    await expect(notify.sendWordLink(report, recipients)).rejects.toBe(first);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([{ enabled: false }, { token: null }])(
+    'throws when the bot cannot send (%j)',
+    async (change) => {
+      const { notify, settings, send } = runtime('polling');
+      Object.assign(settings, change);
+
+      await expect(notify.sendWordLink(report, recipients)).rejects.toThrow(
+        'Bot Zalo đang tắt.',
+      );
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+});

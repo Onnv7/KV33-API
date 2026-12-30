@@ -1,4 +1,3 @@
-import { automaticReportDay } from '../../daily-word/domain/calendar';
 import type { CustomValues } from '../../table-column/domain/table-column';
 
 export type RandomColumnConfig = {
@@ -15,14 +14,7 @@ export type RandomColumn = RandomColumnConfig & {
   ruleMax: number | null;
 };
 export type RandomRange = { columnId: string; min: number; max: number };
-export type RandomSchedule = {
-  autoTime: string | null;
-  weekdays: number[];
-  lastRun: string | null;
-};
 export type RandomSettingsInput = {
-  autoTime: string | null;
-  weekdays: number[];
   columns: RandomColumnConfig[];
 };
 
@@ -38,7 +30,6 @@ export class FiguresRandomError extends Error {
 export const allWeekdays = [0, 1, 2, 3, 4, 5, 6];
 
 const invalidData = 'Dữ liệu cấu hình số ngẫu nhiên không hợp lệ.';
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 const limit = 2_147_483_647;
 
 function invalid(message: string): never {
@@ -95,29 +86,12 @@ function columnConfig(
   return { columnId: column.columnId, enabled: input.enabled, min, max };
 }
 
-function timeOf(value: unknown): string | null {
-  if (value === null) return null;
-  if (typeof value !== 'string' || !timePattern.test(value)) {
-    invalid('Giờ chạy phải có dạng HH:mm.');
-  }
-  return value;
-}
-
 export function validateSettings(
   input: unknown,
   columns: RandomColumn[],
 ): RandomSettingsInput {
-  if (
-    !isRecord(input) ||
-    !Array.isArray(input.weekdays) ||
-    !Array.isArray(input.columns)
-  ) {
+  if (!isRecord(input) || !Array.isArray(input.columns)) {
     invalid(invalidData);
-  }
-  const autoTime = timeOf(input.autoTime);
-  const weekdays: unknown[] = input.weekdays;
-  if (!weekdays.every((day) => allWeekdays.includes(day as number))) {
-    invalid('Thứ chạy không hợp lệ.');
   }
   const byId = new Map(columns.map((column) => [column.columnId, column]));
   const configs = (input.columns as unknown[]).map((item) =>
@@ -126,11 +100,7 @@ export function validateSettings(
   if (new Set(configs.map(({ columnId }) => columnId)).size < configs.length) {
     invalid(invalidData);
   }
-  return {
-    autoTime,
-    weekdays: [...new Set(weekdays as number[])].sort((a, b) => a - b),
-    columns: configs,
-  };
+  return { columns: configs };
 }
 
 export function enabledRanges(columns: RandomColumn[]): RandomRange[] {
@@ -158,12 +128,4 @@ export function fillRow(
     generated.push(columnId);
   }
   return { values: filled, generated };
-}
-
-export function due(
-  now: Date,
-  { autoTime, weekdays, lastRun }: RandomSchedule,
-) {
-  const day = automaticReportDay(now, autoTime, lastRun);
-  return day && weekdays.includes(new Date(day).getUTCDay()) ? day : null;
 }

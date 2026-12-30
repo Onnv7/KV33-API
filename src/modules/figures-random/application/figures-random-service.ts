@@ -3,8 +3,6 @@ import { dayInVietnam } from '../../daily-word/domain/calendar';
 import type { FiguresStore } from '../../figures/application/figures-port';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import {
-  allWeekdays,
-  due,
   enabledRanges,
   fillRow,
   FiguresRandomError,
@@ -30,16 +28,7 @@ export class FiguresRandomService {
   ) {}
 
   private async view() {
-    const [settings, columns] = await Promise.all([
-      this.store.settings(),
-      this.store.columns(),
-    ]);
-    return {
-      autoTime: settings?.autoTime ?? null,
-      weekdays: settings?.weekdays ?? allWeekdays,
-      lastRun: settings?.lastRun ?? null,
-      columns,
-    };
+    return { columns: await this.store.columns() };
   }
 
   async get(actor: Actor) {
@@ -64,13 +53,9 @@ export class FiguresRandomService {
     return { filled };
   }
 
-  async runAutomatic() {
+  async runFor(day: string): Promise<number> {
     const settings = await this.store.settings();
-    const day = settings && due(this.now(), settings);
-    if (!day) return null;
-    const filled = await this.fill(day, settings.updatedBy);
-    await this.store.markRun(day);
-    return filled;
+    return this.fill(day, settings?.updatedBy ?? null);
   }
 
   private fill(day: string, actorId: string | null) {
