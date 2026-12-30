@@ -81,7 +81,9 @@ describe('account import HTTP', () => {
       .post('/account/import')
       .send({ rows: [{ username: 'test', role: 'invalid' }] })
       .expect(400);
-    expect(response.body).toEqual({
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { errorMessage: 'Dữ liệu nhập không hợp lệ.' },
       errors: [{ row: 2, message: 'Invalid role' }],
     });
   });

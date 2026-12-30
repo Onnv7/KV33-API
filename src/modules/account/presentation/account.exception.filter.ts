@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import { ErrorCode } from '../../../shared/domain/errors';
 import { AccountImportError } from '../application/account-import';
 import { ArgumentsHost, Catch, ExceptionFilter } from '@nestjs/common';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
@@ -29,6 +30,14 @@ export class AccountImportExceptionFilter implements ExceptionFilter<AccountImpo
       .switchToHttp()
       .getResponse<Response>()
       .status(400)
-      .json({ errors: error.errors });
+      .json({
+        success: false,
+        error: {
+          errorCode: ErrorCode.DATA_SEND_INVALID,
+          errorMessage: 'Dữ liệu nhập không hợp lệ.',
+        },
+        errors: error.errors,
+        timestamp: new Date().toISOString(),
+      });
   }
 }
