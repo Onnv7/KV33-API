@@ -15,7 +15,7 @@ import type {
   ScheduleGroup,
 } from '../domain/report-summary';
 import type { WindowSettings } from '../domain/report-window';
-import type { ColumnFacetRows, FacetFilters, Facets } from './facets';
+import type { ColumnFacetRows, FacetFilters, Facets, YesNo } from './facets';
 
 export type CatalogItem = { id: string; name: string };
 
@@ -36,7 +36,7 @@ export class ReportError extends Error {
 export type SummaryQuery = FacetFilters & {
   from: string;
   to: string;
-  officerId?: string;
+  officerId?: string[];
 };
 export type ReportFacetTotals = {
   visits: number;
@@ -46,21 +46,29 @@ export type ReportFacetTotals = {
 export type PageQuery = {
   page: number;
   pageSize: number;
-  officerId?: string;
+  officerId?: string[];
   keyword?: string;
 };
 export const scheduleStates = ['pending', 'postponed'] as const;
 export type ScheduleState = (typeof scheduleStates)[number];
+export const pendingStatuses = ['postponed', 'overdue', 'today'] as const;
+export type PendingStatus = (typeof pendingStatuses)[number];
 
 type FacetedReportPage = PageQuery &
   FacetFilters &
   Partial<Pick<SummaryQuery, 'from' | 'to'>>;
 
-export type PendingQuery = FacetedReportPage & { state?: ScheduleState };
+export type PendingQuery = FacetedReportPage & {
+  state?: ScheduleState;
+  pendingStatus?: PendingStatus[];
+};
 
 export type ReportListQuery = FacetedReportPage & {
   onlyLate?: boolean;
   withoutPenalty?: boolean;
+  penalty?: YesNo[];
+  postponed?: YesNo[];
+  facilityStatus?: string[];
 };
 
 export type StoredSchedule = {

@@ -1,6 +1,7 @@
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import type { PageQuery, SummaryQuery } from '../application/report-port';
+import { filterAnyOf } from './multi-value-filter';
 
 type Query = SelectQueryBuilder<InspectionEntity>;
 
@@ -9,7 +10,7 @@ export const officerName =
 
 export function inspectionVisitQuery(
   manager: EntityManager,
-  { officerId, keyword }: { officerId?: string; keyword?: string },
+  { officerId, keyword }: { officerId?: string[]; keyword?: string },
 ) {
   const query = manager
     .createQueryBuilder(InspectionEntity, 'i')
@@ -18,8 +19,7 @@ export function inspectionVisitQuery(
     .innerJoin('i.facility', 'facility')
     .select('officer.id', 'officerId')
     .addSelect(officerName, 'officerName');
-  if (officerId !== undefined)
-    query.andWhere('officer.id = :officerId', { officerId });
+  filterAnyOf(query, 'officer.id', officerId, 'officerId');
   if (keyword) {
     query.andWhere(
       `(LOCATE(:keyword, facility.name) > 0 OR LOCATE(:keyword, facility.pc07RecordCode) > 0 OR LOCATE(:keyword, ${officerName}) > 0)`,

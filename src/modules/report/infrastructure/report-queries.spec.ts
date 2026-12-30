@@ -1,7 +1,14 @@
-import { Brackets, type EntityManager } from 'typeorm';
+import { Brackets, type EntityManager, type SelectQueryBuilder } from 'typeorm';
 import { FacilityStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
-import { queryPending, queryReportGroups, rawFlag } from './report-queries';
+import {
+  filterPendingStatus,
+  filterReportFlags,
+  queryPending,
+  queryReportGroups,
+  rawFlag,
+} from './report-queries';
+import type { InspectionEntity } from '../../../database/entities/inspection.entity';
 import {
   findSumColumns,
   selectColumnFacets,
@@ -103,8 +110,8 @@ it.each([
       ...range,
       page: 2,
       pageSize: 2,
-      officerId: 'officer',
-      ward: 'none',
+      officerId: ['officer'],
+      ward: ['none'],
       columns: ['insurance-id:true'],
       state,
     };
@@ -125,7 +132,7 @@ it.each([
     );
     expect(query.andWhere.mock.calls).toEqual(
       expect.arrayContaining([
-        ['officer.id = :officerId', { officerId: 'officer' }],
+        ['officer.id IN (:...officerId)', { officerId: ['officer'] }],
         ["NULLIF(TRIM(facility.ward), '') IS NULL"],
         [expect.any(Brackets)],
         ['DATE(schedule.latest) >= :from', { from: range.from }],
@@ -168,6 +175,105 @@ it('keeps the unbounded due and unreported query when no range or state is suppl
   expect(query.andWhere).toHaveBeenCalledWith(
     'i.reportedAt IS NULL AND DATE(schedule.latest) <= :today',
     { today: '2026-12-25' },
+  );
+});
+
+function flagQuery() {
+  const query = builder();
+  return {
+    query,
+    typed: query as unknown as SelectQueryBuilder<InspectionEntity>,
+  };
+}
+
+it.each([
+  [['postponed'], ['(i.postponedAt IS NOT NULL)']],
+  [['overdue'], ['(i.postponedAt IS NULL AND DATE(schedule.latest) < :today)']],
+  [['today'], ['(i.postponedAt IS NULL AND DATE(schedule.latest) = :today)']],
+  [
+    ['postponed', 'today', 'today'],
+    [
+      '(i.postponedAt IS NOT NULL)',
+      '(i.postponedAt IS NULL AND DATE(schedule.latest) = :today)',
+    ],
+  ],
+] as const)('filters pending status %j with OR', (statuses, parts) => {
+  const { query, typed } = flagQuery();
+  filterPendingStatus(typed, statuses, '2026-12-25');
+  expect(query.andWhere).toHaveBeenCalledWith(`(${parts.join(' OR ')})`, {
+    today: '2026-12-25',
+  });
+});
+
+it('leaves pending status unfiltered when nothing is chosen', () => {
+  const { query, typed } = flagQuery();
+  filterPendingStatus(typed, [], '2026-12-25');
+  filterPendingStatus(typed, undefined, '2026-12-25');
+  expect(query.andWhere).not.toHaveBeenCalled();
+});
+
+it('passes pending status from queryPending', async () => {
+  const filters = {
+    page: 1,
+    pageSize: 10,
+    pendingStatus: ['overdue' as const],
+  };
+  jest.mocked(withColumnFacets).mockResolvedValue({
+    ...filters,
+    columnFacets: [],
+  });
+  const query = builder();
+  await queryPending(pendingManager(query), filters, '2026-12-25');
+  expect(query.andWhere).toHaveBeenCalledWith(
+    '((i.postponedAt IS NULL AND DATE(schedule.latest) < :today))',
+    { today: '2026-12-25' },
+  );
+});
+
+it.each([
+  [['true'], '(i.penalty_id IS NOT NULL)'],
+  [['false'], 'NOT (i.penalty_id IS NOT NULL)'],
+] as const)('filters penalty %j', (penalty, sql) => {
+  const { query, typed } = flagQuery();
+  filterReportFlags(typed, { penalty: [...penalty] });
+  expect(query.andWhere).toHaveBeenCalledWith(sql);
+});
+
+it.each([
+  [['true'], '(i.postponedAt IS NOT NULL)'],
+  [['false'], 'NOT (i.postponedAt IS NOT NULL)'],
+] as const)('filters postponed %j', (postponed, sql) => {
+  const { query, typed } = flagQuery();
+  filterReportFlags(typed, { postponed: [...postponed] });
+  expect(query.andWhere).toHaveBeenCalledWith(sql);
+});
+
+it('ignores yes/no filters when both answers are chosen', () => {
+  const { query, typed } = flagQuery();
+  filterReportFlags(typed, {
+    penalty: ['true', 'false'],
+    postponed: ['false', 'true'],
+  });
+  expect(query.andWhere).not.toHaveBeenCalled();
+});
+
+it.each([
+  [
+    ['ACTIVE'],
+    "NULLIF(TRIM(i.facilityStatus), '') IN (:...facilityStatus)",
+    { facilityStatus: ['ACTIVE'] },
+  ],
+  [['none'], "NULLIF(TRIM(i.facilityStatus), '') IS NULL", undefined],
+  [
+    ['none', 'ACTIVE', 'CLOSED'],
+    "(NULLIF(TRIM(i.facilityStatus), '') IS NULL OR NULLIF(TRIM(i.facilityStatus), '') IN (:...facilityStatus))",
+    { facilityStatus: ['ACTIVE', 'CLOSED'] },
+  ],
+] as const)('filters facility status %j', (facilityStatus, sql, params) => {
+  const { query, typed } = flagQuery();
+  filterReportFlags(typed, { facilityStatus: [...facilityStatus] });
+  expect(query.andWhere.mock.calls).toContainEqual(
+    params ? [sql, params] : [sql],
   );
 });
 

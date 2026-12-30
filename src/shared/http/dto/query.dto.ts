@@ -57,8 +57,8 @@ export class FacilityFilterQuery {
   @Transform(asArray)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
-  @Matches(/^[\da-f-]{36}:(?:[\da-f-]{36}|[A-Z][A-Z0-9_]*|true|none)$/, {
+  @ArrayMaxSize(200)
+  @Matches(/^[\da-f-]{36}:(?:[\da-f-]{36}|[A-Z][A-Z0-9_]*|true|false|none)$/, {
     each: true,
   })
   columns?: string[];

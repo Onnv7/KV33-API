@@ -8,7 +8,9 @@ import {
   type Facets,
 } from '../application/facets';
 import { applyColumnFilters, type ResolvedFilters } from './column-facets';
+import { applyFacilitySourceFilters } from './facility-source-values';
 import { officerName } from './inspection-visit-query';
+import { anyOf } from './multi-value-filter';
 
 type Query = SelectQueryBuilder<InspectionEntity>;
 type Join = readonly [relation: string, alias: string];
@@ -54,13 +56,12 @@ export function applyFacetFilters(
   filters: ResolvedFilters<FacetFilters>,
 ) {
   for (const facet of facetNames) {
-    const value = filters[facet];
-    if (value === undefined) continue;
-    const param = `filter_${facet}`;
+    const values = filters[facet];
+    if (!values?.length) continue;
     const { id } = joinFacet(query, facet);
-    if (value === 'none') query.andWhere(`${id} IS NULL`);
-    else query.andWhere(`${id} = :${param}`, { [param]: value });
+    query.andWhere(...anyOf(id, values, `filter_${facet}`));
   }
+  applyFacilitySourceFilters(query, filters.source);
   return applyColumnFilters(query, filters);
 }
 

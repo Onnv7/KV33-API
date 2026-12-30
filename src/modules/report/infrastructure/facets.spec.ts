@@ -43,8 +43,8 @@ it('retains missing industries and wards in the existing none facets', async () 
 it('filters missing ward and industry with IS NULL through left joins', () => {
   const query = builder();
   applyFacetFilters(query as unknown as SelectQueryBuilder<InspectionEntity>, {
-    ward: 'none',
-    industry: 'none',
+    ward: ['none'],
+    industry: ['none'],
     columnFacets: [],
   });
   expect(query.andWhere).toHaveBeenCalledWith(
@@ -55,4 +55,79 @@ it('filters missing ward and industry with IS NULL through left joins', () => {
     'facility.industry',
     'facetIndustry',
   );
+});
+
+it.each([
+  ['field', 'facetField.id'],
+  ['industry', 'facetIndustry.id'],
+  ['ward', "NULLIF(TRIM(facility.ward), '')"],
+  ['type', 'facetType.id'],
+  ['officer', 'officer.id'],
+] as const)('filters %s by any of several values', (facet, id) => {
+  const query = builder();
+  applyFacetFilters(query as unknown as SelectQueryBuilder<InspectionEntity>, {
+    [facet]: ['a', 'b', 'a'],
+    columnFacets: [],
+  });
+  expect(query.andWhere).toHaveBeenCalledWith(
+    `${id} IN (:...filter_${facet})`,
+    {
+      [`filter_${facet}`]: ['a', 'b'],
+    },
+  );
+});
+
+it('mixes none with values as IS NULL OR IN', () => {
+  const query = builder();
+  applyFacetFilters(query as unknown as SelectQueryBuilder<InspectionEntity>, {
+    type: ['none', 'periodic'],
+    columnFacets: [],
+  });
+  expect(query.andWhere).toHaveBeenCalledWith(
+    '(facetType.id IS NULL OR facetType.id IN (:...filter_type))',
+    { filter_type: ['periodic'] },
+  );
+});
+
+it('filters built-in facility sources with the source value expressions', () => {
+  const query = builder();
+  applyFacetFilters(query as unknown as SelectQueryBuilder<InspectionEntity>, {
+    source: [
+      'ward:Phường A',
+      'ward:none',
+      'industry:Kho',
+      'managementOfficer:Nguyễn Văn B',
+    ],
+    columnFacets: [],
+  });
+  const calls = query.andWhere.mock.calls as [string, unknown?][];
+  expect(calls).toEqual(
+    expect.arrayContaining([
+      [
+        "(NULLIF(TRIM(facility.ward), '') IS NULL OR NULLIF(TRIM(facility.ward), '') IN (:...source_ward))",
+        { source_ward: ['Phường A'] },
+      ],
+      [
+        "NULLIF(TRIM(sourceIndustry.name), '') IN (:...source_industry)",
+        { source_industry: ['Kho'] },
+      ],
+      [
+        expect.stringContaining('FROM management_history source_history'),
+        { source_managementOfficer: ['Nguyễn Văn B'] },
+      ],
+    ]),
+  );
+  expect(query.leftJoin).toHaveBeenCalledWith(
+    'facility.industry',
+    'sourceIndustry',
+  );
+});
+
+it('rejects unknown facility source keys', () => {
+  const query = builder();
+  applyFacetFilters(query as unknown as SelectQueryBuilder<InspectionEntity>, {
+    source: ['name:x'],
+    columnFacets: [],
+  });
+  expect(query.andWhere).toHaveBeenCalledWith('1 = 0');
 });

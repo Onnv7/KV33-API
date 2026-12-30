@@ -26,14 +26,14 @@ export function validPage({ page, pageSize, keyword }: PageQuery) {
   );
 }
 
-export function scope<T extends { officerId?: string }>(
+export function scope<T extends { officerId?: string[] }>(
   actor: Actor,
   query: T,
 ): T {
   return {
     ...query,
     officerId:
-      actor.role === Role.INSPECTION_OFFICER ? actor.id : query.officerId,
+      actor.role === Role.INSPECTION_OFFICER ? [actor.id] : query.officerId,
   };
 }
 

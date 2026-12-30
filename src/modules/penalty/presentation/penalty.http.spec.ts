@@ -251,7 +251,7 @@ describe('Penalty HTTP contract', () => {
     );
   });
 
-  it.each(['columns=bad', 'ward=A&ward=B', `type=${'a'.repeat(101)}`])(
+  it.each(['columns=bad', 'source=name:A', `type=${'a'.repeat(101)}`])(
     'rejects invalid filter %s',
     async (filter) => {
       await api().get(`${path}?${filter}`).expect(400);
@@ -304,9 +304,13 @@ describe('Penalty HTTP contract', () => {
           expect(body.data).toEqual(summary),
         );
       const scoped = {
-        ...requested,
-        officerId:
+        ...range,
+        officerId: [
           role === Role.INSPECTION_OFFICER ? officerId : requested.officerId,
+        ],
+        officer: [requested.officer],
+        ward: [requested.ward],
+        field: [requested.field],
       };
       expect(list).toHaveBeenCalledWith({
         ...scoped,

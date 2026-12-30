@@ -7,6 +7,7 @@ import {
   visibleValues,
 } from '../../table-column/infrastructure/column-filters';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
+import { filterAnyOf, filterYesNo } from './multi-value-filter';
 import { InspectionTypeEntity } from '../../../database/entities/inspection-type.entity';
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 import { InspectionRescheduleEntity } from '../../../database/entities/inspection-reschedule.entity';
@@ -14,6 +15,7 @@ import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
 import type {
   PendingQuery,
+  PendingStatus,
   ReportFacetTotals,
   ReportListQuery,
   StoredReport,
@@ -157,7 +159,7 @@ function reportOf(row: RawReport, columns: TableColumn[]): StoredReport {
 function base(
   manager: EntityManager,
   filters: ResolvedFilters<
-    FacetFilters & { officerId?: string; keyword?: string }
+    FacetFilters & { officerId?: string[]; keyword?: string }
   >,
 ) {
   return applyFacetFilters(
@@ -206,6 +208,38 @@ function selectSchedule(query: Query) {
 
 const reportTables: ColumnTable[] = ['report', 'facility'];
 
+const pendingStatusConditions: Record<PendingStatus, string> = {
+  postponed,
+  overdue: `i.postponedAt IS NULL AND ${scheduledDay} < :today`,
+  today: `i.postponedAt IS NULL AND ${scheduledDay} = :today`,
+};
+
+export function filterPendingStatus(
+  query: Query,
+  statuses: readonly PendingStatus[] | undefined,
+  today: string,
+) {
+  if (!statuses?.length) return query;
+  const conditions = [...new Set(statuses)].map(
+    (status) => `(${pendingStatusConditions[status]})`,
+  );
+  return query.andWhere(`(${conditions.join(' OR ')})`, { today });
+}
+
+export function filterReportFlags(
+  query: Query,
+  filters: Pick<ReportListQuery, 'penalty' | 'postponed' | 'facilityStatus'>,
+) {
+  filterYesNo(query, 'i.penalty_id IS NOT NULL', filters.penalty);
+  filterYesNo(query, postponed, filters.postponed);
+  return filterAnyOf(
+    query,
+    "NULLIF(TRIM(i.facilityStatus), '')",
+    filters.facilityStatus,
+    'facilityStatus',
+  );
+}
+
 export async function queryPending(
   manager: EntityManager,
   query: PendingQuery,
@@ -222,6 +256,7 @@ export async function queryPending(
     .addOrderBy('i.id', 'ASC');
   if (filters.state === 'postponed') rows.andWhere(postponed);
   else rows.andWhere(pending, { today });
+  filterPendingStatus(rows, filters.pendingStatus, today);
   const columns = await visibleColumns(manager, 'facility');
   return selectPage(
     rows,
@@ -311,6 +346,7 @@ export async function queryReports(
     .addOrderBy('i.id', 'DESC');
   if (filters.onlyLate) rows.andWhere(late);
   if (filters.withoutPenalty) rows.andWhere('i.penalty_id IS NULL');
+  filterReportFlags(rows, filters);
   const columns = await visibleColumns(manager, 'facility');
   return selectPage(rows, filters, (row: RawReport) => reportOf(row, columns));
 }

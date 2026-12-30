@@ -31,7 +31,7 @@ export class TypeOrmNotifyData implements NotifyData {
 
   async schedule(officerId: string, from: string, to: string) {
     const rows = await queryNotificationSchedule(this.database.manager, {
-      officerId,
+      officerId: [officerId],
       from,
       to,
     });
@@ -47,7 +47,7 @@ export class TypeOrmNotifyData implements NotifyData {
       for (let page = 1; ; page++) {
         const { items, totalItems } = await queryPending(
           manager,
-          { page, pageSize, officerId },
+          { page, pageSize, officerId: [officerId] },
           today,
         );
         for (const row of items) {

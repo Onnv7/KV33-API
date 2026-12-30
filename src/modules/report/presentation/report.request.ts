@@ -14,14 +14,18 @@ import {
   MaxLength,
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
-import { scheduleStates, type ScheduleState } from '../application/report-port';
-import { FacetFilterRequest } from './facet.request';
+import {
+  pendingStatuses,
+  scheduleStates,
+  type PendingStatus,
+  type ScheduleState,
+} from '../application/report-port';
+import { yesNoValues, type YesNo } from '../application/facets';
+import { FacetFilterRequest, MultiChoice, MultiValue } from './facet.request';
 
 class OfficerFilterRequest {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  officerId?: string;
+  @MultiValue('Lặp lại để chọn nhiều cán bộ')
+  officerId?: string[];
 }
 
 export class ReportPageRequest extends OfficerFilterRequest {
@@ -70,6 +74,9 @@ export class PendingReportRequest extends FacetedPageRequest {
   @IsOptional()
   @IsIn(scheduleStates)
   state?: ScheduleState;
+
+  @MultiChoice(pendingStatuses, 'postponed = đã dời, overdue = quá hạn')
+  pendingStatus?: PendingStatus[];
 }
 
 export class ReportListRequest extends FacetedPageRequest {
@@ -96,6 +103,11 @@ export class ReportListRequest extends FacetedPageRequest {
   @IsOptional()
   @IsBoolean()
   withoutPenalty?: boolean;
+
+  @MultiChoice(yesNoValues, 'Có xử phạt') penalty?: YesNo[];
+  @MultiChoice(yesNoValues, 'Có dời lịch') postponed?: YesNo[];
+  @MultiValue('Mã trạng thái cơ sở; none = chưa có')
+  facilityStatus?: string[];
 }
 
 export class ReportSummaryRequest extends IntersectionType(

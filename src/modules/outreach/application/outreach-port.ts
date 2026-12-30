@@ -25,9 +25,9 @@ export class OutreachError extends Error {
   }
 }
 
-export type OutreachFilters = { officerId?: string } & Pick<
+export type OutreachFilters = { officerId?: string[] } & Pick<
   FacetFilters,
-  'ward' | 'columns'
+  'ward' | 'columns' | 'source'
 >;
 export type OutreachSummaryQuery = OutreachFilters & {
   from: string;

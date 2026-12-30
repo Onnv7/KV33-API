@@ -83,7 +83,14 @@ export function applyColumnFilters<Entity extends ObjectLiteral>(
     query.andWhere(
       new Brackets((either) => {
         for (const { param, value } of values) {
-          if (value === 'none') {
+          if (
+            column.type === 'BOOLEAN' &&
+            (value === 'none' || value === 'false')
+          ) {
+            either.orWhere(
+              `COALESCE(${columnValue(facet)}, 'false') IN ('false', 'null')`,
+            );
+          } else if (value === 'none') {
             either.orWhere(`${columnValue(facet)} IS NULL`);
           } else if (isMultiple(column)) {
             either.orWhere(

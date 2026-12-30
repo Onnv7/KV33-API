@@ -16,7 +16,7 @@ import type { CustomValueChanges } from '../../table-column/domain/table-column'
 
 class OutreachFilterRequest extends IntersectionType(
   PickType(ReportPageRequest, ['officerId']),
-  PickType(FacetFilterRequest, ['ward', 'columns']),
+  PickType(FacetFilterRequest, ['ward', 'columns', 'source']),
 ) {}
 
 export class OutreachListRequest

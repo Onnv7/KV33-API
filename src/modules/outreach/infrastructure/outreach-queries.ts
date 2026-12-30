@@ -12,8 +12,13 @@ import {
 import { officerName } from '../../report/infrastructure/inspection-visit-query';
 import {
   addFacilitySourceSelects,
+  applyFacilitySourceFilters,
   withFacilitySourceValues,
 } from '../../report/infrastructure/facility-source-values';
+import { filterAnyOf } from '../../report/infrastructure/multi-value-filter';
+import type { ColumnTable } from '../../table-column/domain/table-column';
+
+const outreachTables: ColumnTable[] = ['outreach', 'facility'];
 import {
   applyColumnFilters,
   visibleColumns,
@@ -66,16 +71,16 @@ export function outreachOf(
 
 function filterOutreach(
   manager: EntityManager,
-  { from, to, officerId, ward, search }: Partial<OutreachListQuery>,
+  { from, to, officerId, ward, source, search }: Partial<OutreachListQuery>,
 ) {
-  const query = manager.createQueryBuilder(OutreachEntity, 'outreach');
+  const query = manager
+    .createQueryBuilder(OutreachEntity, 'outreach')
+    .leftJoin('outreach.facility', 'facility');
   if (from !== undefined) query.andWhere('outreach.day >= :from', { from });
   if (to !== undefined) query.andWhere('outreach.day <= :to', { to });
-  if (officerId !== undefined)
-    query.andWhere('outreach.officerId = :officerId', { officerId });
-  if (ward === 'none') query.andWhere('outreach.ward IS NULL');
-  else if (ward !== undefined)
-    query.andWhere('outreach.ward = :ward', { ward });
+  filterAnyOf(query, 'outreach.officerId', officerId, 'officerId');
+  filterAnyOf(query, "NULLIF(TRIM(outreach.ward), '')", ward, 'ward');
+  applyFacilitySourceFilters(query, source);
   if (search?.trim()) {
     query.andWhere('LOCATE(:search, outreach.organisationName) > 0', {
       search: search.trim(),
@@ -89,12 +94,11 @@ export async function queryOutreach(
   filters: OutreachListQuery,
 ) {
   const [resolved, columns, facilityColumns] = await Promise.all([
-    withColumnFacets(manager, ['outreach'], filters),
+    withColumnFacets(manager, outreachTables, filters),
     visibleColumns(manager, 'outreach'),
     visibleColumns(manager, 'facility'),
   ]);
   const query = applyColumnFilters(filterOutreach(manager, filters), resolved)
-    .leftJoin('outreach.facility', 'facility')
     .addSelect('facility.customValues', 'facilityValues')
     .leftJoinAndSelect('outreach.officer', 'officer')
     .leftJoinAndSelect('officer.profile', 'profile')
@@ -152,7 +156,7 @@ export async function queryOutreachSummary(
   filters: OutreachSummaryQuery,
 ): Promise<OutreachSummary> {
   const [resolved, columns] = await Promise.all([
-    withColumnFacets(manager, ['outreach'], filters),
+    withColumnFacets(manager, outreachTables, filters),
     findSumColumns(manager, 'outreach'),
   ]);
   const grouped = selectColumnSums(
@@ -198,7 +202,12 @@ export async function queryOutreachSummary(
       .groupBy('outreach.day')
       .orderBy('outreach.day', 'ASC')
       .getRawMany<RawTotals & { day: string }>(),
-    selectColumnFacets(grouped, 'rowCount', resolved.columnFacets, totals),
+    selectColumnFacets(
+      grouped,
+      'rowCount',
+      resolved.columnFacets.filter(({ table }) => table === 'outreach'),
+      totals,
+    ),
   ]);
   return {
     totals: totals(total),

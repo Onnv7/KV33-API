@@ -425,13 +425,13 @@ describe('Report HTTP contract', () => {
       })
       .expect(200);
     expect(store.pending).toHaveBeenCalledWith(
-      { officerId: actorId, page: 2, pageSize: 3, keyword: 'station' },
+      { officerId: [actorId], page: 2, pageSize: 3, keyword: 'station' },
       '2026-12-25',
     );
     expect(store.list).toHaveBeenCalledWith({
-      officerId: actorId,
-      officer: officerId,
-      industry: 'unknown-id',
+      officerId: [actorId],
+      officer: [officerId],
+      industry: ['unknown-id'],
       page: 1,
       pageSize: 10,
       onlyLate: true,
@@ -439,9 +439,9 @@ describe('Report HTTP contract', () => {
     });
     expect(store.groups).toHaveBeenCalledWith(
       {
-        officerId: actorId,
-        officer: officerId,
-        industry: 'unknown-id',
+        officerId: [actorId],
+        officer: [officerId],
+        industry: ['unknown-id'],
         ...range,
       },
       '2026-12-25',
@@ -452,10 +452,36 @@ describe('Report HTTP contract', () => {
     role = Role.LEADER;
     await api().get(path).query({ officerId: 'officer-2' }).expect(200);
     expect(store.list).toHaveBeenCalledWith({
-      officerId: 'officer-2',
+      officerId: ['officer-2'],
       page: 1,
       pageSize: 10,
     });
+  });
+
+  it('passes repeated filters and report column filters to the store', async () => {
+    role = Role.LEADER;
+    await api()
+      .get(
+        `${path}?officerId=a&officerId=b&type=none&type=t&penalty=true&postponed=false&facilityStatus=ACTIVE&facilityStatus=none&source=ward:A`,
+      )
+      .expect(200);
+    expect(store.list).toHaveBeenCalledWith({
+      officerId: ['a', 'b'],
+      type: ['none', 't'],
+      penalty: ['true'],
+      postponed: ['false'],
+      facilityStatus: ['ACTIVE', 'none'],
+      source: ['ward:A'],
+      page: 1,
+      pageSize: 10,
+    });
+    await api()
+      .get(`${path}/pending?pendingStatus=overdue&pendingStatus=today`)
+      .expect(200);
+    expect(store.pending).toHaveBeenCalledWith(
+      { pendingStatus: ['overdue', 'today'], page: 1, pageSize: 10 },
+      '2026-12-25',
+    );
   });
 
   it.each(['pending', 'postponed', undefined])(
@@ -480,7 +506,18 @@ describe('Report HTTP contract', () => {
         .query({ ...filters, ...(state && { state }), page: 2, pageSize: 3 })
         .expect(200);
       expect(store.pending).toHaveBeenCalledWith(
-        { ...filters, state, page: 2, pageSize: 3 },
+        {
+          ...filters,
+          officerId: [filters.officerId],
+          field: [filters.field],
+          industry: [filters.industry],
+          ward: [filters.ward],
+          type: [filters.type],
+          officer: [filters.officer],
+          state,
+          page: 2,
+          pageSize: 3,
+        },
         '2026-12-25',
       );
     },
@@ -615,7 +652,7 @@ describe('Report HTTP contract', () => {
       });
   });
 
-  it.each(['columns=bad', 'field=A&field=B', `ward=${'a'.repeat(101)}`])(
+  it.each(['columns=bad', 'source=name:A', `ward=${'a'.repeat(101)}`])(
     'rejects invalid facet filters on all list and summary endpoints (%s)',
     async (filter) => {
       await api().get(`${path}?${filter}`).expect(400);

@@ -96,6 +96,36 @@ it('accepts any of several values chosen for one column', () => {
   ]);
 });
 
+it('matches BOOLEAN none against both false and missing values', () => {
+  const andWhere = jest.fn();
+  const query = { andWhere } as unknown as SelectQueryBuilder<object>;
+  applyColumnFilters(query, {
+    columns: [`${column.id}:none`],
+    columnFacets: [
+      { table: 'facility', column: { ...column, type: 'BOOLEAN' } },
+    ],
+  });
+  const [[[sql]]] = conditions(andWhere);
+  expect(sql).toMatch(
+    /^COALESCE\(JSON_UNQUOTE\(JSON_EXTRACT\(facility\.customValues/,
+  );
+  expect(sql).toContain("'false') IN ('false', 'null')");
+});
+
+it('filters facility columns on the joined facility alias', () => {
+  const andWhere = jest.fn();
+  const query = { andWhere } as unknown as SelectQueryBuilder<object>;
+  applyColumnFilters(query, {
+    columns: [`${column.id}:APPENDIX_3`],
+    columnFacets: [
+      { table: 'outreach', column: { ...column, id: 'other' } },
+      { table: 'facility', column },
+    ],
+  });
+  const [[[sql]]] = conditions(andWhere);
+  expect(sql).toContain('JSON_CONTAINS(facility.customValues');
+});
+
 it('resolves only visible choice and boolean columns in admin order', async () => {
   const builder = {
     where: jest.fn().mockReturnThis(),

@@ -289,7 +289,8 @@ describe('outreach HTTP', () => {
         });
       expect(list).toHaveBeenCalledWith({
         ...query,
-        officerId,
+        officerId: [officerId],
+        ward: [query.ward],
         columns: [filter],
         search: 'Acme',
         page: 2,
@@ -304,7 +305,8 @@ describe('outreach HTTP', () => {
         );
       expect(summarize).toHaveBeenCalledWith({
         ...query,
-        officerId,
+        officerId: [officerId],
+        ward: [query.ward],
         columns: [filter],
       });
     },
