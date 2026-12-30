@@ -24,6 +24,7 @@ function sourceExpressions<T extends ObjectLiteral>(
   const field = join(`${industry}.field`, 'sourceField');
   const center = join(`${facilityAlias}.commandCenter`, 'sourceCommandCenter');
   const selects: Record<SourceKey, string> = {
+    name: `${facilityAlias}.name`,
     pc07Code: `${facilityAlias}.pc07RecordCode`,
     commandCenterCode: `${center}.code`,
     streetName: `${facilityAlias}.streetName`,

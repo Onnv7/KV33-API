@@ -65,6 +65,7 @@ export type ColumnRules = {
 export type ColumnGroup = { id: string; name: string; position: number };
 
 export const facilitySourceKeys = [
+  'name',
   'pc07Code',
   'commandCenterCode',
   'streetName',
@@ -74,6 +75,10 @@ export const facilitySourceKeys = [
   'industry',
   'managementOfficer',
 ] as const;
+
+export function isLockedSource(table: string, sourceKey: string | null) {
+  return table === 'schedule' && sourceKey === 'name';
+}
 
 export function isSourceColumn(column: Pick<TableColumn, 'sourceKey'>) {
   return column.sourceKey != null;

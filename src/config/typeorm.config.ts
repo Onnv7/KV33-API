@@ -14,6 +14,7 @@ import { createWards } from './create-wards';
 import { splitFacilityAppendix } from './split-facility-appendix';
 import { removeFirefightingRole } from './remove-firefighting-role';
 import { splitFacilityBuiltins } from './split-facility-builtins';
+import { createScheduleSourceColumns } from './create-schedule-source-columns';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   TypeOrmModuleAsyncOptions,
@@ -67,6 +68,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await splitFacilityBuiltins(dataSource);
     await splitFacilityAppendix(dataSource);
     await createWards(dataSource);
+    await createScheduleSourceColumns(dataSource);
     return dataSource;
   },
 

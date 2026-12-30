@@ -11,6 +11,7 @@ import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-s
 import { convertFacilityStatus } from './convert-facility-status';
 import { createFacilityGroups } from './create-facility-groups';
 import { createWards } from './create-wards';
+import { createScheduleSourceColumns } from './create-schedule-source-columns';
 import { splitFacilityAppendix } from './split-facility-appendix';
 import { splitFacilityBuiltins } from './split-facility-builtins';
 import { typeOrmConfigAsync } from './typeorm.config';
@@ -31,6 +32,7 @@ jest.mock('./create-facility-groups');
 jest.mock('./split-facility-builtins');
 jest.mock('./split-facility-appendix');
 jest.mock('./create-wards');
+jest.mock('./create-schedule-source-columns');
 jest.mock('./remove-firefighting-role');
 void removeFirefightingRole;
 
@@ -59,6 +61,7 @@ it('converts facility columns after synchronization and report columns', async (
     splitFacilityBuiltins,
     splitFacilityAppendix,
     createWards,
+    createScheduleSourceColumns,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
   expect(createOutreachColumns).toHaveBeenCalledWith(source);
   expect(createFiguresColumns).toHaveBeenCalledWith(source);

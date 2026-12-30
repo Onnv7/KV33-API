@@ -4,6 +4,7 @@ import { builtinFields, updateBuiltinFields } from '../domain/builtin-columns';
 import {
   columnColors,
   facilitySourceKeys,
+  isLockedSource,
   type ColumnColor,
   type ColumnOption,
   type ColumnRules,
@@ -226,6 +227,11 @@ export class TableColumnService {
     }
     return this.store.change(table, async ({ columns, groups, save }) => {
       if (
+        isLockedSource(table, sourceKey) &&
+        columns.some((column) => column.sourceKey === sourceKey)
+      )
+        throw new TableColumnError('duplicate');
+      if (
         input.groupId != null &&
         !groups.some(({ id }) => id === input.groupId)
       )
@@ -254,7 +260,7 @@ export class TableColumnService {
               ? normalizeRules(input.type, input.rules ?? {})
               : {},
           hidden: false,
-          locked: false,
+          locked: isLockedSource(table, sourceKey),
           fields: [],
           position: columns.at(-1).position + 1,
         },
@@ -362,6 +368,7 @@ export class TableColumnService {
         }
         if (input.fields !== undefined) throw new TableColumnError('invalid');
         if (column.sourceKey != null) {
+          if (column.locked && hidden) throw new TableColumnError('builtin');
           await save([
             {
               ...column,
@@ -430,7 +437,8 @@ export class TableColumnService {
     return this.store.change(table, async ({ columns, usage, remove }) => {
       const column = columns.find((entry) => entry.id === id);
       if (!column) throw new TableColumnError('not-found');
-      if (column.builtin) throw new TableColumnError('builtin');
+      if (column.builtin || column.locked)
+        throw new TableColumnError('builtin');
       if ((await usage({ ...column, options: [] })).usageCount) {
         throw new TableColumnError('in-use');
       }

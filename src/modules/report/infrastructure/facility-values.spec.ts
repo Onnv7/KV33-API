@@ -127,6 +127,7 @@ it.each([
           ? await queryReports(manager, filters)
           : await queryPenalties(manager, filters);
     expect(page.items[0].facilityValues).toEqual({
+      name: null,
       pc07Code: null,
       commandCenterCode: null,
       streetName: null,

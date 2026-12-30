@@ -44,11 +44,6 @@ export async function applyScheduleFilters(
 }
 
 const builtinSorts: Record<string, string> = {
-  facilityName: 'facility.name',
-  pc07Code: 'facility.pc07RecordCode',
-  streetName: 'facility.streetName',
-  neighborhood: 'facility.neighborhood',
-  ward: 'facility.ward',
   officer: "TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName))",
   inspectionType: 'type.name',
   note: 'inspection.registrationNote',

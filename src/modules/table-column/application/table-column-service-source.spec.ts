@@ -74,3 +74,28 @@ it('allows facility source columns on the inspection schedule', async () => {
     expect.objectContaining({ sourceKey: 'ward', type: 'TEXT' }),
   ]);
 });
+
+it('allows only one facility-name column on the schedule', async () => {
+  const { service, transaction } = setup();
+  transaction.columns.push({
+    id: 'column',
+    sourceKey: 'name',
+  } as TableColumnTransaction['columns'][number]);
+  await expect(
+    service.add('schedule', { ...input, sourceKey: 'name' }),
+  ).rejects.toThrow(TableColumnError);
+});
+
+it.each(['hide', 'remove'])('refuses to %s a locked source', async (action) => {
+  const { service, transaction } = setup();
+  transaction.columns.push({
+    id: 'column',
+    sourceKey: 'name',
+    locked: true,
+  } as TableColumnTransaction['columns'][number]);
+  await expect(
+    action === 'hide'
+      ? service.update('schedule', 'column', { hidden: true })
+      : service.remove('schedule', 'column'),
+  ).rejects.toThrow(TableColumnError);
+});

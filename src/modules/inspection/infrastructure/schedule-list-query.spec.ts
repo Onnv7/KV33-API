@@ -29,9 +29,9 @@ function sort(sortBy?: string, sortDir?: 'asc' | 'desc') {
 }
 
 it('sorts a built-in column with a stable tiebreak', async () => {
-  const query = await sort('ward', 'desc');
+  const query = await sort('note', 'desc');
   expect(query.addSelect).toHaveBeenCalledWith(
-    '(facility.ward)',
+    '(inspection.registrationNote)',
     'schedule_sort',
   );
   expect(query.orderBy).toHaveBeenCalledWith('schedule_sort', 'DESC');

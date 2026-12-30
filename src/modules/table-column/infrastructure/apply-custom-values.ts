@@ -1,7 +1,7 @@
 import type { EntityManager } from 'typeorm';
 import { TableColumnEntity } from '../../../database/entities/table-column.entity';
 import { mergeCustomValues } from '../domain/merge-custom-values';
-import { TableColumnError } from '../domain/table-column';
+import { TableColumnError, isLockedSource } from '../domain/table-column';
 import type {
   ColumnTable,
   CustomValueChanges,
@@ -25,8 +25,8 @@ export function customColumn(row: TableColumnEntity): TableColumn {
     required: row.required,
     rules: row.rules ?? {},
     options: row.options ?? [],
-    hidden: row.hidden,
-    locked: false,
+    hidden: !isLockedSource(row.tableName, row.sourceKey) && row.hidden,
+    locked: isLockedSource(row.tableName, row.sourceKey),
     fields: [],
   };
 }
