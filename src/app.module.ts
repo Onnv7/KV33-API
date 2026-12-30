@@ -83,6 +83,9 @@ import { NotifyTemplateEntity } from './database/entities/notify-template.entity
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
+import { AutomationNodeEntity } from './database/entities/automation-node.entity';
+import { AutomationRunEntity } from './database/entities/automation-run.entity';
+import { AutomationModule } from './modules/automation/automation.module';
 import { InspectionModule } from './modules/inspection/inspection.module';
 import { InspectionRepository } from './modules/inspection/infrastructure/inspection.repository';
 import { InspectionRescheduleRepository } from './modules/inspection/infrastructure/inspection-reschedule.repository';
@@ -104,6 +107,7 @@ const childModuleList = [
   FiguresRandomModule,
   DailyWordModule,
   NotifyModule,
+  AutomationModule,
   SettingsModule,
   CatalogModule,
   TableColumnModule,
@@ -136,6 +140,8 @@ const entityList = [
   ManagementHistoryEntity,
   BatchEntity,
   ReportWindowEntity,
+  AutomationNodeEntity,
+  AutomationRunEntity,
   CoordinatingAgencyEntity,
   InspectionTypeEntity,
   WardEntity,

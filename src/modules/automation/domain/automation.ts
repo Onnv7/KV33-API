@@ -188,7 +188,7 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
   if (!isNodeType(value.type)) invalid('Loại thẻ không hợp lệ.');
   const type = value.type;
   const label = nodeLabels[type];
-  if (typeof value.id !== 'string' || !value.id.trim())
+  if (typeof value.id !== 'string' || !value.id.trim() || value.id.length > 36)
     invalid(`Thẻ "${label}" thiếu mã.`);
   if (
     typeof value.enabled !== 'boolean' ||
