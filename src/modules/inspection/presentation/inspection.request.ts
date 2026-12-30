@@ -102,6 +102,15 @@ class ImportEntryDto {
   @IsString()
   @MaxLength(MAX_NOTE_LENGTH)
   note?: string;
+  @ApiPropertyOptional()
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  accountId?: string;
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  scheduleValues?: CustomValueChanges;
 }
 
 export class ImportSchedulesRequest {

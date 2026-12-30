@@ -394,10 +394,48 @@ describe('Inspection HTTP contract', () => {
             inspectionRescheduleList: [
               { date: new Date(input.date + 'T00:00:00') },
             ],
+            scheduleValues: null,
           },
         ]);
       },
     );
+    it('lets an admin assign another officer than the manager', async () => {
+      currentRole = Role.ADMIN;
+      setup({ f: 'u' });
+      await send([{ ...input, accountId: 'b' }]).expect(200);
+      expect(repo.save).toHaveBeenCalledWith([
+        expect.objectContaining({ account: { id: 'b' } }),
+      ]);
+    });
+    it('keeps an officer from registering for somebody else', async () => {
+      setup({ f: 'u' });
+      const res = await send([{ ...input, accountId: 'b' }]).expect(200);
+      expect(res.body).toMatchObject({
+        data: { created: 0, errors: [{ index: 0, reason: 'unmanaged' }] },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('reports the column of an invalid custom value', async () => {
+      setup();
+      builder.getMany.mockResolvedValue([
+        {
+          id: 'count',
+          tableName: 'schedule',
+          label: 'Số người',
+          type: 'INTEGER',
+          required: true,
+          hidden: false,
+        },
+      ]);
+      const res = await send([input]).expect(200);
+      expect(res.body).toMatchObject({
+        data: {
+          created: 0,
+          errors: [{ index: 0, reason: 'invalid-values', column: 'Số người' }],
+        },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
     it('rejects a hidden or missing type', async () => {
       setup();
       manager.findBy.mockResolvedValue([]);

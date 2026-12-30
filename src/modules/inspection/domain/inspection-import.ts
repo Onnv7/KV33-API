@@ -1,3 +1,4 @@
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import { Role } from '../../../shared/domain/enums';
 import { parseInspectionDay, type Actor } from './inspection-schedule';
 
@@ -6,6 +7,8 @@ export type ImportEntry = {
   date: string;
   typeId: string;
   note?: string;
+  accountId?: string;
+  scheduleValues?: CustomValueChanges;
 };
 export type ImportError = {
   index: number;
@@ -15,7 +18,9 @@ export type ImportError = {
     | 'invalid-date'
     | 'officer-unavailable'
     | 'type-unavailable'
-    | 'duplicate';
+    | 'duplicate'
+    | 'invalid-values';
+  column?: string;
 };
 export type ScheduleKey = {
   accountId: string;
@@ -39,14 +44,18 @@ export function planImport(
   const errors: ImportError[] = [];
   const schedules: (ScheduleKey & Pick<ImportEntry, 'typeId' | 'note'>)[] = [];
   const admin = actor.role === Role.ADMIN;
-  entries.forEach(({ facilityId, date, typeId, note }, index) => {
+  entries.forEach((entry, index) => {
+    const { facilityId, date, typeId, note } = entry;
     const day = parseInspectionDay(date);
     const owners = managers.get(facilityId);
     if (!day) return errors.push({ index, reason: 'invalid-date' });
     if (!owners) return errors.push({ index, reason: 'facility-unavailable' });
-    if (!admin && !owners.includes(actor.id))
+    if (
+      !admin &&
+      (!owners.includes(actor.id) || (entry.accountId ?? actor.id) !== actor.id)
+    )
       return errors.push({ index, reason: 'unmanaged' });
-    const accountId = admin ? owners[0] : actor.id;
+    const accountId = admin ? (entry.accountId ?? owners[0]) : actor.id;
     if (!activeOfficers.has(accountId))
       return errors.push({ index, reason: 'officer-unavailable' });
     if (!visibleTypes.has(typeId))
