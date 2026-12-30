@@ -90,9 +90,6 @@ export class ImportAccountRowDto {
 
   @ApiPropertyOptional({ enum: Role })
   role?: Role;
-
-  @ApiPropertyOptional({ enum: AccountStatus })
-  status?: AccountStatus;
 }
 
 export class ImportAccountRequestDto {

@@ -6,6 +6,7 @@ export type UserContextType = {
   id: string;
   username: string;
   role: Role | null;
+  mustChangePassword?: boolean;
 };
 
 type AuthContextType = {

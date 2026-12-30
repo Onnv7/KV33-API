@@ -9,6 +9,7 @@ const account: User = {
   role: { name: Role.INSPECTION_OFFICER },
   password: 'stored hash',
   status: AccountStatus.ACTIVE,
+  mustChangePassword: false,
 };
 
 function setup(currentId: () => string | undefined = () => account.id) {
@@ -24,6 +25,7 @@ function setup(currentId: () => string | undefined = () => account.id) {
     compare: jest.fn().mockResolvedValue(true),
     hash: jest.fn().mockResolvedValue('new hash'),
     hashDefault: jest.fn().mockResolvedValue('default hash'),
+    isDefault: jest.fn().mockReturnValue(false),
   };
   const tokens = {
     verifyRefreshToken: jest.fn(() => ({
@@ -148,6 +150,15 @@ describe('AuthService.changePassword', () => {
       service.changePassword({ ...change, newPassword: change.oldPassword }),
     ).rejects.toMatchObject({ reason: 'NEW_PASSWORD_UNCHANGED' });
     expect(passwords.hash).not.toHaveBeenCalled();
+    expect(store.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('rejects the configured default password', async () => {
+    const { service, store, passwords } = setup();
+    passwords.isDefault.mockReturnValue(true);
+    await expect(service.changePassword(change)).rejects.toMatchObject({
+      reason: 'NEW_PASSWORD_UNCHANGED',
+    });
     expect(store.changePassword).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,4 @@
-﻿import { AccountStatus, Role } from '../../../shared/domain/enums';
+import { Role } from '../../../shared/domain/enums';
 import { validateImportRow } from './account-import-validation';
 import { AccountService } from '../application/account-service';
 import type { AccountStore } from '../application/account-port';
@@ -12,12 +12,7 @@ const row = {
 
 it('validates new and partial existing accounts using account rules', () => {
   expect(validateImportRow(row, true)).toBeUndefined();
-  expect(
-    validateImportRow(
-      { username: 'existing', status: AccountStatus.INACTIVE },
-      false,
-    ),
-  ).toBeUndefined();
+  expect(validateImportRow({ username: 'existing' }, false)).toBeUndefined();
   expect(
     validateImportRow({ ...row, role: 'invalid' as Role }, true),
   ).toBeTruthy();

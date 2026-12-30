@@ -98,7 +98,7 @@ export class TypeOrmAccountStore implements AccountStore {
         let updated = 0;
         for (const [index, row] of rows.entries()) {
           const target = checks[index].target;
-          const { username, role, status, ...profile } = row;
+          const { username, role, ...profile } = row;
           if (!target) {
             const entityRole = await manager.findOneByOrFail(RoleEntity, {
               name: role,
@@ -113,14 +113,11 @@ export class TypeOrmAccountStore implements AccountStore {
                 password: await password(),
                 role: entityRole,
                 profile: entityProfile,
-                status: status ?? AccountStatus.ACTIVE,
+                status: AccountStatus.ACTIVE,
+                mustChangePassword: true,
               }),
             );
-            if (
-              role === Role.ADMIN &&
-              (status ?? AccountStatus.ACTIVE) === AccountStatus.ACTIVE
-            )
-              adminCount++;
+            if (role === Role.ADMIN) adminCount++;
             created++;
             continue;
           }
@@ -131,9 +128,7 @@ export class TypeOrmAccountStore implements AccountStore {
           const newRole = protectedAccount
             ? target.role?.name
             : (role ?? target.role?.name);
-          const newStatus = protectedAccount
-            ? target.status
-            : (status ?? target.status);
+          const newStatus = target.status;
           const wasAdmin =
             target.role?.name === Role.ADMIN &&
             target.status === AccountStatus.ACTIVE;

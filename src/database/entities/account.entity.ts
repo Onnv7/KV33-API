@@ -31,6 +31,9 @@ export class AccountEntity {
   @Column({ name: 'password' })
   password: string;
 
+  @Column({ name: 'must_change_password', default: false })
+  mustChangePassword: boolean;
+
   @OneToOne(() => ProfileEntity, (profile) => profile.account, {
     cascade: true,
   })

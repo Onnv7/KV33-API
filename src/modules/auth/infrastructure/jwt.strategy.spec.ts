@@ -9,6 +9,7 @@ const account = {
   username: 'current',
   role: { name: Role.DEPUTY },
   status: AccountStatus.ACTIVE,
+  mustChangePassword: true,
 };
 
 function setup() {
@@ -28,6 +29,7 @@ it('looks up the token id and uses the current database identity and role', asyn
     id: token.id,
     username: account.username,
     role: Role.DEPUTY,
+    mustChangePassword: true,
   };
   await expect(strategy.validate(token)).resolves.toEqual(expectedUser);
   expect(accounts.findOne).toHaveBeenCalledWith(

@@ -24,6 +24,7 @@ export interface ProfileRecord {
   account: {
     id: string;
     username: string;
+    mustChangePassword: boolean;
     role: { name: Role } | null;
     status: AccountStatus;
   };

@@ -12,7 +12,25 @@ export class RoleGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const request = context.switchToHttp().getRequest<{
       user: UserContextType;
+      method: string;
+      path: string;
     }>();
+    const allowed = [
+      ['PATCH', '/auth/change-password'],
+      ['GET', '/profile/me'],
+      ['GET', '/auth/refresh-token'],
+      ['POST', '/auth/logout'],
+    ];
+    if (
+      request.user?.mustChangePassword &&
+      !allowed.some(
+        ([method, path]) =>
+          request.method === method &&
+          request.path.replace(/\/$/, '').endsWith(path),
+      )
+    ) {
+      throw new AppError(ErrorResponseData.MUST_CHANGE_PASSWORD);
+    }
     const allowAllRoles = this.reflector.get(
       AllowAllRolesMetadata,
       context.getHandler(),

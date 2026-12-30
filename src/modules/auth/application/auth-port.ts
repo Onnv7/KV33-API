@@ -34,6 +34,7 @@ export interface CreateAccount extends AccountDetails {
 
 export interface User extends LoginAccount {
   id: string;
+  mustChangePassword: boolean;
   status: AccountStatus;
   role: { name: Role } | null;
 }
@@ -60,6 +61,7 @@ export interface Passwords {
   hash(password: string): Promise<string>;
   compare(password: string, hash: string): Promise<boolean>;
   hashDefault(): Promise<string>;
+  isDefault(password: string): boolean;
 }
 
 export interface Tokens {

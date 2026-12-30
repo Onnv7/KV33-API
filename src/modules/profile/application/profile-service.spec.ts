@@ -12,6 +12,7 @@ const profile: ProfileRecord = {
   account: {
     id: 'account-id',
     username: 'person',
+    mustChangePassword: false,
     role: { name: Role.DEPUTY },
     status: AccountStatus.ACTIVE,
   },
@@ -30,6 +31,7 @@ it('returns the signed-in account profile with the account id', async () => {
   await expect(service.getProfile()).resolves.toEqual({
     id: 'account-id',
     username: 'person',
+    mustChangePassword: false,
     role: Role.DEPUTY,
     firstName: 'An',
     lastName: 'Nguyễn',

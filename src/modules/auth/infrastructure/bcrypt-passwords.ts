@@ -25,4 +25,9 @@ export class BcryptPasswords implements Passwords {
       rounds,
     );
   }
+  isDefault(password: string) {
+    return (
+      password === this.config.getOrThrow<string>(DEFAULT_PASSWORD_ACCOUNT_ENV)
+    );
+  }
 }

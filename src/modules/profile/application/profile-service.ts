@@ -25,6 +25,7 @@ export class ProfileService {
     return {
       id: account.id,
       username: account.username,
+      mustChangePassword: account.mustChangePassword,
       role: account.role?.name ?? null,
       firstName,
       lastName,

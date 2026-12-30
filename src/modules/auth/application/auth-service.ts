@@ -68,6 +68,7 @@ export class AuthService {
       accessToken:
         this.tokenAuthProvider.generateAccessToken(accessTokenPayload),
       accountId: accountEntity.id,
+      mustChangePassword: accountEntity.mustChangePassword,
       refreshToken:
         this.tokenAuthProvider.generateRefreshToken(accessTokenPayload),
     };
@@ -91,7 +92,10 @@ export class AuthService {
       throw new AuthError('OLD_PASSWORD_WRONG');
     }
 
-    if (body.newPassword === body.oldPassword) {
+    if (
+      body.newPassword === body.oldPassword ||
+      this.passwords.isDefault(body.newPassword)
+    ) {
       throw new AuthError('NEW_PASSWORD_UNCHANGED');
     }
 

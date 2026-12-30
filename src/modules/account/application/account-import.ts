@@ -1,4 +1,4 @@
-import type { AccountStatus, Role } from '../../../shared/domain/enums';
+import type { Role } from '../../../shared/domain/enums';
 
 export interface ImportAccountRow {
   username: string;
@@ -8,7 +8,6 @@ export interface ImportAccountRow {
   phoneNumber?: string;
   birthDate?: string;
   role?: Role;
-  status?: AccountStatus;
 }
 
 export interface ImportCheckRow {
@@ -32,7 +31,6 @@ export function normalizeImportRow(value: unknown): ImportAccountRow {
           'phoneNumber',
           'birthDate',
           'role',
-          'status',
         ].includes(key) &&
         val !== '' &&
         val !== null &&

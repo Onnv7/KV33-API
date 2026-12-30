@@ -40,6 +40,7 @@ export class TypeOrmAuthStore implements AuthStore {
     const account = this.accounts.create({
       username,
       password,
+      mustChangePassword: true,
       role,
       profile: {
         firstName: profile.firstName,
@@ -63,12 +64,19 @@ export class TypeOrmAuthStore implements AuthStore {
   async changePassword(id: string, oldHash: string, newHash: string) {
     const result = await this.accounts.update(
       { id, status: AccountStatus.ACTIVE, password: oldHash },
-      { password: newHash },
+      { password: newHash, mustChangePassword: false },
     );
     return result.affected === 1;
   }
 
   async reset(id: string, password: string) {
-    return (await this.accounts.update({ id }, { password })).affected !== 0;
+    return (
+      (
+        await this.accounts.update(
+          { id },
+          { password, mustChangePassword: true },
+        )
+      ).affected !== 0
+    );
   }
 }

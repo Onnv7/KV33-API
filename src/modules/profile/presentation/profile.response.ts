@@ -8,6 +8,9 @@ export class GetProfileResponseData {
   @ApiProperty()
   username: string;
 
+  @ApiProperty()
+  mustChangePassword: boolean;
+
   @ApiProperty({ enum: Role, nullable: true })
   role: Role | null;
 

@@ -6,6 +6,9 @@ export class LoginAccountResponseData {
 
   @ApiProperty()
   accountId: string;
+
+  @ApiProperty()
+  mustChangePassword: boolean;
 }
 
 export class RefreshTokenResponseData {

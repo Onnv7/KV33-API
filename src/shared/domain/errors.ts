@@ -23,6 +23,12 @@ const ErrorMessage = {
 };
 
 export const ErrorResponseData = {
+  MUST_CHANGE_PASSWORD: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: 'Vui lòng đổi mật khẩu trước khi tiếp tục.',
+    subErrorCode: 804,
+    subErrorMessage: 'Vui lòng đổi mật khẩu trước khi tiếp tục.',
+  },
   FACILITY_SHARE_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     errorMessage: 'Thông tin chia sẻ cơ sở không hợp lệ.',

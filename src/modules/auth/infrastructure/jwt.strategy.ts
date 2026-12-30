@@ -28,7 +28,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     const account = await this.accounts.findOne({
       where: { id: payload.id },
-      select: { id: true, username: true, status: true, role: { name: true } },
+      select: {
+        id: true,
+        username: true,
+        status: true,
+        mustChangePassword: true,
+        role: { name: true },
+      },
       relations: { role: true },
     });
     if (!account || account.status !== AccountStatus.ACTIVE) return null;
@@ -37,6 +43,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       id: account.id,
       username: account.username,
       role: account.role?.name ?? null,
+      mustChangePassword: account.mustChangePassword,
     };
     this.authContextProvider.setAuthContext({ user });
     return user;
