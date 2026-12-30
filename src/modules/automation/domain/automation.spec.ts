@@ -158,7 +158,7 @@ describe('validateGraph', () => {
     expect(nodes[0].chainId).toBeNull();
   });
 
-  it('rejects a chain whose fixed card was moved out', () => {
+  it('rejects a group whose parent card was moved out', () => {
     expect(
       invalidMessage(
         withNodes([
@@ -168,20 +168,27 @@ describe('validateGraph', () => {
           zalo('word'),
         ]),
       ),
-    ).toBe('Chuỗi "Chuỗi 18:00" phải có đúng một thẻ đầu có giờ cụ thể.');
+    ).toBe('Thẻ "Gửi link Word qua Zalo" chỉ nối được với thẻ cùng nhóm.');
   });
 
-  it('rejects a chain with two fixed cards', () => {
+  it('allows several fixed jobs in one group', () => {
+    const { nodes } = validateGraph(
+      withNodes([
+        ...base,
+        inChain(fixed('figures', 'figures_random', '17:00'), 'evening'),
+        inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
+        {
+          ...inChain(fixed('zalo', 'zalo_word_link', '18:10'), 'evening'),
+          config: { roles: [Role.LEADER], accountIds: [] },
+        },
+      ]),
+      new Set(),
+    );
     expect(
-      invalidMessage(
-        withNodes([
-          ...base,
-          inChain(fixed('figures', 'figures_random', '17:00'), 'evening'),
-          inChain(fixed('word', 'daily_word', '18:00'), 'evening'),
-          zalo('word'),
-        ]),
-      ),
-    ).toBe('Chuỗi "Chuỗi 18:00" phải có đúng một thẻ đầu có giờ cụ thể.');
+      nodes
+        .filter((node) => node.chainId === 'evening')
+        .map((node) => node.timing.mode),
+    ).toEqual(['fixed', 'fixed', 'fixed']);
   });
 
   it('rejects a standalone card that waits for another card', () => {
@@ -197,7 +204,7 @@ describe('validateGraph', () => {
     ).toBe('Thẻ "Gửi link Word qua Zalo" chạy riêng phải có giờ cụ thể.');
   });
 
-  it('rejects a link to a card of another chain', () => {
+  it('rejects after-parent in another group', () => {
     expect(
       invalidMessage(
         withNodes(
@@ -210,7 +217,7 @@ describe('validateGraph', () => {
           [chain('evening', 'Chuỗi 18:00'), chain('other', 'Chuỗi 17:00')],
         ),
       ),
-    ).toBe('Thẻ "Gửi link Word qua Zalo" chỉ nối được với thẻ cùng chuỗi.');
+    ).toBe('Thẻ "Gửi link Word qua Zalo" chỉ nối được với thẻ cùng nhóm.');
   });
 
   it('rejects a card in an unknown chain', () => {
@@ -223,7 +230,7 @@ describe('validateGraph', () => {
           zalo('word'),
         ]),
       ),
-    ).toBe('Thẻ "Tạo số ngẫu nhiên" thuộc chuỗi không tồn tại.');
+    ).toBe('Thẻ "Tạo số ngẫu nhiên" thuộc nhóm không tồn tại.');
   });
 
   it.each([

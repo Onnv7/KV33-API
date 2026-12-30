@@ -226,7 +226,7 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
     invalid(`Vị trí thẻ "${label}" không hợp lệ.`);
   const rawChainId = value.chainId ?? null;
   if (rawChainId !== null && typeof rawChainId !== 'string')
-    invalid(`Thẻ "${label}" thuộc chuỗi không tồn tại.`);
+    invalid(`Thẻ "${label}" thuộc nhóm không tồn tại.`);
   const chainId = typeof rawChainId === 'string' ? rawChainId : null;
   return {
     id: value.id,
@@ -242,12 +242,12 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
 }
 
 function parseChain(value: unknown): AutomationChain {
-  if (!isRecord(value)) invalid('Chuỗi không hợp lệ.');
+  if (!isRecord(value)) invalid('Nhóm không hợp lệ.');
   const name = typeof value.name === 'string' ? value.name.trim() : '';
   if (name.length < 1 || name.length > maxChainName)
-    invalid(`Tên chuỗi "${name}" không hợp lệ hoặc bị trùng.`);
+    invalid(`Tên nhóm "${name}" không hợp lệ hoặc bị trùng.`);
   if (typeof value.id !== 'string' || !value.id.trim() || value.id.length > 36)
-    invalid(`Chuỗi "${name}" thiếu mã.`);
+    invalid(`Nhóm "${name}" thiếu mã.`);
   if (
     [value.x, value.y, value.width, value.height].some(
       (item) => !Number.isFinite(item),
@@ -255,9 +255,9 @@ function parseChain(value: unknown): AutomationChain {
     (value.width as number) <= 0 ||
     (value.height as number) <= 0
   )
-    invalid(`Vị trí chuỗi "${name}" không hợp lệ.`);
+    invalid(`Vị trí nhóm "${name}" không hợp lệ.`);
   if (typeof value.collapsed !== 'boolean')
-    invalid(`Chuỗi "${name}" không hợp lệ.`);
+    invalid(`Nhóm "${name}" không hợp lệ.`);
   return {
     id: value.id,
     name,
@@ -277,8 +277,8 @@ function parseChains(input: unknown) {
   for (const chain of chains) {
     const key = chain.name.toLocaleLowerCase('vi');
     if (names.has(key))
-      invalid(`Tên chuỗi "${chain.name}" không hợp lệ hoặc bị trùng.`);
-    if (ids.has(chain.id)) invalid('Mã chuỗi bị trùng.');
+      invalid(`Tên nhóm "${chain.name}" không hợp lệ hoặc bị trùng.`);
+    if (ids.has(chain.id)) invalid('Mã nhóm bị trùng.');
     names.add(key);
     ids.add(chain.id);
   }
@@ -307,15 +307,9 @@ function checkChains(chains: AutomationChain[], nodes: AutomationNode[]) {
   for (const node of nodes) {
     const label = nodeLabels[node.type];
     if (node.chainId !== null && !chainIds.has(node.chainId))
-      invalid(`Thẻ "${label}" thuộc chuỗi không tồn tại.`);
+      invalid(`Thẻ "${label}" thuộc nhóm không tồn tại.`);
     if (node.chainId === null && node.timing.mode !== 'fixed')
       invalid(`Thẻ "${label}" chạy riêng phải có giờ cụ thể.`);
-  }
-  for (const chain of chains) {
-    const members = nodes.filter((node) => node.chainId === chain.id);
-    const roots = members.filter((node) => node.timing.mode === 'fixed');
-    if (members.length > 0 && roots.length !== 1)
-      invalid(`Chuỗi "${chain.name}" phải có đúng một thẻ đầu có giờ cụ thể.`);
   }
 }
 
@@ -336,7 +330,7 @@ export function validateGraph(
     const parent = byId.get(node.timing.parentId);
     if (!parent) invalid(`Thẻ "${label}" nối với thẻ không tồn tại.`);
     if (parent.chainId !== node.chainId)
-      invalid(`Thẻ "${label}" chỉ nối được với thẻ cùng chuỗi.`);
+      invalid(`Thẻ "${label}" chỉ nối được với thẻ cùng nhóm.`);
     const seen = new Set([node.id]);
     let current = byId.get(node.timing.parentId);
     while (current) {

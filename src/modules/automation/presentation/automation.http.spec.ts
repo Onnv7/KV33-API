@@ -256,7 +256,7 @@ describe('automation HTTP', () => {
     expect(saveGraph).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects a chain whose fixed card was moved out', async () => {
+  it('rejects a group whose parent card was moved out', async () => {
     const moved = chained.map((node) =>
       node.type === 'figures_random' ? { ...node, chainId: null } : node,
     );
@@ -267,8 +267,7 @@ describe('automation HTTP', () => {
     const { error } = response.body as Body;
     expect(error).toMatchObject({
       subErrorCode: 780,
-      subErrorMessage:
-        'Chuỗi "Chuỗi 17:00" phải có đúng một thẻ đầu có giờ cụ thể.',
+      subErrorMessage: 'Thẻ "Tạo báo cáo Word" chỉ nối được với thẻ cùng nhóm.',
     });
     expect(saveGraph).not.toHaveBeenCalled();
   });
