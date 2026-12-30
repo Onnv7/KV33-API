@@ -31,7 +31,10 @@ const filledRows = {
   figures: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
-function effectiveColumns(table: ColumnTable, rows: TableColumnEntity[]) {
+export function effectiveColumns(
+  table: ColumnTable,
+  rows: TableColumnEntity[],
+) {
   const overrides = new Map(
     rows
       .filter((row) => row.builtinKey !== null)

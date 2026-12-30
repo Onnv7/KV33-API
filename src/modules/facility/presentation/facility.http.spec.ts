@@ -880,9 +880,7 @@ describe('Facility HTTP contract', () => {
         {
           id: 'column',
           label: 'Choice',
-          multiple: true,
-          role: 'appendix',
-          rows: [{ id: 'none', name: '', count: 2 }],
+          rows: [{ name: 'Chưa nhập', count: 2 }],
         },
       ];
       facilities.getStatisticsRaw.mockResolvedValue({

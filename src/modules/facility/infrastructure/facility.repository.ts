@@ -1,9 +1,9 @@
-import { countColumn } from '../../table-column/infrastructure/column-counts';
 import {
   applyColumnFilters,
   withColumnFacets,
 } from '../../table-column/infrastructure/column-filters';
 import type { FacilityStatisticsCounts } from '../domain/facility-statistics';
+import { countFacilityColumns } from './facility-statistics-queries';
 import {
   Brackets,
   In,
@@ -248,7 +248,7 @@ export class FacilityRepository extends Repository<FacilityEntity> {
       return queryBuilder;
     };
 
-    const [totalFacilities, facilityStatusCounts, facets] = await Promise.all([
+    const [totalFacilities, facilityStatusCounts, columns] = await Promise.all([
       createBaseQuery()
         .select('COUNT(DISTINCT facility.id)', 'total')
         .getRawOne<FacilityStatisticsCounts['totalFacilities']>(),
@@ -257,13 +257,8 @@ export class FacilityRepository extends Repository<FacilityEntity> {
         .addSelect('COUNT(DISTINCT facility.id)', 'count')
         .groupBy('history.facilityRecordStatus')
         .getRawMany<FacilityStatisticsCounts['facilityStatusCounts'][number]>(),
-      withColumnFacets(this.manager, ['facility'], {}),
+      countFacilityColumns(this.manager, createBaseQuery),
     ]);
-    const columns = await Promise.all(
-      facets.columnFacets.map(({ column }) =>
-        countColumn(createBaseQuery(), column),
-      ),
-    );
     return { totalFacilities, facilityStatusCounts, columns };
   }
 }

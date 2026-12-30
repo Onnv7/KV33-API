@@ -1,12 +1,12 @@
 import { Brackets, DataSource, getMetadataArgsStorage } from 'typeorm';
 import { FacilityRecordStatus } from '../../../shared/domain/enums';
 import type { TableColumn } from '../../table-column/domain/table-column';
-import { countColumn } from '../../table-column/infrastructure/column-counts';
 import { withColumnFacets } from '../../table-column/infrastructure/column-filters';
+import { countFacilityColumns } from './facility-statistics-queries';
 import { FacilityRepository } from './facility.repository';
 
-jest.mock('../../table-column/infrastructure/column-counts', () => ({
-  countColumn: jest.fn(),
+jest.mock('./facility-statistics-queries', () => ({
+  countFacilityColumns: jest.fn(),
 }));
 jest.mock('../../table-column/infrastructure/column-filters', () => ({
   ...jest.requireActual<
@@ -88,14 +88,14 @@ beforeEach(() => {
 it.each([undefined, 'account'])(
   'keeps batch and account scope for every statistics column: %s',
   async (accountId) => {
-    const statistics = {
-      id: 'column',
-      label: 'Choice',
-      multiple: true,
-      role: 'appendix' as const,
-      rows: [{ id: 'none', name: '', count: 3 }],
-    };
-    jest.mocked(countColumn).mockResolvedValue(statistics);
+    const columns = [
+      {
+        id: 'column',
+        label: 'Choice',
+        rows: [{ name: 'Chưa nhập', count: 3 }],
+      },
+    ];
+    jest.mocked(countFacilityColumns).mockResolvedValue(columns);
     const { store } = repository();
     const result = await store.getStatisticsRaw('batch', accountId);
     expect(result).toEqual({
@@ -103,12 +103,11 @@ it.each([undefined, 'account'])(
       facilityStatusCounts: [
         { facilityRecordStatus: FacilityRecordStatus.NEW, count: '3' },
       ],
-      columns: [statistics, statistics],
+      columns,
     });
-    expect(
-      jest.mocked(countColumn).mock.calls.map(([, column]) => column.id),
-    ).toEqual(['column', 'second']);
-    for (const [query] of jest.mocked(countColumn).mock.calls) {
+    const [[manager, baseQuery]] = jest.mocked(countFacilityColumns).mock.calls;
+    expect(manager).toBe(store.manager);
+    for (const query of [baseQuery(), baseQuery()]) {
       const mock = query as unknown as {
         where: jest.Mock;
         andWhere: jest.Mock;
