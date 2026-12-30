@@ -24,6 +24,53 @@ function consentTarget(url: URL) {
     : null;
 }
 
+const COORDINATE_PATTERNS = [
+  /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+  /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+  /[?&](?:q|query|ll|center)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i,
+];
+const PAGE_PATTERNS = [
+  /center=(-?\d{1,2}\.\d+)(?:%2C|,)(-?\d{1,3}\.\d+)/i,
+  /\[\[\[[\d.]+,(-?\d{1,3}\.\d+),(-?\d{1,2}\.\d+)\]/,
+];
+
+export function coordinatesIn(text: string, patterns = COORDINATE_PATTERNS) {
+  for (const pattern of patterns) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const swapped = pattern === PAGE_PATTERNS[1];
+    const lat = Number(swapped ? match[2] : match[1]);
+    const lng = Number(swapped ? match[1] : match[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return `${lat},${lng}`;
+  }
+  return null;
+}
+
+async function withCoordinates(url: string) {
+  if (coordinatesIn(url)) return url;
+  let html: string;
+  try {
+    const response = await fetch(url, {
+      headers: {
+        cookie: 'CONSENT=YES+',
+        'accept-language': 'vi,en;q=0.8',
+        'user-agent': 'Mozilla/5.0',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    const final = new URL(response.url || url);
+    if (final.protocol !== 'https:' || !isGoogleHost(final.hostname))
+      return url;
+    html = (await response.text()).slice(0, 2_000_000);
+  } catch {
+    return url;
+  }
+  const found = coordinatesIn(html, PAGE_PATTERNS);
+  return found
+    ? `https://www.google.com/maps/search/?api=1&query=${found}`
+    : url;
+}
+
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 
 @Injectable()
@@ -56,7 +103,11 @@ export class LocationService {
         current.hostname !== 'maps.app.goo.gl' &&
         current.hostname !== 'goo.gl'
       ) {
-        return { url: consentTarget(current) ?? current.toString() };
+        return {
+          url: await withCoordinates(
+            consentTarget(current) ?? current.toString(),
+          ),
+        };
       }
 
       let response: Response;

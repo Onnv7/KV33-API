@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { LocationService } from './location.service';
+import { coordinatesIn, LocationService } from './location.service';
 
 describe('LocationService', () => {
   const originalFetch = global.fetch;
@@ -75,5 +75,20 @@ describe('LocationService', () => {
       service.resolve('https://maps.app.goo.gl/0'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(request).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('coordinatesIn', () => {
+  it('reads coordinates from Google Maps page markup', () => {
+    expect(
+      coordinatesIn(
+        '<meta content="https://maps.google.com/maps/api/staticmap?center=10.9067%2C106.7693&amp;zoom=15" property="og:image">',
+        [/center=(-?\d{1,2}\.\d+)(?:%2C|,)(-?\d{1,3}\.\d+)/i],
+      ),
+    ).toBe('10.9067,106.7693');
+    expect(
+      coordinatesIn('https://www.google.com/maps/place/X/data=!3d10.5!4d106.1'),
+    ).toBe('10.5,106.1');
+    expect(coordinatesIn('https://www.google.com/maps/place/X')).toBeNull();
   });
 });
