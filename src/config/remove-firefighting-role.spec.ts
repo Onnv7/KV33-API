@@ -1,7 +1,7 @@
 import type { DataSource } from 'typeorm';
 import { removeFirefightingRole } from './remove-firefighting-role';
 
-function database(failAt = -1) {
+function database(failAt = -1, tables = 3) {
   const query = jest.fn((_sql: string, _params?: unknown[]) => {
     void _sql;
     void _params;
@@ -15,10 +15,12 @@ function database(failAt = -1) {
     release: jest.fn(),
     manager: { query },
   };
+  const createQueryRunner = jest.fn(() => runner);
   const dataSource = {
-    createQueryRunner: jest.fn(() => runner),
+    query: jest.fn(() => Promise.resolve(Array.from({ length: tables }))),
+    createQueryRunner,
   } as unknown as DataSource;
-  return { dataSource, runner, query };
+  return { dataSource, runner, query, createQueryRunner };
 }
 
 it('moves account roles, removes duplicate links, deletes the old role, and commits atomically', async () => {
@@ -49,4 +51,13 @@ it('rolls back and releases the runner after a failed query', async () => {
   expect(runner.rollbackTransaction).toHaveBeenCalledTimes(1);
   expect(runner.commitTransaction).not.toHaveBeenCalled();
   expect(runner.release).toHaveBeenCalledTimes(1);
+});
+
+it('skips an empty database whose role tables do not exist yet', async () => {
+  const { dataSource, query, createQueryRunner } = database(-1, 0);
+
+  await removeFirefightingRole(dataSource);
+
+  expect(createQueryRunner).not.toHaveBeenCalled();
+  expect(query).not.toHaveBeenCalled();
 });

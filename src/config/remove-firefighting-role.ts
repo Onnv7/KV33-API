@@ -3,7 +3,16 @@ import type { DataSource } from 'typeorm';
 const firefightingRole = 'FIREFIGHTING_OFFICER_ROLE';
 const inspectionRole = 'INSPECTION_OFFICER_ROLE';
 
+const roleTables = ['account', 'account_role', 'role'];
+
 export async function removeFirefightingRole(dataSource: DataSource) {
+  const tables = await dataSource.query<unknown[]>(
+    `SELECT 1 FROM information_schema.tables
+     WHERE table_schema = DATABASE() AND table_name IN (?)`,
+    [roleTables],
+  );
+  if (tables.length < roleTables.length) return;
+
   const runner = dataSource.createQueryRunner();
   await runner.connect();
   await runner.startTransaction();
