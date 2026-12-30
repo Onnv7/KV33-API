@@ -20,6 +20,7 @@ export type FiguresDraft = {
   id: string;
   officerId: string | null;
   customValues: CustomValues | null;
+  generatedKeys: string[] | null;
 };
 export type StoredFigures = FiguresDraft & {
   officerName: string | null;
@@ -42,7 +43,8 @@ export interface FiguresTransaction {
     previous: FiguresDraft | undefined,
     officerId: string,
     customValues: CustomValues,
-    actorId: string,
+    actorId: string | null,
+    generatedKeys: string[],
   ): Promise<void>;
   remove(id: string): Promise<void>;
   read(): Promise<FiguresDay>;
@@ -50,9 +52,11 @@ export interface FiguresTransaction {
 
 export interface FiguresStore {
   day(day: string): Promise<FiguresDay>;
-  summary(
-    range: FiguresRange,
-  ): Promise<{ columns: FiguresColumn[]; rows: FiguresSummaryRow[] }>;
+  summary(range: FiguresRange): Promise<{
+    columns: FiguresColumn[];
+    rows: FiguresSummaryRow[];
+    generatedCells: number;
+  }>;
   change<T>(
     day: string,
     operation: (transaction: FiguresTransaction) => Promise<T>,

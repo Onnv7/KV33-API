@@ -70,6 +70,7 @@ const seed: StoredFigures = {
   officerName: 'Officer',
   officer: active,
   customValues: { [integer]: 2 },
+  generatedKeys: [],
   lastUpdate: { by: 'Officer', at: timestamp },
 };
 
@@ -91,6 +92,7 @@ describe('figures HTTP', () => {
     day: (day) => Promise.resolve(dayResponse(records.get(day) ?? [])),
     summary: ({ from, to }) =>
       Promise.resolve({
+        generatedCells: 0,
         columns: [
           { id: integer, label: 'Số lượt' },
           { id: number, label: 'Tỷ lệ' },
@@ -122,7 +124,7 @@ describe('figures HTTP', () => {
             changes,
           );
         },
-        save: (previous, officerId, customValues, actorId) => {
+        save: (previous, officerId, customValues, actorId, generatedKeys) => {
           const row: StoredFigures = {
             ...seed,
             id: previous?.id ?? `entry-${officerId}`,
@@ -130,7 +132,8 @@ describe('figures HTTP', () => {
             officerName:
               officers.find(({ id }) => id === officerId)?.name ?? 'Admin',
             customValues,
-            lastUpdate: { by: actorId, at: timestamp },
+            generatedKeys,
+            lastUpdate: { by: actorId ?? '', at: timestamp },
           };
           rows = [...rows.filter(({ id }) => id !== row.id), row];
           return Promise.resolve();
@@ -198,6 +201,32 @@ describe('figures HTTP', () => {
     officerId,
     customValues: { [integer]: value },
   });
+
+  it.each([
+    [2, { [integer]: 2, [number]: 5 }, [integer, number]],
+    [3, { [integer]: 3, [number]: 5 }, [number]],
+    [null, { [number]: 5 }, [number]],
+  ])(
+    'keeps generated marks only on unchanged cells (%p)',
+    async (value: number | null, customValues, generatedKeys) => {
+      records.set(today, [
+        {
+          ...seed,
+          customValues: { [integer]: 2, [number]: 5 },
+          generatedKeys: [integer, number],
+        },
+      ]);
+
+      const response = await http()
+        .put('/figures/' + today)
+        .send({ rows: [item('officer', value)], removed: [] })
+        .expect(200);
+
+      expect((response.body as FiguresHttpBody).data.rows).toMatchObject([
+        { customValues, generatedKeys },
+      ]);
+    },
+  );
 
   it.each([Role.ADMIN, Role.INSPECTION_OFFICER, Role.LEADER, Role.DEPUTY])(
     'returns every row, officer choices, and role-specific permissions for %s',
@@ -368,6 +397,7 @@ describe('figures HTTP', () => {
         { id: integer, label: 'Số lượt' },
         { id: number, label: 'Tỷ lệ' },
       ],
+      generatedCells: 0,
       totals: { [integer]: 9, [number]: 1.75 },
       byOfficer: [
         {

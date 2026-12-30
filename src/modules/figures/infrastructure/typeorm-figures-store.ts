@@ -19,7 +19,12 @@ async function figuresTransaction(
   const rows = manager.getRepository(DailyFiguresEntity);
   const existing = await rows
     .createQueryBuilder('figures')
-    .select(['figures.id', 'figures.officerId', 'figures.customValues'])
+    .select([
+      'figures.id',
+      'figures.officerId',
+      'figures.customValues',
+      'figures.generatedKeys',
+    ])
     .where('figures.day = :day', { day })
     .setLock('pessimistic_write')
     .getMany();
@@ -53,10 +58,12 @@ async function figuresTransaction(
         },
         true,
       ),
-    save: async (previous, officerId, customValues, actorId) => {
+    save: async (previous, officerId, customValues, actorId, generatedKeys) => {
+      const actor = actorId ? { id: actorId } : null;
       const updated = {
         customValues,
-        editedBy: { id: actorId },
+        generatedKeys,
+        editedBy: actor,
         updatedAt: new Date(),
       };
       if (previous) {
@@ -66,7 +73,7 @@ async function figuresTransaction(
           ...updated,
           day,
           officerId,
-          createdBy: { id: actorId },
+          createdBy: actor,
         });
       }
     },

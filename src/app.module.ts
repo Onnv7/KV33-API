@@ -59,6 +59,9 @@ import { InspectionEntity } from './database/entities/inspection.entity';
 import { PenaltyEntity } from './database/entities/penalty.entity';
 import { OutreachEntity } from './database/entities/outreach.entity';
 import { DailyFiguresEntity } from './database/entities/daily-figures.entity';
+import { FiguresRandomColumnEntity } from './database/entities/figures-random-column.entity';
+import { FiguresRandomSettingsEntity } from './database/entities/figures-random-settings.entity';
+import { FiguresRandomModule } from './modules/figures-random/figures-random.module';
 import { InspectionTypeEntity } from './database/entities/inspection-type.entity';
 import { WardEntity } from './database/entities/ward.entity';
 import { CatalogModule } from './modules/catalog/catalog.module';
@@ -98,6 +101,7 @@ const childModuleList = [
   PenaltyModule,
   OutreachModule,
   FiguresModule,
+  FiguresRandomModule,
   DailyWordModule,
   NotifyModule,
   SettingsModule,
@@ -141,6 +145,8 @@ const entityList = [
   PenaltyEntity,
   OutreachEntity,
   DailyFiguresEntity,
+  FiguresRandomSettingsEntity,
+  FiguresRandomColumnEntity,
   NotifyChannelEntity,
   NotifyCommandEntity,
   NotifyLinkCodeEntity,

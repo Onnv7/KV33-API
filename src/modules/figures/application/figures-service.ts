@@ -7,6 +7,7 @@ import {
   canReadFigures,
   figuresBatchFailure,
   figuresWriteFailure,
+  keptGeneratedKeys,
   validFiguresDay,
   validFiguresOfficer,
   type FiguresInput,
@@ -61,8 +62,8 @@ export class FiguresService {
     if (!range.from || !range.to || !validRange(range.from, range.to)) {
       throw new FiguresError('invalid');
     }
-    const { columns, rows } = await this.store.summary(range);
-    return summarizeFigures(columns, rows);
+    const { columns, rows, generatedCells } = await this.store.summary(range);
+    return summarizeFigures(columns, rows, generatedCells);
   }
 
   async save(actor: Actor, day: string, input: FiguresInput) {
@@ -97,7 +98,13 @@ export class FiguresService {
         const officer = await transaction.officer(officerId);
         if (!officer || !validFiguresOfficer(officer))
           throw new FiguresError('invalid');
-        await transaction.save(previous, officer.id, values, actor.id);
+        await transaction.save(
+          previous,
+          officer.id,
+          values,
+          actor.id,
+          keptGeneratedKeys(previous, values),
+        );
       }
       for (const officerId of input.removed) {
         const previous = previousRows.get(officerId.toLowerCase());

@@ -9,6 +9,7 @@ class FiguresRowResponse {
   @ApiProperty({ type: String, nullable: true }) officerName: string | null;
   @ApiProperty({ type: Object, nullable: true })
   customValues: CustomValues | null;
+  @ApiProperty({ type: [String] }) generatedKeys: string[];
   @ApiProperty() canEdit: boolean;
   @ApiProperty() canDelete: boolean;
   @ApiPropertyOptional({ type: ReportLastUpdateResponse })
@@ -51,6 +52,7 @@ class DailyFiguresResponse extends FiguresValuesResponse {
 export class FiguresSummaryResponse {
   @ApiProperty({ type: [FiguresColumnResponse] })
   columns: FiguresColumnResponse[];
+  @ApiProperty() generatedCells: number;
   @ApiProperty({ type: Object, additionalProperties: { type: 'number' } })
   totals: Record<string, number>;
   @ApiProperty({ type: [OfficerFiguresResponse] })

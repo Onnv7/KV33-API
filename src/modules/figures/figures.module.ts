@@ -8,6 +8,7 @@ import { FiguresController } from './presentation/figures.controller';
 @Module({
   imports: [ReportModule],
   controllers: [FiguresController],
+  exports: [TypeOrmFiguresStore],
   providers: [
     TypeOrmFiguresStore,
     {

@@ -1,10 +1,14 @@
+import { isDeepStrictEqual } from 'node:util';
 import { AccountStatus, Role } from '../../../shared/domain/enums';
 import {
   parseInspectionDay,
   type Actor,
 } from '../../inspection/domain/inspection-schedule';
 import type { ReportClock } from '../../report/domain/report-rules';
-import type { CustomValueChanges } from '../../table-column/domain/table-column';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '../../table-column/domain/table-column';
 
 export const figuresWriters = [Role.ADMIN, Role.INSPECTION_OFFICER];
 export const figuresReaders = [...figuresWriters, Role.LEADER, Role.DEPUTY];
@@ -103,4 +107,21 @@ export function figuresBatchFailure(
     return 'forbidden';
   }
   return figuresWriteFailure(actor, day, clock);
+}
+
+export function keptGeneratedKeys(
+  previous:
+    | { customValues: CustomValues | null; generatedKeys: string[] | null }
+    | undefined,
+  values: CustomValues,
+) {
+  return (previous?.generatedKeys ?? []).filter((key) => {
+    const value: unknown = values[key];
+    return (
+      value !== undefined &&
+      value !== null &&
+      value !== '' &&
+      isDeepStrictEqual(previous?.customValues?.[key], value)
+    );
+  });
 }

@@ -16,7 +16,11 @@ export type RenderedFile = { file: Buffer; warnings: string[] };
 
 export interface DailyWordData {
   sources(): Promise<Source[]>;
-  day(date: string): Promise<{ sources: Source[]; rows: DailyData }>;
+  day(date: string): Promise<{
+    sources: Source[];
+    rows: DailyData;
+    generatedCells?: number;
+  }>;
 }
 
 export interface TemplateStore {
@@ -42,6 +46,7 @@ export interface WordDocument {
     file: Buffer,
     report: EvaluatedReport,
     settings: Pick<TemplateSettings, 'red' | 'dropZeroLines'>,
+    note?: string | null,
   ): Promise<RenderedFile>;
 }
 

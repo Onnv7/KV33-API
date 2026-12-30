@@ -134,3 +134,7 @@ export class DailyWordError extends Error {
 
 export const normalizeLabel = (label: string) =>
   label.normalize('NFC').replace(/\s+/g, '').toLocaleLowerCase('vi');
+
+export function generatedNote(cells = 0) {
+  return cells > 0 ? `Ghi chú: Số liệu ngày có ${cells} ô tự sinh.` : null;
+}

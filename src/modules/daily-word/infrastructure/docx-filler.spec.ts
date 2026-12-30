@@ -157,3 +157,15 @@ it('rejects an ordinary zip and invalid Word XML', async () => {
     adapter.markers(await fixture(() => '<w:document>')),
   ).rejects.toThrow('Tệp mẫu Word không hợp lệ');
 });
+
+it('appends the generated figures note before the section properties', async () => {
+  const note = 'Ghi chú: Số liệu ngày có 3 ô tự sinh.';
+  const { file } = await adapter.render(bundled, values(), options, note);
+  const zip = await JSZip.loadAsync(file);
+  const xml = parseXml(await zip.file(documentPath).async('string'));
+  const [body] = childrenOf(childrenOf(xml, 'w:document')[0], 'w:body');
+  const elements = body.children.filter((child) => typeof child !== 'string');
+  const section = elements.findIndex((child) => child.name === 'w:sectPr');
+
+  expect(visibleText(elements[section - 1])).toBe(note);
+});

@@ -11,6 +11,7 @@ export type FiguresSummaryRow = {
 export function summarizeFigures(
   columns: FiguresColumn[],
   rows: FiguresSummaryRow[],
+  generatedCells = 0,
 ) {
   const zeroes = () => Object.fromEntries(columns.map(({ id }) => [id, 0]));
   const totals = zeroes();
@@ -47,6 +48,7 @@ export function summarizeFigures(
 
   return {
     columns,
+    generatedCells,
     totals,
     byOfficer: [...byOfficer.values()],
     byDay: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)),

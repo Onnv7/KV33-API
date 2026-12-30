@@ -18,6 +18,11 @@ export type LastSend = { at: Date; ok: boolean; error: string | null };
 export type JobSnapshot = {
   dailyWord: { autoTime: string | null; lastAutoRun: string | null };
   reportWindow: { openTime: string; lockTime: string };
+  figuresRandom: {
+    autoTime: string | null;
+    weekdays: number[];
+    lastRun: string | null;
+  };
   notify: {
     enabled: boolean;
     mode: 'polling' | 'webhook';
@@ -43,6 +48,7 @@ export type AutomaticJob = {
 
 export const jobPaths = {
   dailyWord: '/dashboard/settings/daily-word',
+  figuresRandom: '/dashboard/daily-report/random',
   reportWindow: '/dashboard/settings/daily-report',
   zalo: '/dashboard/notify/zalo',
   zaloConfiguration: '/dashboard/notify/zalo/configuration',
@@ -131,8 +137,41 @@ function reminderJob(
   };
 }
 
+const weekdayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+function figuresRandomJob({
+  autoTime,
+  weekdays,
+  lastRun,
+}: JobSnapshot['figuresRandom']): AutomaticJob {
+  const days =
+    weekdays.length === weekdayNames.length
+      ? 'Hằng ngày'
+      : [1, 2, 3, 4, 5, 6, 0]
+          .filter((day) => weekdays.includes(day))
+          .map((day) => weekdayNames[day])
+          .join(', ');
+  const enabled = autoTime !== null && weekdays.length > 0;
+  return {
+    key: 'figures-random',
+    name: 'Tạo số liệu ngẫu nhiên',
+    description:
+      'Điền số ngẫu nhiên vào các ô còn trống của bảng Số liệu ngày hôm nay.',
+    schedule: enabled
+      ? `${days} lúc ${autoTime}`
+      : autoTime === null
+        ? 'Chưa đặt giờ'
+        : 'Chưa chọn thứ chạy',
+    enabled,
+    configurable: true,
+    lastRunAt: lastRun,
+    lastResult: lastRun ? success : null,
+    editPath: jobPaths.figuresRandom,
+  };
+}
+
 export function assembleJobs(snapshot: JobSnapshot): AutomaticJob[] {
-  const { dailyWord, reportWindow, notify } = snapshot;
+  const { dailyWord, reportWindow, figuresRandom, notify } = snapshot;
   return [
     {
       key: 'daily-word-report',
@@ -147,6 +186,7 @@ export function assembleJobs(snapshot: JobSnapshot): AutomaticJob[] {
       lastResult: dailyWord.lastAutoRun ? success : null,
       editPath: jobPaths.dailyWord,
     },
+    figuresRandomJob(figuresRandom),
     ...reminderJobKinds.map((kind) => reminderJob(kind, snapshot)),
     {
       key: 'report-window',

@@ -30,6 +30,9 @@ export class DailyFiguresEntity {
   @Column({ name: 'custom_values', type: 'json', nullable: true })
   customValues: CustomValues | null;
 
+  @Column({ name: 'generated_keys', type: 'json', nullable: true })
+  generatedKeys: string[] | null;
+
   @ManyToOne(() => AccountEntity, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'created_by' })
   createdBy: AccountEntity | null;

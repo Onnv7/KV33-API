@@ -1,6 +1,7 @@
 import {
   DailyWordError,
   defaultOutputName,
+  generatedNote,
   type Outline,
   type ReportFile,
   type TemplateSettings,
@@ -143,11 +144,12 @@ export class DailyWordService {
   }
 
   private async render(template: StoredTemplate, date: string) {
-    const { sources, rows } = await this.data.day(date);
+    const { sources, rows, generatedCells } = await this.data.day(date);
     return this.document.render(
       template.file,
       evaluate(template.config, sources, rows, date),
       template,
+      generatedNote(generatedCells),
     );
   }
 

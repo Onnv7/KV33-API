@@ -219,6 +219,35 @@ function setCell(cell: XmlElement, value: string, red: boolean) {
   );
 }
 
+export function appendNote(document: XmlElement, note: string) {
+  const [body] = childrenOf(childrenOf(document, 'w:document')[0], 'w:body');
+  if (!body) return;
+  const fonts = childrenOf(body, 'w:p')
+    .flatMap((paragraph) => childrenOf(paragraph, 'w:r'))
+    .filter((run) => descendants(run, 'w:t').length)
+    .flatMap((run) => childrenOf(run, 'w:rPr'))
+    .at(-1)
+    ?.children.filter(
+      (child) =>
+        typeof child !== 'string' &&
+        ['w:rFonts', 'w:sz', 'w:szCs'].includes(child.name),
+    );
+  const paragraph = element('w:p', [
+    element('w:r', [
+      ...(fonts?.length ? [element('w:rPr', fonts)] : []),
+      wordText(note),
+    ]),
+  ]);
+  const section = body.children.findIndex(
+    (child) => typeof child !== 'string' && child.name === 'w:sectPr',
+  );
+  body.children.splice(
+    section === -1 ? body.children.length : section,
+    0,
+    paragraph,
+  );
+}
+
 export function fillDocument(
   document: XmlElement,
   report: EvaluatedReport,

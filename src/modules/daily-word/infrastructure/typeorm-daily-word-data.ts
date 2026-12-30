@@ -253,6 +253,7 @@ export class TypeOrmDailyWordData implements DailyWordData {
         definitions;
       return {
         sources,
+        generatedCells: figures.generatedCells,
         rows: {
           inspection: inspections
             .filter(({ postponed }) => !postponed)

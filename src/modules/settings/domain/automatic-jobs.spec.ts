@@ -4,6 +4,11 @@ function snapshot(change: Partial<JobSnapshot> = {}): JobSnapshot {
   return {
     dailyWord: { autoTime: '17:00', lastAutoRun: '2026-12-29' },
     reportWindow: { openTime: '05:00', lockTime: '18:30' },
+    figuresRandom: {
+      autoTime: '17:30',
+      weekdays: [1, 2, 3, 4, 5, 6],
+      lastRun: '2026-12-29',
+    },
     notify: {
       enabled: true,
       mode: 'polling',
@@ -44,6 +49,7 @@ describe('assembleJobs', () => {
     const keys = assembleJobs(snapshot()).map((job) => job.key);
     expect(keys).toEqual([
       'daily-word-report',
+      'figures-random',
       'zalo-schedule',
       'zalo-pending',
       'zalo-daily-stats',
@@ -53,6 +59,15 @@ describe('assembleJobs', () => {
       'zalo-cleanup',
       'daily-word-cleanup',
     ]);
+  });
+
+  it('describes the random figures weekdays and time', () => {
+    expect(byKey(assembleJobs(snapshot()))['figures-random']).toMatchObject({
+      name: 'Tạo số liệu ngẫu nhiên',
+      schedule: 'T2, T3, T4, T5, T6, T7 lúc 17:30',
+      enabled: true,
+      lastRunAt: '2026-12-29',
+    });
   });
 
   it('reads the Word report time and last automatic run from the template', () => {

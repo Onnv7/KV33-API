@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import type { WordDocument } from '../application/daily-word-ports';
 import { DailyWordError } from '../domain/daily-word';
-import { fillDocument } from './docx-filler';
+import { appendNote, fillDocument } from './docx-filler';
 import { extractOutline } from './docx-outline';
 import { documentMarkers } from './docx-template';
 import { childrenOf, parseXml, xmlOf, type XmlElement } from './word-xml';
@@ -60,11 +60,13 @@ export class JszipWordDocument implements WordDocument {
     file: Buffer,
     report: Parameters<WordDocument['render']>[1],
     settings: Parameters<WordDocument['render']>[2],
+    note?: string | null,
   ) {
     const { zip, parts } = await readDocument(file);
     const warnings = new Set<string>();
     for (const { name, xml } of parts) {
       fillDocument(xml, report, settings, warnings);
+      if (note && name === mainDocument) appendNote(xml, note);
       zip.file(name, xmlOf(xml));
     }
     return {

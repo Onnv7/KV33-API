@@ -36,17 +36,23 @@ export async function queryFiguresDay(
     queryOutreachOfficers(manager),
   ]);
   return {
-    rows: rows.map((row) => ({
-      id: row.id,
-      officerId: row.officerId,
-      officerName: nameOf(row),
-      officer: row.officer && {
-        role: row.officer.role?.name ?? null,
-        status: row.officer.status,
-      },
-      customValues: visibleValues(row.customValues, columns),
-      lastUpdate: lastUpdateOf(row),
-    })),
+    rows: rows.map((row) => {
+      const customValues = visibleValues(row.customValues, columns);
+      return {
+        id: row.id,
+        officerId: row.officerId,
+        officerName: nameOf(row),
+        officer: row.officer && {
+          role: row.officer.role?.name ?? null,
+          status: row.officer.status,
+        },
+        customValues,
+        generatedKeys: (row.generatedKeys ?? []).filter(
+          (key) => customValues?.[key] !== undefined,
+        ),
+        lastUpdate: lastUpdateOf(row),
+      };
+    }),
     officers: officers.map(({ id, fullName }) => ({ id, name: fullName })),
   };
 }
@@ -65,6 +71,7 @@ export async function queryFiguresSummary(
         day: true,
         officerId: true,
         customValues: true,
+        generatedKeys: true,
         officer: {
           id: true,
           username: true,
@@ -74,8 +81,14 @@ export async function queryFiguresSummary(
       order: officerOrder,
     }),
   ]);
+  const sumIds = new Set(columns.map(({ id }) => id));
   return {
     columns: columns.map(({ id, label }) => ({ id, label })),
+    generatedCells: rows.reduce(
+      (count, { generatedKeys }) =>
+        count + (generatedKeys ?? []).filter((key) => sumIds.has(key)).length,
+      0,
+    ),
     rows: rows.map((row) => ({
       day: row.day,
       officerId: row.officerId,
