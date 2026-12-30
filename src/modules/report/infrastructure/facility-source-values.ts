@@ -36,14 +36,6 @@ function sourceExpressions<T extends ObjectLiteral>(
   return selects;
 }
 
-export function facilitySourceExpression<T extends ObjectLiteral>(
-  query: SelectQueryBuilder<T>,
-  key: SourceKey,
-  facilityAlias = 'facility',
-) {
-  return sourceExpressions(query, facilityAlias)[key];
-}
-
 export function addFacilitySourceSelects<T extends ObjectLiteral>(
   query: SelectQueryBuilder<T>,
   facilityAlias = 'facility',
