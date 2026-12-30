@@ -54,6 +54,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await convertPenalties(dataSource);
     await convertInspectionTypes(dataSource);
     await prepareInspectionFacilityStatus(dataSource);
+    await removeFirefightingRole(dataSource);
     await dataSource.synchronize();
     await convertPenaltyColumns(dataSource);
     await createOutreachColumns(dataSource);
@@ -66,7 +67,6 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await splitFacilityBuiltins(dataSource);
     await splitFacilityAppendix(dataSource);
     await createWards(dataSource);
-    await removeFirefightingRole(dataSource);
     return dataSource;
   },
 
