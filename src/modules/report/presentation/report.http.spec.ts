@@ -26,10 +26,7 @@ import {
   type StoredSchedule,
 } from '../application/report-port';
 import { ReportService } from '../application/report-service';
-import {
-  defaultWindow,
-  type WindowSettings,
-} from '../domain/report-window';
+import { defaultWindow, type WindowSettings } from '../domain/report-window';
 import { ReportController } from './report.controller';
 
 const path = '/api/report';

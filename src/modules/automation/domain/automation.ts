@@ -1,0 +1,420 @@
+import { Role } from '../../../shared/domain/enums';
+import { dayInVietnam } from '../../daily-word/domain/calendar';
+
+export const nodeTypes = [
+  'figures_random',
+  'report_open',
+  'report_lock',
+  'daily_word',
+  'zalo_word_link',
+] as const;
+export type NodeType = (typeof nodeTypes)[number];
+
+export type Timing =
+  | { mode: 'fixed'; time: string; weekdays: number[] }
+  | { mode: 'after'; parentId: string; delayMinutes: number };
+
+export type RecipientConfig = { roles: Role[]; accountIds: string[] };
+
+export type AutomationNode = {
+  id: string;
+  type: NodeType;
+  enabled: boolean;
+  runOnFailure: boolean;
+  timing: Timing;
+  config: RecipientConfig | Record<string, never>;
+  x: number;
+  y: number;
+};
+
+export type RunStatus = 'running' | 'ok' | 'error' | 'skipped';
+
+export type AutomationRun = {
+  type: NodeType;
+  day: string;
+  status: RunStatus;
+  error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export type NodeRecord = AutomationNode & { timingChangedAt: Date };
+
+export type LinkedAccount = { accountId: string; name: string; role: Role };
+
+export type SystemJob = { name: string; schedule: string; description: string };
+
+export type AutomationView = {
+  nodes: AutomationNode[];
+  today: string;
+  runs: AutomationRun[];
+  expected: Partial<Record<NodeType, string | null>>;
+  systemJobs: SystemJob[];
+  linkedAccounts: LinkedAccount[];
+};
+
+export class AutomationError extends Error {
+  constructor(
+    readonly reason: 'forbidden' | 'invalid',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const nodeLabels: Record<NodeType, string> = {
+  figures_random: 'Tạo số ngẫu nhiên',
+  report_open: 'Mở báo cáo',
+  report_lock: 'Khóa báo cáo',
+  daily_word: 'Tạo báo cáo Word',
+  zalo_word_link: 'Gửi link Word qua Zalo',
+};
+
+export const systemJobs: SystemJob[] = [
+  {
+    name: 'Nhận tin Zalo',
+    schedule: 'Mỗi 2 giây',
+    description: 'Đọc tin nhắn mới gửi đến bot Zalo.',
+  },
+  {
+    name: 'Dọn dữ liệu Zalo',
+    schedule: 'Mỗi phút',
+    description: 'Xóa mã liên kết và nhật ký Zalo đã hết hạn.',
+  },
+  {
+    name: 'Dọn báo cáo Word',
+    schedule: 'Mỗi phút và khi khởi động',
+    description: 'Xóa báo cáo Word đã hết hạn.',
+  },
+  {
+    name: 'Nhắc hẹn Zalo theo người',
+    schedule: 'Mỗi phút, theo cài đặt từng người — Cấu hình Zalo',
+    description: 'Gửi các nhắc hẹn mà từng người đã bật.',
+  },
+];
+
+export const allWeekdays = [0, 1, 2, 3, 4, 5, 6];
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const maxDelay = 720;
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+const roles = new Set<string>(Object.values(Role));
+
+function invalid(message: string): never {
+  throw new AutomationError('invalid', message);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNodeType(value: unknown): value is NodeType {
+  return nodeTypes.some((type) => type === value);
+}
+
+function strings(value: unknown, label: string) {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
+    invalid(`${label} không hợp lệ.`);
+  return [...new Set(value as string[])];
+}
+
+function parseTiming(value: unknown, label: string): Timing {
+  if (!isRecord(value)) invalid(`Thẻ "${label}" thiếu cách hẹn giờ.`);
+  if (value.mode === 'fixed') {
+    if (typeof value.time !== 'string' || !timePattern.test(value.time))
+      invalid(`Thẻ "${label}" có giờ chạy không hợp lệ.`);
+    const weekdays = value.weekdays;
+    if (
+      !Array.isArray(weekdays) ||
+      weekdays.length === 0 ||
+      weekdays.some((day) => !allWeekdays.includes(day as number))
+    )
+      invalid(`Thẻ "${label}" cần chọn ít nhất một ngày trong tuần.`);
+    return {
+      mode: 'fixed',
+      time: value.time,
+      weekdays: [...new Set(weekdays as number[])].sort((a, b) => a - b),
+    };
+  }
+  if (value.mode === 'after') {
+    if (typeof value.parentId !== 'string' || !value.parentId)
+      invalid(`Thẻ "${label}" chưa nối với thẻ trước.`);
+    const delay = value.delayMinutes;
+    if (
+      !Number.isInteger(delay) ||
+      (delay as number) < 0 ||
+      (delay as number) > maxDelay
+    )
+      invalid(
+        `Thẻ "${label}" có thời gian chờ phải từ 0 đến ${maxDelay} phút.`,
+      );
+    return {
+      mode: 'after',
+      parentId: value.parentId,
+      delayMinutes: delay as number,
+    };
+  }
+  invalid(`Thẻ "${label}" thiếu cách hẹn giờ.`);
+}
+
+function parseConfig(
+  type: NodeType,
+  value: unknown,
+  enabled: boolean,
+  accounts: Set<string>,
+): AutomationNode['config'] {
+  if (type !== 'zalo_word_link') return {};
+  const label = nodeLabels[type];
+  const config = isRecord(value) ? value : {};
+  const nodeRoles = strings(
+    config.roles ?? [],
+    `Vai trò nhận của thẻ "${label}"`,
+  );
+  if (nodeRoles.some((role) => !roles.has(role)))
+    invalid(`Vai trò nhận của thẻ "${label}" không hợp lệ.`);
+  const accountIds = strings(
+    config.accountIds ?? [],
+    `Người nhận của thẻ "${label}"`,
+  );
+  if (accountIds.some((id) => !accounts.has(id)))
+    invalid(`Thẻ "${label}" có người nhận chưa liên kết Zalo.`);
+  if (enabled && nodeRoles.length === 0 && accountIds.length === 0)
+    invalid(`Thẻ "${label}" cần ít nhất một người nhận.`);
+  return { roles: nodeRoles as Role[], accountIds };
+}
+
+function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
+  if (!isRecord(value)) invalid('Thẻ không hợp lệ.');
+  if (!isNodeType(value.type)) invalid('Loại thẻ không hợp lệ.');
+  const type = value.type;
+  const label = nodeLabels[type];
+  if (typeof value.id !== 'string' || !value.id.trim())
+    invalid(`Thẻ "${label}" thiếu mã.`);
+  if (
+    typeof value.enabled !== 'boolean' ||
+    typeof value.runOnFailure !== 'boolean'
+  )
+    invalid(`Thẻ "${label}" không hợp lệ.`);
+  if (!Number.isFinite(value.x) || !Number.isFinite(value.y))
+    invalid(`Vị trí thẻ "${label}" không hợp lệ.`);
+  return {
+    id: value.id,
+    type,
+    enabled: value.enabled,
+    runOnFailure: value.runOnFailure,
+    timing: parseTiming(value.timing, label),
+    config: parseConfig(type, value.config, value.enabled, accounts),
+    x: value.x as number,
+    y: value.y as number,
+  };
+}
+
+export function validateNodes(
+  input: unknown,
+  accounts: Set<string>,
+): AutomationNode[] {
+  if (!Array.isArray(input)) invalid('Sơ đồ không hợp lệ.');
+  const nodes = input.map((value) => parseNode(value, accounts));
+  const types = new Set<NodeType>();
+  const ids = new Set<string>();
+  for (const node of nodes) {
+    if (types.has(node.type))
+      invalid(`Sơ đồ chỉ được có một thẻ "${nodeLabels[node.type]}".`);
+    if (ids.has(node.id)) invalid('Mã thẻ bị trùng.');
+    types.add(node.type);
+    ids.add(node.id);
+  }
+  for (const type of ['report_open', 'report_lock'] as const)
+    if (!types.has(type)) invalid(`Sơ đồ phải có thẻ "${nodeLabels[type]}".`);
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const node of nodes) {
+    if (node.timing.mode !== 'after') continue;
+    const label = nodeLabels[node.type];
+    if (node.timing.parentId === node.id)
+      invalid(`Thẻ "${label}" không được nối với chính nó.`);
+    if (!byId.has(node.timing.parentId))
+      invalid(`Thẻ "${label}" nối với thẻ không tồn tại.`);
+    const seen = new Set([node.id]);
+    let current = byId.get(node.timing.parentId);
+    while (current) {
+      if (seen.has(current.id))
+        invalid(`Thẻ "${label}" nằm trong một vòng lặp.`);
+      seen.add(current.id);
+      current =
+        current.timing.mode === 'after'
+          ? byId.get(current.timing.parentId)
+          : undefined;
+    }
+  }
+  return nodes;
+}
+
+function sameTiming(left: Timing, right: Timing) {
+  if (left.mode === 'fixed' && right.mode === 'fixed')
+    return (
+      left.time === right.time &&
+      left.weekdays.length === right.weekdays.length &&
+      left.weekdays.every((day, index) => day === right.weekdays[index])
+    );
+  if (left.mode === 'after' && right.mode === 'after')
+    return (
+      left.parentId === right.parentId &&
+      left.delayMinutes === right.delayMinutes
+    );
+  return false;
+}
+
+export function timingChanged(
+  previous: NodeRecord | undefined,
+  next: AutomationNode,
+) {
+  return (
+    !previous ||
+    previous.enabled !== next.enabled ||
+    !sameTiming(previous.timing, next.timing)
+  );
+}
+
+export function orderNodes<T extends AutomationNode>(nodes: T[]): T[] {
+  const ordered: T[] = [];
+  const placed = new Set<string>();
+  const ids = new Set(nodes.map((node) => node.id));
+  let pending = nodes;
+  while (pending.length) {
+    const ready = pending.filter(
+      (node) =>
+        node.timing.mode === 'fixed' ||
+        !ids.has(node.timing.parentId) ||
+        placed.has(node.timing.parentId),
+    );
+    if (!ready.length) break;
+    for (const node of ready) {
+      ordered.push(node);
+      placed.add(node.id);
+    }
+    pending = pending.filter((node) => !placed.has(node.id));
+  }
+  return ordered;
+}
+
+export function descendants(nodes: AutomationNode[], id: string) {
+  const found: AutomationNode[] = [];
+  const queue = [id];
+  while (queue.length) {
+    const parentId = queue.shift();
+    for (const node of nodes)
+      if (node.timing.mode === 'after' && node.timing.parentId === parentId) {
+        found.push(node);
+        queue.push(node.id);
+      }
+  }
+  return found;
+}
+
+export function vietnamDateTime(day: string, time: string) {
+  return new Date(`${day}T${time}:00.000+07:00`);
+}
+
+function weekdayOf(day: string) {
+  return new Date(`${day}T00:00:00.000Z`).getUTCDay();
+}
+
+function addMinutes(at: Date, minutes: number) {
+  return new Date(at.getTime() + minutes * MINUTE);
+}
+
+function runOf(runs: AutomationRun[], type: NodeType, day: string) {
+  return runs.find((run) => run.type === type && run.day === day);
+}
+
+export function parentRun(
+  node: AutomationNode,
+  day: string,
+  nodesById: Map<string, AutomationNode>,
+  runs: AutomationRun[],
+) {
+  if (node.timing.mode !== 'after') return undefined;
+  const parent = nodesById.get(node.timing.parentId);
+  return parent ? runOf(runs, parent.type, day) : undefined;
+}
+
+function fixedAt(timing: Timing & { mode: 'fixed' }, day: string) {
+  return timing.weekdays.includes(weekdayOf(day))
+    ? vietnamDateTime(day, timing.time)
+    : null;
+}
+
+export function dueAt(
+  node: AutomationNode,
+  day: string,
+  nodesById: Map<string, AutomationNode>,
+  runs: AutomationRun[],
+): Date | null {
+  if (node.timing.mode === 'fixed') return fixedAt(node.timing, day);
+  const finishedAt = parentRun(node, day, nodesById, runs)?.finishedAt;
+  return finishedAt
+    ? addMinutes(new Date(finishedAt), node.timing.delayMinutes)
+    : null;
+}
+
+export function expectedAt(
+  node: AutomationNode,
+  day: string,
+  nodesById: Map<string, AutomationNode>,
+  runs: AutomationRun[],
+  visited = new Set<string>(),
+): Date | null {
+  if (node.timing.mode === 'fixed') return fixedAt(node.timing, day);
+  const due = dueAt(node, day, nodesById, runs);
+  if (due) return due;
+  const parent = nodesById.get(node.timing.parentId);
+  if (!parent || visited.has(node.id)) return null;
+  visited.add(node.id);
+  const parentAt = expectedAt(parent, day, nodesById, runs, visited);
+  return parentAt ? addMinutes(parentAt, node.timing.delayMinutes) : null;
+}
+
+export function decide(
+  node: AutomationNode,
+  parentRun: AutomationRun | undefined,
+): 'run' | 'skip' {
+  if (!node.enabled) return 'skip';
+  if (
+    node.timing.mode === 'after' &&
+    parentRun &&
+    (parentRun.status === 'error' || parentRun.status === 'skipped') &&
+    !node.runOnFailure
+  )
+    return 'skip';
+  return 'run';
+}
+
+export function nextWindowChange(
+  nodes: AutomationNode[],
+  runs: AutomationRun[],
+  now: Date,
+): Date | null {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const windowNodes = nodes.filter(
+    (node) =>
+      node.enabled &&
+      (node.type === 'report_open' || node.type === 'report_lock'),
+  );
+  const today = dayInVietnam(now);
+  let next: Date | null = null;
+  for (let offset = 0; offset <= 7; offset++) {
+    const day = dayInVietnam(new Date(now.getTime() + offset * DAY));
+    const dayRuns = day === today ? runs : [];
+    for (const node of windowNodes) {
+      const at = expectedAt(node, day, nodesById, dayRuns);
+      if (at && at > now && (!next || at < next)) next = at;
+    }
+    if (next) return next;
+  }
+  return next;
+}
+
+export function publicNode(node: NodeRecord | AutomationNode): AutomationNode {
+  const { id, type, enabled, runOnFailure, timing, config, x, y } = node;
+  return { id, type, enabled, runOnFailure, timing, config, x, y };
+}
