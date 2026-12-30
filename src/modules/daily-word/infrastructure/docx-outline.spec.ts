@@ -14,6 +14,7 @@ function fixture(marker: string) {
     '<w:document><w:body>' +
       paragraph('Ngày {{da', 'te}}: {{missing}}') +
       paragraph('Số lượt: {{zero}}') +
+      '\n<w:bookmarkStart w:id="0" w:name="a"/>' +
       table(
         row(cell(paragraph('Kiểm tra'))),
         row(cell(paragraph(`${marker}Tên`), paragraph('Cơ sở'))),
@@ -69,6 +70,8 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
       blocks: [
         {
           kind: 'paragraph',
+          path: { kind: 'paragraph', body: 0 },
+          text: 'Ngày {{date}}: {{missing}}',
           segments: [
             { text: 'Ngày ' },
             date,
@@ -79,28 +82,59 @@ it.each(['[BANG:kiem_tra]', '[KIEM_TRA_TABLE]'])(
         },
         {
           kind: 'paragraph',
+          path: { kind: 'paragraph', body: 1 },
+          text: 'Số lượt: {{zero}}',
           segments: [{ text: 'Số lượt: ' }, zero],
           dropped: true,
         },
         {
           kind: 'table',
+          body: 3,
           key: 'kiem_tra',
           removed: false,
           rows: [
-            { generated: false, cells: [[{ text: 'Kiểm tra' }]] },
-            { generated: false, cells: [[{ text: 'Tên\nCơ sở' }]] },
-            { generated: true, cells: [[{ text: '1' }]] },
-            { generated: false, cells: [[{ text: 'Tổng cộng ' }, zero]] },
-            { generated: false, cells: [[{ text: 'Ghi chú' }]] },
+            {
+              generated: false,
+              row: 0,
+              texts: ['Kiểm tra'],
+              cells: [[{ text: 'Kiểm tra' }]],
+            },
+            {
+              generated: false,
+              row: 1,
+              texts: [`${marker}Tên\nCơ sở`],
+              cells: [[{ text: 'Tên\nCơ sở' }]],
+            },
+            {
+              generated: true,
+              row: null,
+              texts: null,
+              cells: [[{ text: '1' }]],
+            },
+            {
+              generated: false,
+              row: 4,
+              texts: ['Tổng cộng {{zero}}'],
+              cells: [[{ text: 'Tổng cộng ' }, zero]],
+            },
+            {
+              generated: false,
+              row: 5,
+              texts: ['Ghi chú'],
+              cells: [[{ text: 'Ghi chú' }]],
+            },
           ],
         },
         {
           kind: 'table',
+          body: 4,
           key: null,
           removed: false,
           rows: [
             {
               generated: false,
+              row: 0,
+              texts: ['Dòng một\nDòng hai {{date}}'],
               cells: [[{ text: 'Dòng một\nDòng hai ' }, date]],
             },
           ],

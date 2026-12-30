@@ -5,12 +5,14 @@ import type {
   Source,
   TemplateMarkers,
   TemplateSettings,
+  TextEdit,
 } from '../domain/daily-word';
 import type { EvaluatedReport } from '../domain/evaluation';
 
 export type WordFile = { file: Buffer; fileName: string };
 export type TemplateFile = WordFile & { uploadedAt: Date };
-export type StoredTemplate = TemplateSettings & TemplateFile;
+export type StoredTemplate = TemplateSettings &
+  TemplateFile & { previous: TemplateFile | null };
 export type RenderedFile = { file: Buffer; warnings: string[] };
 
 export interface DailyWordData {
@@ -33,6 +35,7 @@ export interface TemplateStore {
 export interface WordDocument {
   bundledTemplate(): Promise<WordFile>;
   markers(file: Buffer): Promise<TemplateMarkers>;
+  editText(file: Buffer, edits: readonly TextEdit[]): Promise<Buffer>;
   outline(
     file: Buffer,
     report: EvaluatedReport,

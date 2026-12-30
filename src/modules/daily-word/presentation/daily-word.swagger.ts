@@ -10,6 +10,7 @@ import { Role } from '../../../shared/domain/enums';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import {
   dateFormats,
+  maxTextEdits,
   numberFormats,
   sourceIds,
   type DailyWordConfig,
@@ -17,6 +18,7 @@ import {
   type Option,
   type Outline,
   type SourceId,
+  type TextEdit,
 } from '../domain/daily-word';
 
 export const wordMime =
@@ -115,8 +117,33 @@ export class TemplateSettingsRequest {
 export class TemplateResponse extends TemplateSettingsRequest {
   @ApiProperty() fileName: string;
   @ApiProperty({ format: 'date-time' }) uploadedAt: string;
+  @ApiProperty() hasPrevious: boolean;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  previousUploadedAt: string | null;
   @ApiProperty({ type: [String] }) keys: string[];
   @ApiProperty({ type: [String] }) tables: string[];
+}
+
+const index: SchemaObject = { type: 'integer', minimum: 0 };
+const textPath: SchemaObject = {
+  oneOf: [
+    object({ kind: choices(['paragraph']), body: index }),
+    object({ kind: choices(['cell']), body: index, row: index, cell: index }),
+  ],
+};
+const nullableIndex: SchemaObject = { ...index, nullable: true };
+
+export class TextEditsRequest {
+  @ApiProperty({
+    allOf: [
+      {
+        ...array(object({ path: textPath, expected: text, text })),
+        minItems: 1,
+        maxItems: maxTextEdits,
+      },
+    ],
+  })
+  edits: TextEdit[];
 }
 
 const flag: SchemaObject = { type: 'boolean' };
@@ -128,12 +155,26 @@ const segments = array({
 });
 const outlineBlock = {
   oneOf: [
-    object({ kind: choices(['paragraph']), segments, dropped: flag }),
+    object({
+      kind: choices(['paragraph']),
+      path: textPath,
+      text,
+      segments,
+      dropped: flag,
+    }),
     object({
       kind: choices(['table']),
+      body: index,
       key: { ...text, nullable: true },
       removed: flag,
-      rows: array(object({ cells: array(segments), generated: flag })),
+      rows: array(
+        object({
+          cells: array(segments),
+          generated: flag,
+          row: nullableIndex,
+          texts: { ...array(text), nullable: true },
+        }),
+      ),
     }),
   ],
 };

@@ -48,6 +48,8 @@ const endpoints = [
   ['post', 'template/file'],
   ['get', 'template/file'],
   ['post', 'template/reset'],
+  ['put', 'template/text'],
+  ['post', 'template/restore'],
   ['get', 'sources'],
   ['post', 'preview'],
   ['post', 'outline'],
@@ -197,6 +199,8 @@ describe('daily Word HTTP', () => {
       blocks: [
         {
           kind: 'paragraph',
+          path: { kind: 'paragraph', body: 0 },
+          text: '{{count}}',
           segments: [
             { key: 'count', value: '02', zero: false, configured: true },
           ],
@@ -207,6 +211,87 @@ describe('daily Word HTTP', () => {
       error: null,
     });
     expect(stored).toEqual(saved);
+  });
+
+  it('edits template text, keeps the previous file and restores it as a swap', async () => {
+    const initial = await request(app.getHttpServer())
+      .get('/api/daily-word/template')
+      .expect(200);
+    expect((initial.body as Body).data).toMatchObject({
+      hasPrevious: false,
+      previousUploadedAt: null,
+    });
+    const bold = '<w:rPr><w:b/></w:rPr>';
+    const documentXml =
+      '<w:document><w:body><w:p><w:r><w:t xml:space="preserve">Báo cáo </w:t></w:r>' +
+      `<w:r>${bold}<w:t>ngày</w:t></w:r></w:p></w:body></w:document>`;
+    const original = await new JSZip()
+      .file('word/document.xml', documentXml)
+      .generateAsync({ type: 'nodebuffer' });
+    stored = { ...stored, file: original };
+    const path = { kind: 'paragraph', body: 0 };
+    const expected = 'Báo cáo ngày';
+
+    await request(app.getHttpServer())
+      .put('/api/daily-word/template/text')
+      .send({ edits: [{ path, expected: 'khác', text: 'mới' }] })
+      .expect(400)
+      .expect(({ body }) =>
+        expect((body as Body).error.errorMessage).toBe(
+          'Mẫu đã thay đổi, tải lại trang.',
+        ),
+      );
+    await request(app.getHttpServer())
+      .put('/api/daily-word/template/text')
+      .send({ edits: [] })
+      .expect(400);
+    expect(stored.file).toBe(original);
+
+    const edited = await request(app.getHttpServer())
+      .put('/api/daily-word/template/text')
+      .send({ edits: [{ path, expected, text: 'Báo cáo ngày {{khoa_moi}}' }] })
+      .expect(200);
+    expect((edited.body as Body).data).toMatchObject({
+      hasPrevious: true,
+      keys: ['khoa_moi'],
+    });
+    const editedXml = await (
+      await JSZip.loadAsync(stored.file)
+    )
+      .file('word/document.xml')
+      .async('string');
+    expect(editedXml).toBe(
+      '<w:document><w:body><w:p><w:r><w:t xml:space="preserve">Báo cáo </w:t></w:r>' +
+        `<w:r>${bold}<w:t>ngày {{khoa_moi}}</w:t></w:r></w:p></w:body></w:document>`,
+    );
+    expect(stored.config.placeholders.khoa_moi).toEqual({
+      kind: 'text',
+      text: '',
+    });
+    expect(stored.previous?.file).toBe(original);
+    const editedFile = stored.file;
+
+    await request(app.getHttpServer())
+      .post('/api/daily-word/template/restore')
+      .expect(200);
+    expect(stored.file).toBe(original);
+    expect(stored.previous?.file).toBe(editedFile);
+    expect(stored.config.placeholders).not.toHaveProperty('khoa_moi');
+    await request(app.getHttpServer())
+      .post('/api/daily-word/template/restore')
+      .expect(200);
+    expect(stored.file).toBe(editedFile);
+  });
+
+  it('rejects a restore without a previous file', async () => {
+    await request(app.getHttpServer())
+      .post('/api/daily-word/template/restore')
+      .expect(400)
+      .expect(({ body }) =>
+        expect((body as Body).error.errorMessage).toBe(
+          'Chưa có bản trước để khôi phục.',
+        ),
+      );
   });
 
   it('uses today in Vietnam and returns the outline when evaluation fails', async () => {

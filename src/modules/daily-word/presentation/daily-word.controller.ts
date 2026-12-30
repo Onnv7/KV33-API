@@ -33,10 +33,12 @@ import {
   SourcesResponse,
   TemplateResponse,
   TemplateSettingsRequest,
+  TextEditsRequest,
   warningsHeader,
   wordMime,
 } from './daily-word.swagger';
 import { templateSettings } from './template-settings.request';
+import { textEdits } from './text-edits.request';
 
 const roles = [Role.ADMIN];
 
@@ -108,6 +110,34 @@ export class DailyWordController {
     return {
       message: ResponseMessage.UPDATE,
       data: await this.reports.upload(file?.buffer, fileName),
+    };
+  }
+
+  @Put('template/text')
+  @ApiBody({ type: TextEditsRequest })
+  @ApiConfigApp({
+    summary: 'Sửa chữ trong tệp mẫu Word',
+    roles,
+    dataType: TemplateResponse,
+  })
+  async editText(@Body() body: unknown) {
+    return {
+      message: ResponseMessage.UPDATE,
+      data: await this.reports.editText(textEdits(body)),
+    };
+  }
+
+  @Post('template/restore')
+  @HttpCode(HttpStatus.OK)
+  @ApiConfigApp({
+    summary: 'Khôi phục bản trước của tệp mẫu Word',
+    roles,
+    dataType: TemplateResponse,
+  })
+  async restore() {
+    return {
+      message: ResponseMessage.UPDATE,
+      data: await this.reports.restore(),
     };
   }
 

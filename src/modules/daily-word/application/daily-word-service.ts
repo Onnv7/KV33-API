@@ -5,6 +5,7 @@ import {
   type Outline,
   type ReportFile,
   type TemplateSettings,
+  type TextEdit,
 } from '../domain/daily-word';
 import { dayInVietnam, isReportDate } from '../domain/calendar';
 import { buildDefaultConfig, emptyTable } from '../domain/default-config';
@@ -14,6 +15,7 @@ import type {
   DailyWordData,
   ReportStorage,
   StoredTemplate,
+  TemplateFile,
   TemplateStore,
   WordDocument,
 } from './daily-word-ports';
@@ -49,16 +51,56 @@ export class DailyWordService {
         red: true,
         dropZeroLines: true,
         outputName: defaultOutputName,
+        previous: null,
       })
     );
   }
 
-  private async view({ file, uploadedAt, ...template }: StoredTemplate) {
+  private async view({
+    file,
+    uploadedAt,
+    previous,
+    ...template
+  }: StoredTemplate) {
     return {
       ...template,
       uploadedAt: uploadedAt.toISOString(),
+      hasPrevious: previous !== null,
+      previousUploadedAt: previous?.uploadedAt.toISOString() ?? null,
       ...(await this.document.markers(file)),
     };
+  }
+
+  private async replaceFile(next: TemplateFile, base?: Date) {
+    const { keys, tables } = await this.document.markers(next.file);
+    return this.view(
+      await this.templates.change(({ file, fileName, uploadedAt, config }) => {
+        if (base && uploadedAt.getTime() !== base.getTime())
+          throw new DailyWordError('Mẫu đã thay đổi, tải lại trang.');
+        return {
+          ...next,
+          previous: { file, fileName, uploadedAt },
+          config: {
+            placeholders: Object.fromEntries(
+              keys.map((key) => [
+                key,
+                Object.hasOwn(config.placeholders, key)
+                  ? config.placeholders[key]
+                  : { kind: 'text', text: '' },
+              ]),
+            ),
+            tables: Object.fromEntries(
+              tables.map((key) => [
+                key,
+                Object.hasOwn(config.tables, key)
+                  ? config.tables[key]
+                  : emptyTable(),
+              ]),
+            ),
+          },
+        };
+      }),
+    );
   }
 
   async getTemplate() {
@@ -83,33 +125,23 @@ export class DailyWordService {
     }
     if (!fileName.trim() || fileName.length > 255)
       throw new DailyWordError('Tên tệp mẫu không hợp lệ.');
-    const { keys, tables } = await this.document.markers(file);
     await this.template();
-    return this.view(
-      await this.templates.change(({ config }) => ({
-        file,
-        fileName,
-        uploadedAt: this.now(),
-        config: {
-          placeholders: Object.fromEntries(
-            keys.map((key) => [
-              key,
-              Object.hasOwn(config.placeholders, key)
-                ? config.placeholders[key]
-                : { kind: 'text', text: '' },
-            ]),
-          ),
-          tables: Object.fromEntries(
-            tables.map((key) => [
-              key,
-              Object.hasOwn(config.tables, key)
-                ? config.tables[key]
-                : emptyTable(),
-            ]),
-          ),
-        },
-      })),
+    return this.replaceFile({ file, fileName, uploadedAt: this.now() });
+  }
+
+  async editText(edits: readonly TextEdit[]) {
+    const current = await this.template();
+    const file = await this.document.editText(current.file, edits);
+    return this.replaceFile(
+      { file, fileName: current.fileName, uploadedAt: this.now() },
+      current.uploadedAt,
     );
+  }
+
+  async restore() {
+    const { previous, uploadedAt } = await this.template();
+    if (!previous) throw new DailyWordError('Chưa có bản trước để khôi phục.');
+    return this.replaceFile(previous, uploadedAt);
   }
 
   async reset() {

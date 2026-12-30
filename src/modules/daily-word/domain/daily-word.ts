@@ -82,7 +82,17 @@ export type TemplateView = TemplateSettings &
   TemplateMarkers & {
     fileName: string;
     uploadedAt: string;
+    hasPrevious: boolean;
+    previousUploadedAt: string | null;
   };
+
+export type TextPath =
+  | { kind: 'paragraph'; body: number }
+  | { kind: 'cell'; body: number; row: number; cell: number };
+
+export type TextEdit = { path: TextPath; expected: string; text: string };
+
+export const maxTextEdits = 200;
 
 export type OutlineSegment =
   | { text: string }
@@ -90,17 +100,27 @@ export type OutlineSegment =
 
 export type OutlineParagraph = {
   kind: 'paragraph';
+  path: TextPath;
+  text: string;
   segments: OutlineSegment[];
   dropped: boolean;
 };
 
 export type OutlineCell = OutlineSegment[];
 
+export type OutlineRow = {
+  cells: OutlineCell[];
+  generated: boolean;
+  row: number | null;
+  texts: string[] | null;
+};
+
 export type OutlineTable = {
   kind: 'table';
+  body: number;
   key: string | null;
   removed: boolean;
-  rows: { cells: OutlineCell[]; generated: boolean }[];
+  rows: OutlineRow[];
 };
 
 export type OutlineBlock = OutlineParagraph | OutlineTable;

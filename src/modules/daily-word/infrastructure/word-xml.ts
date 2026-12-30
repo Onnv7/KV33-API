@@ -102,7 +102,7 @@ export function visibleText(node: XmlElement) {
   return descendants(node, 'w:t').map(textOf).join('');
 }
 
-function escapeXml(value: string) {
+export function escapeXml(value: string) {
   return value
     .replace(/[^\t\r\n\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
     .replace(/&/g, '&amp;')

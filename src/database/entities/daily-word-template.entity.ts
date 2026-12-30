@@ -18,6 +18,25 @@ export class DailyWordTemplateEntity {
   @Column({ name: 'uploaded_at', type: 'datetime', precision: 3 })
   uploadedAt: Date;
 
+  @Column({ name: 'previous_file', type: 'longblob', nullable: true })
+  previousFile: Buffer | null;
+
+  @Column({
+    name: 'previous_file_name',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  previousFileName: string | null;
+
+  @Column({
+    name: 'previous_uploaded_at',
+    type: 'datetime',
+    precision: 3,
+    nullable: true,
+  })
+  previousUploadedAt: Date | null;
+
   @Column({ type: 'json' })
   config: DailyWordConfig;
 

@@ -16,6 +16,9 @@ function templateOf({
   red,
   dropZeroLines,
   outputName,
+  previousFile,
+  previousFileName,
+  previousUploadedAt,
 }: DailyWordTemplateEntity): StoredTemplate {
   return {
     file,
@@ -25,6 +28,27 @@ function templateOf({
     red,
     dropZeroLines,
     outputName,
+    previous:
+      previousFile && previousFileName && previousUploadedAt
+        ? {
+            file: previousFile,
+            fileName: previousFileName,
+            uploadedAt: previousUploadedAt,
+          }
+        : null,
+  };
+}
+
+function rowOf({
+  previous,
+  ...template
+}: Partial<StoredTemplate>): Partial<DailyWordTemplateEntity> {
+  if (previous === undefined) return template;
+  return {
+    ...template,
+    previousFile: previous?.file ?? null,
+    previousFileName: previous?.fileName ?? null,
+    previousUploadedAt: previous?.uploadedAt ?? null,
   };
 }
 
@@ -51,7 +75,7 @@ export class TypeOrmTemplateStore implements TemplateStore {
       .createQueryBuilder()
       .insert()
       .into(DailyWordTemplateEntity)
-      .values({ id, ...template })
+      .values({ id, ...rowOf(template) })
       .orIgnore()
       .execute();
     return templateOf(
@@ -66,7 +90,7 @@ export class TypeOrmTemplateStore implements TemplateStore {
       const row = await lockTemplate(manager);
       if (!row) throw new Error('Daily Word template row is missing');
       return templateOf(
-        await manager.save(Object.assign(row, update(templateOf(row)))),
+        await manager.save(Object.assign(row, rowOf(update(templateOf(row))))),
       );
     });
   }

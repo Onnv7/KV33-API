@@ -52,24 +52,31 @@ export function extractOutline(
     return segments;
   }
 
-  function templateRow(row: XmlElement) {
+  function cellTexts(row: XmlElement) {
+    return childrenOf(row, 'w:tc').map((cell) =>
+      childrenOf(cell, 'w:p').map(markerText).join('\n'),
+    );
+  }
+
+  function templateRow(row: XmlElement, index: number, texts = cellTexts(row)) {
     return {
       generated: false,
-      cells: childrenOf(row, 'w:tc').map((cell) =>
-        segmentsOf(childrenOf(cell, 'w:p').map(markerText).join('\n')),
-      ),
+      row: index,
+      texts,
+      cells: cellTexts(row).map(segmentsOf),
     };
   }
 
-  function outlineTable(table: XmlElement): OutlineTable {
+  function outlineTable(table: XmlElement, body: number): OutlineTable {
     const rows = childrenOf(table, 'w:tr');
     const [marker] = tableMarkers(rows);
     if (!marker) {
       return {
         kind: 'table',
+        body,
         key: null,
         removed: false,
-        rows: rows.map(templateRow),
+        rows: rows.map((row, index) => templateRow(row, index)),
       };
     }
 
@@ -80,39 +87,49 @@ export function extractOutline(
     const totalIndex = totalRowIndex(rows, index);
     return {
       kind: 'table',
+      body,
       key,
       removed:
         hasTable(key) &&
         config.tables[key].whenEmpty === 'remove' &&
         !generated.length,
       rows: [
-        ...rows.slice(0, index).map(templateRow),
-        templateRow(markerRow),
+        ...rows.slice(0, index).map((row, at) => templateRow(row, at)),
+        templateRow(markerRow, index, cellTexts(marker.row)),
         ...generated.map((row) => ({
           generated: true,
+          row: null,
+          texts: null,
           cells: row.map((text) => [{ text }]),
         })),
-        ...(totalIndex === -1 ? [] : rows.slice(totalIndex).map(templateRow)),
+        ...(totalIndex === -1
+          ? []
+          : rows
+              .slice(totalIndex)
+              .map((row, at) => templateRow(row, totalIndex + at))),
       ],
     };
   }
 
   const blocks: OutlineBlock[] = [];
-  for (const child of body.children) {
-    if (typeof child === 'string') continue;
-    if (child.name === 'w:p') {
-      const text = markerText(child);
-      if (text) {
-        blocks.push({
-          kind: 'paragraph',
-          segments: segmentsOf(text),
-          dropped: shouldDropLine(text, report.placeholders, dropZeroLines),
-        });
+  body.children
+    .filter((child): child is XmlElement => typeof child !== 'string')
+    .forEach((child, index) => {
+      if (child.name === 'w:p') {
+        const text = markerText(child);
+        if (text) {
+          blocks.push({
+            kind: 'paragraph',
+            path: { kind: 'paragraph', body: index },
+            text,
+            segments: segmentsOf(text),
+            dropped: shouldDropLine(text, report.placeholders, dropZeroLines),
+          });
+        }
+      } else if (child.name === 'w:tbl') {
+        blocks.push(outlineTable(child, index));
       }
-    } else if (child.name === 'w:tbl') {
-      blocks.push(outlineTable(child));
-    }
-  }
+    });
   return {
     blocks,
     warnings: configurationWarnings(body, hasPlaceholder, hasTable),

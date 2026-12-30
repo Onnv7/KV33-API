@@ -6,6 +6,7 @@ import { DailyWordError } from '../domain/daily-word';
 import { appendNote, fillDocument } from './docx-filler';
 import { extractOutline } from './docx-outline';
 import { documentMarkers } from './docx-template';
+import { applyTextEdits } from './docx-text-patch';
 import { childrenOf, parseXml, xmlOf, type XmlElement } from './word-xml';
 
 const mainDocument = 'word/document.xml';
@@ -54,6 +55,13 @@ export class JszipWordDocument implements WordDocument {
   ) {
     const { parts } = await readDocument(file, true);
     return extractOutline(parts[0].xml, report, settings);
+  }
+
+  async editText(file: Buffer, edits: Parameters<WordDocument['editText']>[1]) {
+    const { zip, parts } = await readDocument(file, true);
+    applyTextEdits(parts[0].xml, edits);
+    zip.file(mainDocument, xmlOf(parts[0].xml));
+    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
   }
 
   async render(
