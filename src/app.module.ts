@@ -79,8 +79,6 @@ import { NotifyReminderEntity } from './database/entities/notify-reminder.entity
 import { NotifyTemplateEntity } from './database/entities/notify-template.entity';
 import { ReportModule } from './modules/report/report.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
-import { FiguresReminderEntity } from './database/entities/figures-reminder.entity';
-import { FiguresReminderSlotEntity } from './database/entities/figures-reminder-slot.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
 import { InspectionModule } from './modules/inspection/inspection.module';
 import { InspectionRepository } from './modules/inspection/infrastructure/inspection.repository';
@@ -134,8 +132,6 @@ const entityList = [
   ManagementHistoryEntity,
   BatchEntity,
   ReportWindowEntity,
-  FiguresReminderEntity,
-  FiguresReminderSlotEntity,
   CoordinatingAgencyEntity,
   InspectionTypeEntity,
   WardEntity,

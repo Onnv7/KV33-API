@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { TypeOrmTemplateStore } from '../../daily-word/infrastructure/typeorm-template-store';
-import { TypeOrmFiguresReminderStore } from '../../notify/infrastructure/typeorm-figures-reminder-store';
 import { TypeOrmNotifyStore } from '../../notify/infrastructure/typeorm-notify-store';
 import { ReportService } from '../../report/application/report-service';
 import type { JobSources } from '../application/automatic-job-service';
@@ -12,7 +11,6 @@ export class StoreJobSources implements JobSources {
     private readonly templates: TypeOrmTemplateStore,
     private readonly reports: ReportService,
     private readonly notifyStore: TypeOrmNotifyStore,
-    private readonly figures: TypeOrmFiguresReminderStore,
   ) {}
 
   async dailyWord() {
@@ -26,14 +24,6 @@ export class StoreJobSources implements JobSources {
   async reportWindow() {
     const { openTime, lockTime } = await this.reports.window();
     return { openTime, lockTime };
-  }
-
-  async figuresReminder() {
-    const [{ enabled, times, skipWeekends }, lastRun] = await Promise.all([
-      this.figures.settings(),
-      this.figures.lastRun(),
-    ]);
-    return { enabled, times, skipWeekends, lastRun };
   }
 
   async notify() {

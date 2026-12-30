@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { AutomaticReportEvents } from '../../daily-word/application/automatic-report-events';
-import { FiguresReminderService } from '../application/figures-reminder-service';
 import { NotifyRuntime } from '../application/notify-runtime';
 import { vietnamTimeZone } from '../domain/notify-rules';
 
@@ -23,7 +22,6 @@ export class NotifyScheduler
   constructor(
     private readonly notify: NotifyRuntime,
     private readonly reports: AutomaticReportEvents,
-    private readonly figures: FiguresReminderService,
   ) {}
 
   onModuleInit() {
@@ -51,11 +49,6 @@ export class NotifyScheduler
       await this.notify.minute();
     } catch {
       this.logger.error('Không thể xử lý lịch nhắc việc Zalo.');
-    }
-    try {
-      await this.figures.tick();
-    } catch {
-      this.logger.error('Không thể xử lý lịch nhắc số liệu ngày.');
     }
   }
 
