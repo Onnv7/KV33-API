@@ -63,8 +63,8 @@ export const archiveEntryNames: Record<TemplateKind, string> = {
 
 export const maxTemplateSize = 5 * 1024 * 1024;
 export const maxValueLength = 500;
-export const maxInspections = 500;
-export const maxRows = 500;
+export const maxInspections = 2000;
+export const maxRows = 2000;
 
 export type FacilityRow = {
   name: string;

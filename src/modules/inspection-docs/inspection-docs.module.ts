@@ -37,7 +37,7 @@ import { InspectionDocsController } from './presentation/inspection-docs.control
 export class InspectionDocsModule {
   constructor({ httpAdapter }: HttpAdapterHost) {
     if (httpAdapter?.getType() === 'express') {
-      httpAdapter.post('/api/inspection-docs/generate', json({ limit: '2mb' }));
+      httpAdapter.post('/api/inspection-docs/generate', json({ limit: '8mb' }));
     }
   }
 }
