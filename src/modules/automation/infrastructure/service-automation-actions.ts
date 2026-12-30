@@ -6,18 +6,13 @@ import { TypeOrmNotifyStore } from '../../notify/infrastructure/typeorm-notify-s
 import { ReportService } from '../../report/application/report-service';
 import type { AutomationActions } from '../application/automation-port';
 import { linkReminderKinds } from '../../notify/domain/notify';
-import type {
-  AutomationNode,
-  LinkedAccount,
-  RecipientConfig,
-  ReminderSummary,
+import {
+  reminderLabels,
+  type AutomationNode,
+  type LinkedAccount,
+  type RecipientConfig,
+  type ReminderSummary,
 } from '../domain/automation';
-
-const reminderLabels: Record<ReminderSummary['kind'], string> = {
-  schedule: 'Nhắc lịch kiểm tra',
-  pending: 'Nhắc chưa nhập báo cáo',
-  daily_stats: 'Thống kê cuối ngày',
-};
 
 @Injectable()
 export class ServiceAutomationActions implements AutomationActions {

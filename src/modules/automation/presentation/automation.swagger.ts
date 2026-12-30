@@ -2,7 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../../shared/domain/enums';
 import { linkReminderKinds } from '../../notify/domain/notify';
 import {
+  infoCardKeys,
   nodeTypes,
+  type InfoCardKey,
   type NodeType,
   type ReminderSummary,
   type RunStatus,
@@ -24,7 +26,7 @@ export class AutomationConfigResponse {
 
 export class AutomationChainResponse {
   @ApiProperty({ format: 'uuid' }) id: string;
-  @ApiProperty({ minLength: 1, maxLength: 60, example: 'Chuỗi 17:00' })
+  @ApiProperty({ minLength: 1, maxLength: 60, example: 'Nhóm buổi chiều' })
   name: string;
   @ApiProperty() x: number;
   @ApiProperty() y: number;
@@ -46,6 +48,20 @@ export class AutomationNodeResponse {
   config: AutomationConfigResponse;
   @ApiProperty() x: number;
   @ApiProperty() y: number;
+}
+
+export class InfoCardPlacementRequest {
+  @ApiProperty({ enum: infoCardKeys }) key: InfoCardKey;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  chainId: string | null;
+  @ApiProperty() x: number;
+  @ApiProperty() y: number;
+}
+
+class InfoCardResponse extends InfoCardPlacementRequest {
+  @ApiProperty({ example: 'Nhắc lịch kiểm tra' }) label: string;
+  @ApiProperty({ enum: ['reminder', 'system'] }) kind: 'reminder' | 'system';
+  @ApiProperty({ example: '3 người · 07:00, 16:30' }) summary: string;
 }
 
 class AutomationRunResponse {
@@ -86,6 +102,7 @@ export class AutomationViewResponse {
   chains: AutomationChainResponse[];
   @ApiProperty({ type: [AutomationNodeResponse] })
   nodes: AutomationNodeResponse[];
+  @ApiProperty({ type: [InfoCardResponse] }) infoCards: InfoCardResponse[];
   @ApiProperty({ format: 'date' }) today: string;
   @ApiProperty({ type: [AutomationRunResponse] })
   runs: AutomationRunResponse[];

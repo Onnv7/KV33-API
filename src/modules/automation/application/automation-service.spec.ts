@@ -7,6 +7,7 @@ import {
   type AutomationChain,
   type AutomationNode,
   type AutomationRun,
+  type InfoCardPlacement,
   type NodeRecord,
   type NodeType,
 } from '../domain/automation';
@@ -67,6 +68,7 @@ const graph = (nodes: AutomationNode[], chains: AutomationChain[] = []) => ({
 class FakeStore implements AutomationStore {
   chainRecords: AutomationChain[] = [];
   records: NodeRecord[] = [];
+  placements: InfoCardPlacement[] = [];
   history: AutomationRun[] = [];
 
   chains() {
@@ -77,9 +79,23 @@ class FakeStore implements AutomationStore {
     return Promise.resolve(this.records.map((node) => ({ ...node })));
   }
 
-  saveGraph(chains: AutomationChain[], nodes: NodeRecord[]) {
+  infoCards() {
+    return Promise.resolve(this.placements.map((card) => ({ ...card })));
+  }
+
+  saveGraph(
+    chains: AutomationChain[],
+    nodes: NodeRecord[],
+    _actorId: string,
+    infoCards?: InfoCardPlacement[],
+  ) {
     this.chainRecords = chains.map((chain) => ({ ...chain }));
     this.records = nodes.map((node) => ({ ...node }));
+    const ids = new Set(chains.map((chain) => chain.id));
+    this.placements = (infoCards ?? this.placements).map((card) => ({
+      ...card,
+      chainId: card.chainId && ids.has(card.chainId) ? card.chainId : null,
+    }));
     return Promise.resolve();
   }
 
@@ -263,6 +279,78 @@ describe('AutomationService', () => {
     now = at('05:00');
     await service.tick();
     expect(calls).toEqual(['report_open']);
+  });
+
+  it('lists every info card with a default placement and summary', async () => {
+    seed(graph([]).nodes);
+    const { infoCards } = await service.view(admin);
+    expect(infoCards.map((card) => card.key)).toEqual([
+      'zalo_schedule',
+      'zalo_pending',
+      'zalo_daily_stats',
+      'system_zalo_poll',
+      'system_zalo_cleanup',
+      'system_word_cleanup',
+    ]);
+    expect(infoCards[0]).toEqual({
+      key: 'zalo_schedule',
+      chainId: null,
+      x: 0,
+      y: 0,
+      label: 'Nhắc lịch kiểm tra',
+      kind: 'reminder',
+      summary: '1 người · 07:00',
+    });
+    expect(infoCards[1]).toMatchObject({
+      label: 'Nhắc chưa nhập báo cáo',
+      summary: 'Chưa ai bật',
+    });
+    expect(infoCards[3]).toMatchObject({
+      label: 'Nhận tin Zalo',
+      kind: 'system',
+      summary: 'Mỗi 2 giây',
+    });
+  });
+
+  it('saves info card placements and keeps them when omitted', async () => {
+    const chain = {
+      id: 'evening',
+      name: 'Nhóm tối',
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 160,
+      collapsed: false,
+    };
+    const nodes = graph([]).nodes;
+    await service.save(admin, {
+      ...graph(nodes, [chain]),
+      infoCards: [{ key: 'zalo_pending', chainId: 'evening', x: 12, y: 34 }],
+    });
+    const view = await service.save(admin, graph(nodes, [chain]));
+    expect(
+      view.infoCards.find((card) => card.key === 'zalo_pending'),
+    ).toMatchObject({ chainId: 'evening', x: 12, y: 34 });
+    const ungrouped = await service.save(admin, graph(nodes));
+    expect(
+      ungrouped.infoCards.find((card) => card.key === 'zalo_pending'),
+    ).toMatchObject({ chainId: null, x: 12, y: 34 });
+  });
+
+  it('rejects info cards with an unknown key or group', async () => {
+    const nodes = graph([]).nodes;
+    await expect(
+      service.save(admin, {
+        ...graph(nodes),
+        infoCards: [{ key: 'unknown', chainId: null, x: 0, y: 0 }],
+      }),
+    ).rejects.toThrow('Thẻ thông tin không tồn tại.');
+    await expect(
+      service.save(admin, {
+        ...graph(nodes),
+        infoCards: [{ key: 'zalo_pending', chainId: 'missing', x: 0, y: 0 }],
+      }),
+    ).rejects.toThrow('Thẻ thông tin thuộc nhóm không tồn tại.');
   });
 
   it('locks after a failed random card when runOnFailure', async () => {

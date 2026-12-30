@@ -3,6 +3,7 @@ import { dayInVietnam } from '../../daily-word/domain/calendar';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import {
   AutomationError,
+  buildInfoCards,
   decide,
   descendants,
   dueAt,
@@ -63,7 +64,7 @@ export class AutomationService {
   async save(actor: Actor, body: unknown): Promise<AutomationView> {
     requireAdmin(actor);
     const accounts = await this.actions.linkedAccounts();
-    const { chains, nodes } = validateGraph(
+    const { chains, nodes, infoCards } = validateGraph(
       body,
       new Set(accounts.map((account) => account.accountId)),
     );
@@ -79,7 +80,7 @@ export class AutomationService {
           old && !timingChanged(old, node) ? old.timingChangedAt : now,
       };
     });
-    await this.store.saveGraph(chains, records, actor.id);
+    await this.store.saveGraph(chains, records, actor.id, infoCards);
     await this.mirrorTimes(records);
     const runs = await this.store.runs(dayInVietnam(now));
     await this.report.setNextChange(nextWindowChange(records, runs, now));
@@ -175,15 +176,23 @@ export class AutomationService {
 
   private async buildView(): Promise<AutomationView> {
     const today = dayInVietnam(this.now());
-    const [chains, records, todayRuns, latest, linkedAccounts, reminders] =
-      await Promise.all([
-        this.store.chains(),
-        this.store.nodes(),
-        this.store.runs(today),
-        this.store.latestRuns(),
-        this.actions.linkedAccounts(),
-        this.actions.reminders(),
-      ]);
+    const [
+      chains,
+      records,
+      placements,
+      todayRuns,
+      latest,
+      linkedAccounts,
+      reminders,
+    ] = await Promise.all([
+      this.store.chains(),
+      this.store.nodes(),
+      this.store.infoCards(),
+      this.store.runs(today),
+      this.store.latestRuns(),
+      this.actions.linkedAccounts(),
+      this.actions.reminders(),
+    ]);
     const nodes = records.map(publicNode);
     const nodesById = new Map(nodes.map((node) => [node.id, node]));
     const runs = nodeTypes.flatMap((type) => {
@@ -199,6 +208,7 @@ export class AutomationService {
     return {
       chains,
       nodes,
+      infoCards: buildInfoCards(placements, reminders),
       today,
       runs,
       expected,

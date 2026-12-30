@@ -63,14 +63,40 @@ export type ReminderSummary = {
   lastSentOn: string | null;
 };
 
+export const infoCardKeys = [
+  'zalo_schedule',
+  'zalo_pending',
+  'zalo_daily_stats',
+  'system_zalo_poll',
+  'system_zalo_cleanup',
+  'system_word_cleanup',
+] as const;
+
+export type InfoCardKey = (typeof infoCardKeys)[number];
+
+export type InfoCardPlacement = {
+  key: InfoCardKey;
+  chainId: string | null;
+  x: number;
+  y: number;
+};
+
+export type InfoCard = InfoCardPlacement & {
+  label: string;
+  kind: 'reminder' | 'system';
+  summary: string;
+};
+
 export type AutomationGraph = {
   chains: AutomationChain[];
   nodes: AutomationNode[];
+  infoCards?: InfoCardPlacement[];
 };
 
 export type AutomationView = {
   chains: AutomationChain[];
   nodes: AutomationNode[];
+  infoCards: InfoCard[];
   today: string;
   runs: AutomationRun[];
   expected: Partial<Record<NodeType, string | null>>;
@@ -118,6 +144,65 @@ export const systemJobs: SystemJob[] = [
     description: 'Gửi các nhắc hẹn mà từng người đã bật.',
   },
 ];
+
+export const reminderLabels: Record<ReminderSummary['kind'], string> = {
+  schedule: 'Nhắc lịch kiểm tra',
+  pending: 'Nhắc chưa nhập báo cáo',
+  daily_stats: 'Thống kê cuối ngày',
+};
+
+const reminderCardKinds: Partial<Record<InfoCardKey, ReminderSummary['kind']>> =
+  {
+    zalo_schedule: 'schedule',
+    zalo_pending: 'pending',
+    zalo_daily_stats: 'daily_stats',
+  };
+
+const systemCardJobs: Partial<Record<InfoCardKey, SystemJob>> = {
+  system_zalo_poll: systemJobs[0],
+  system_zalo_cleanup: systemJobs[1],
+  system_word_cleanup: systemJobs[2],
+};
+
+function reminderSummary(reminder: ReminderSummary | undefined) {
+  if (!reminder || reminder.enabledCount === 0) return 'Chưa ai bật';
+  const people = `${reminder.enabledCount} người`;
+  return reminder.times.length
+    ? `${people} · ${reminder.times.join(', ')}`
+    : people;
+}
+
+export function buildInfoCards(
+  placements: InfoCardPlacement[],
+  reminders: ReminderSummary[],
+): InfoCard[] {
+  return infoCardKeys.map((key) => {
+    const placement = placements.find((item) => item.key === key);
+    const position = {
+      key,
+      chainId: placement?.chainId ?? null,
+      x: placement?.x ?? 0,
+      y: placement?.y ?? 0,
+    };
+    const reminderKind = reminderCardKinds[key];
+    if (reminderKind) {
+      const reminder = reminders.find((item) => item.kind === reminderKind);
+      return {
+        ...position,
+        label: reminder?.label ?? reminderLabels[reminderKind],
+        kind: 'reminder',
+        summary: reminderSummary(reminder),
+      };
+    }
+    const job = systemCardJobs[key];
+    return {
+      ...position,
+      label: job.name,
+      kind: 'system',
+      summary: job.schedule,
+    };
+  });
+}
 
 export const allWeekdays = [0, 1, 2, 3, 4, 5, 6];
 const MINUTE = 60_000;
@@ -302,6 +387,34 @@ function parseNodes(input: unknown, accounts: Set<string>) {
   return nodes;
 }
 
+function isInfoCardKey(value: unknown): value is InfoCardKey {
+  return infoCardKeys.some((key) => key === value);
+}
+
+export function parseInfoCards(
+  input: unknown,
+  chainIds: Set<string>,
+): InfoCardPlacement[] {
+  if (!Array.isArray(input)) invalid('Thẻ thông tin không hợp lệ.');
+  const keys = new Set<InfoCardKey>();
+  return input.map((value: unknown) => {
+    if (!isRecord(value) || !isInfoCardKey(value.key))
+      invalid('Thẻ thông tin không tồn tại.');
+    const key = value.key;
+    if (keys.has(key)) invalid('Thẻ thông tin bị trùng.');
+    keys.add(key);
+    const chainId = typeof value.chainId === 'string' ? value.chainId : null;
+    if (
+      (value.chainId ?? null) !== chainId ||
+      (chainId !== null && !chainIds.has(chainId))
+    )
+      invalid('Thẻ thông tin thuộc nhóm không tồn tại.');
+    if (!Number.isFinite(value.x) || !Number.isFinite(value.y))
+      invalid('Vị trí thẻ thông tin không hợp lệ.');
+    return { key, chainId, x: value.x as number, y: value.y as number };
+  });
+}
+
 function checkChains(chains: AutomationChain[], nodes: AutomationNode[]) {
   const chainIds = new Set(chains.map((chain) => chain.id));
   for (const node of nodes) {
@@ -343,7 +456,13 @@ export function validateGraph(
           : undefined;
     }
   }
-  return { chains, nodes };
+  if (input.infoCards === undefined) return { chains, nodes };
+  const chainIds = new Set(chains.map((chain) => chain.id));
+  return {
+    chains,
+    nodes,
+    infoCards: parseInfoCards(input.infoCards, chainIds),
+  };
 }
 
 function sameTiming(left: Timing, right: Timing) {

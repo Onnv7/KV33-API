@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, In, LessThan, Not, QueryFailedError } from 'typeorm';
 import { AutomationChainEntity } from '../../../database/entities/automation-chain.entity';
+import { AutomationInfoCardEntity } from '../../../database/entities/automation-info-card.entity';
 import { AutomationNodeEntity } from '../../../database/entities/automation-node.entity';
 import { AutomationRunEntity } from '../../../database/entities/automation-run.entity';
 import type { AutomationStore } from '../application/automation-port';
@@ -8,6 +9,7 @@ import {
   nodeTypes,
   type AutomationChain,
   type AutomationRun,
+  type InfoCardPlacement,
   type NodeRecord,
   type NodeType,
 } from '../domain/automation';
@@ -79,9 +81,16 @@ export class TypeOrmAutomationStore implements AutomationStore {
     chains: AutomationChain[],
     nodes: NodeRecord[],
     actorId: string,
+    infoCards?: InfoCardPlacement[],
   ) {
     const updatedBy = { id: actorId };
     await this.dataSource.transaction(async (manager) => {
+      if (infoCards)
+        await manager
+          .createQueryBuilder()
+          .delete()
+          .from(AutomationInfoCardEntity)
+          .execute();
       await manager
         .createQueryBuilder()
         .delete()
@@ -103,7 +112,14 @@ export class TypeOrmAutomationStore implements AutomationStore {
           AutomationNodeEntity,
           nodes.map((node) => ({ ...node, updatedBy })),
         );
+      if (infoCards?.length)
+        await manager.insert(AutomationInfoCardEntity, infoCards);
     });
+  }
+
+  async infoCards(): Promise<InfoCardPlacement[]> {
+    const rows = await this.dataSource.manager.find(AutomationInfoCardEntity);
+    return rows.map(({ key, chainId, x, y }) => ({ key, chainId, x, y }));
   }
 
   async runs(day: string) {

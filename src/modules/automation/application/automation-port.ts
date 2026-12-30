@@ -3,6 +3,7 @@ import type {
   AutomationChain,
   AutomationNode,
   AutomationRun,
+  InfoCardPlacement,
   LinkedAccount,
   NodeRecord,
   NodeType,
@@ -20,10 +21,12 @@ export interface AutomationActions {
 export interface AutomationStore {
   chains(): Promise<AutomationChain[]>;
   nodes(): Promise<NodeRecord[]>;
+  infoCards(): Promise<InfoCardPlacement[]>;
   saveGraph(
     chains: AutomationChain[],
     nodes: NodeRecord[],
     actorId: string,
+    infoCards?: InfoCardPlacement[],
   ): Promise<void>;
   runs(day: string): Promise<AutomationRun[]>;
   latestRuns(): Promise<AutomationRun[]>;

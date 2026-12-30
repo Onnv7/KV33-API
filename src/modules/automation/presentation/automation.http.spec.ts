@@ -25,6 +25,7 @@ import {
   allWeekdays,
   type AutomationChain,
   type AutomationNode,
+  type InfoCardPlacement,
   type NodeRecord,
   type NodeType,
 } from '../domain/automation';
@@ -75,16 +76,24 @@ describe('automation HTTP', () => {
   let role: Role | null;
   let records: NodeRecord[];
   let chains: AutomationChain[];
+  let placements: InfoCardPlacement[];
   const saveGraph = jest.fn(
-    (nextChains: AutomationChain[], nodes: NodeRecord[]) => {
+    (
+      nextChains: AutomationChain[],
+      nodes: NodeRecord[],
+      _actorId: string,
+      infoCards?: InfoCardPlacement[],
+    ) => {
       chains = nextChains;
       records = nodes;
+      placements = infoCards ?? placements;
       return Promise.resolve();
     },
   );
   const store: AutomationStore = {
     chains: () => Promise.resolve(chains),
     nodes: () => Promise.resolve(records),
+    infoCards: () => Promise.resolve(placements),
     saveGraph,
     runs: () => Promise.resolve([]),
     latestRuns: () => Promise.resolve([]),
@@ -176,6 +185,7 @@ describe('automation HTTP', () => {
   beforeEach(() => {
     role = Role.ADMIN;
     chains = [];
+    placements = [];
     records = nodes.map((node) => ({ ...node, timingChangedAt: new Date(0) }));
     saveGraph.mockClear();
   });
@@ -254,6 +264,61 @@ describe('automation HTTP', () => {
     expect(data.chains).toEqual([chain]);
     expect(data.nodes).toEqual(chained);
     expect(saveGraph).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns info cards and saves their placement', async () => {
+    const initial = await http().get('/automation').expect(200);
+    expect((initial.body as Body).data.infoCards).toEqual(
+      expect.arrayContaining([
+        {
+          key: 'zalo_pending',
+          chainId: null,
+          x: 0,
+          y: 0,
+          label: 'Nhắc chưa nhập báo cáo',
+          kind: 'reminder',
+          summary: '2 người · 16:00, 17:00',
+        },
+        expect.objectContaining({
+          key: 'zalo_schedule',
+          summary: 'Chưa ai bật',
+        }),
+        expect.objectContaining({
+          key: 'system_zalo_poll',
+          kind: 'system',
+          summary: 'Mỗi 2 giây',
+        }),
+      ]),
+    );
+    const placed = { key: 'zalo_pending', chainId, x: 40, y: 80 };
+    const response = await http()
+      .put('/automation')
+      .send({ chains: [chain], nodes: chained, infoCards: [placed] })
+      .expect(200);
+    expect((response.body as Body).data.infoCards).toEqual(
+      expect.arrayContaining([expect.objectContaining(placed)]),
+    );
+  });
+
+  it.each([
+    [
+      { key: 'unknown', chainId: null, x: 0, y: 0 },
+      'Thẻ thông tin không tồn tại.',
+    ],
+    [
+      { key: 'zalo_pending', chainId: id(8), x: 0, y: 0 },
+      'Thẻ thông tin thuộc nhóm không tồn tại.',
+    ],
+  ])('rejects an invalid info card %j', async (infoCard, message) => {
+    const response = await http()
+      .put('/automation')
+      .send({ chains: [chain], nodes: chained, infoCards: [infoCard] })
+      .expect(400);
+    expect((response.body as Body).error).toMatchObject({
+      subErrorCode: 780,
+      subErrorMessage: message,
+    });
+    expect(saveGraph).not.toHaveBeenCalled();
   });
 
   it('rejects a group whose parent card was moved out', async () => {

@@ -86,6 +86,7 @@ import { ReportWindowEntity } from './database/entities/report-window.entity';
 import { AutomationChainEntity } from './database/entities/automation-chain.entity';
 import { AutomationNodeEntity } from './database/entities/automation-node.entity';
 import { AutomationRunEntity } from './database/entities/automation-run.entity';
+import { AutomationInfoCardEntity } from './database/entities/automation-info-card.entity';
 import { AutomationModule } from './modules/automation/automation.module';
 import { InspectionModule } from './modules/inspection/inspection.module';
 import { InspectionRepository } from './modules/inspection/infrastructure/inspection.repository';
@@ -144,6 +145,7 @@ const entityList = [
   AutomationChainEntity,
   AutomationNodeEntity,
   AutomationRunEntity,
+  AutomationInfoCardEntity,
   CoordinatingAgencyEntity,
   InspectionTypeEntity,
   WardEntity,
