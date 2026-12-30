@@ -26,7 +26,10 @@ import {
   type StoredSchedule,
 } from '../application/report-port';
 import { ReportService } from '../application/report-service';
-import type { WindowSettings } from '../domain/report-window';
+import {
+  defaultWindow,
+  type WindowSettings,
+} from '../domain/report-window';
 import { ReportController } from './report.controller';
 
 const path = '/api/report';
@@ -100,9 +103,9 @@ describe('Report HTTP contract', () => {
       ReturnType<ReportStore['findWindow']>,
       Parameters<ReportStore['findWindow']>
     >(),
-    saveWindow: jest.fn<
-      ReturnType<ReportStore['saveWindow']>,
-      Parameters<ReportStore['saveWindow']>
+    updateWindow: jest.fn<
+      ReturnType<ReportStore['updateWindow']>,
+      Parameters<ReportStore['updateWindow']>
     >(),
     save: jest.fn<
       ReturnType<ReportStore['save']>,
@@ -160,10 +163,10 @@ describe('Report HTTP contract', () => {
     jest.resetAllMocks();
     role = Role.ADMIN;
     now = new Date('2026-12-25T03:00:00.000Z');
-    windowSettings = null;
+    windowSettings = { ...defaultWindow, manualOpen: true };
     store.findWindow.mockImplementation(() => Promise.resolve(windowSettings));
-    store.saveWindow.mockImplementation((_id, settings) => {
-      windowSettings = settings;
+    store.updateWindow.mockImplementation((changes) => {
+      windowSettings = { ...defaultWindow, ...windowSettings, ...changes };
       return Promise.resolve();
     });
     store.pending.mockResolvedValue({ items: [schedule], totalItems: 1 });
@@ -214,12 +217,6 @@ describe('Report HTTP contract', () => {
     { method: 'get', url: `${path}/pending`, allowed: readers },
     { method: 'get', url: `${path}/summary`, allowed: readers, query: range },
     { method: 'get', url: `${path}/window`, allowed: readers },
-    {
-      method: 'put',
-      url: `${path}/window`,
-      allowed: [Role.ADMIN],
-      body: { openTime: '05:00', lockTime: '18:30' },
-    },
     {
       method: 'put',
       url: `${path}/window/manual`,
@@ -309,21 +306,26 @@ describe('Report HTTP contract', () => {
     },
   );
 
-  it('rejects reversed window times in the service', async () => {
+  it('no longer accepts window times', async () => {
     await api()
       .put(`${path}/window`)
-      .send({ openTime: '18:30', lockTime: '05:00' })
+      .send({ openTime: '05:00', lockTime: '18:30' })
       .expect(400);
-    expect(store.saveWindow).not.toHaveBeenCalled();
+    expect(store.updateWindow).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
   });
 
-  it('opens reporting manually after scheduled hours', async () => {
+  it('opens reporting manually after an automation lock', async () => {
     now = new Date('2026-12-25T13:00:00.000Z');
+    const service = app.get(ReportService);
+    await service.applyAutomation(false, new Date('2026-12-25T11:30:00.000Z'));
     await api()
       .get(`${path}/window`)
       .expect(200)
       .expect(({ body }) => {
-        expect(body).toMatchObject({ data: { isOpen: false, manual: false } });
+        expect(body).toMatchObject({
+          data: { isOpen: false, manual: false, nextChangeAt: null },
+        });
       });
     await api()
       .put(`${path}/window/manual`)
@@ -332,17 +334,38 @@ describe('Report HTTP contract', () => {
       .expect(({ body }) => {
         expect(body).toMatchObject({ data: { isOpen: true, manual: true } });
       });
-    expect(store.saveWindow.mock.calls).toEqual([
-      [
-        actorId,
-        {
-          openTime: '05:00',
-          lockTime: '18:30',
-          manualOpen: true,
-          manualAt: now,
-        },
-      ],
-    ]);
+    expect(store.updateWindow).toHaveBeenLastCalledWith(
+      { manualOpen: true, manualAt: now, source: 'manual' },
+      actorId,
+    );
+  });
+
+  it('closes a manual opening on the next automation lock', async () => {
+    const service = app.get(ReportService);
+    await api().put(`${path}/window/manual`).send({ isOpen: true }).expect(200);
+    const at = new Date('2026-12-25T11:30:00.000Z');
+    await service.applyAutomation(false, at);
+    await service.setNextChange(new Date('2026-12-25T22:00:00.000Z'));
+    await expect(service.window()).resolves.toMatchObject({
+      isOpen: false,
+      manual: false,
+      nextChangeAt: '2026-12-25T22:00:00.000Z',
+    });
+    expect(windowSettings).toMatchObject({
+      manualOpen: false,
+      manualAt: at,
+      source: 'automation',
+    });
+    await expect(service.clock()).resolves.toMatchObject({ isOpen: false });
+  });
+
+  it('mirrors the card times without checking their order', async () => {
+    const service = app.get(ReportService);
+    await service.setTimes({ openTime: '19:00', lockTime: '06:00' });
+    await expect(service.window()).resolves.toMatchObject({
+      openTime: '19:00',
+      lockTime: '06:00',
+    });
   });
 
   it.each([
@@ -723,7 +746,9 @@ describe('Report HTTP contract', () => {
           },
         });
       });
-    now = new Date('2026-12-25T13:00:00.000Z');
+    await app
+      .get(ReportService)
+      .applyAutomation(false, new Date('2026-12-25T11:30:00.000Z'));
     await api()
       .get(`${path}/pending`)
       .expect(200)

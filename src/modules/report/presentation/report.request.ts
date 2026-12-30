@@ -180,16 +180,6 @@ export class SaveReportRequest {
   customValues?: CustomValueChanges;
 }
 
-export class SetWindowRequest {
-  @ApiProperty({ example: '05:00' })
-  @IsString()
-  openTime: string;
-
-  @ApiProperty({ example: '18:30' })
-  @IsString()
-  lockTime: string;
-}
-
 export class SetManualWindowRequest {
   @ApiProperty()
   @IsBoolean()

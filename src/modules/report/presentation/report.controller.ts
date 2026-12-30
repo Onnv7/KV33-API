@@ -25,7 +25,6 @@ import {
   ReportSummaryRequest,
   SaveReportRequest,
   SetManualWindowRequest,
-  SetWindowRequest,
 } from './report.request';
 import {
   PendingReportPageResponse,
@@ -105,20 +104,6 @@ export class ReportController {
   @Get('window')
   async getWindow(): Promise<ResponseAPI<ReportWindowResponse>> {
     return { message: ResponseMessage.GET, data: await this.reports.window() };
-  }
-
-  @ApiConfigApp({
-    summary: 'Set the daily open and lock times',
-    dataType: ReportWindowResponse,
-    roles: [Role.ADMIN],
-  })
-  @Put('window')
-  async setWindow(
-    @Req() { user }: AuthenticatedRequest,
-    @Body() body: SetWindowRequest,
-  ): Promise<ResponseAPI<ReportWindowResponse>> {
-    const data = await this.reports.setWindow(user, body);
-    return { message: ResponseMessage.UPDATE, data };
   }
 
   @ApiConfigApp({

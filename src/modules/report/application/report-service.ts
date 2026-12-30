@@ -8,7 +8,6 @@ import {
 } from '../../inspection/domain/inspection-schedule';
 import {
   defaultWindow,
-  isValidWindow,
   windowState,
   type WindowTimes,
 } from '../domain/report-window';
@@ -148,29 +147,35 @@ export class ReportService {
   }
 
   async window() {
-    return windowState(await this.windowSettings(), this.now());
-  }
-
-  async setWindow(actor: Actor, times: WindowTimes) {
-    if (actor.role !== Role.ADMIN) throw new ReportError('forbidden');
-    if (!isValidWindow(times)) throw new ReportError('invalid');
-    await this.store.saveWindow(actor.id, {
-      openTime: times.openTime,
-      lockTime: times.lockTime,
-      manualOpen: null,
-      manualAt: null,
-    });
-    return this.window();
+    return windowState(await this.windowSettings());
   }
 
   async setManual(actor: Actor, isOpen: boolean) {
     if (actor.role !== Role.ADMIN) throw new ReportError('forbidden');
-    await this.store.saveWindow(actor.id, {
-      ...(await this.windowSettings()),
-      manualOpen: isOpen,
-      manualAt: this.now(),
-    });
+    await this.store.updateWindow(
+      { manualOpen: isOpen, manualAt: this.now(), source: 'manual' },
+      actor.id,
+    );
     return this.window();
+  }
+
+  async applyAutomation(isOpen: boolean, at: Date) {
+    await this.store.updateWindow({
+      manualOpen: isOpen,
+      manualAt: at,
+      source: 'automation',
+    });
+  }
+
+  async setNextChange(at: Date | null) {
+    await this.store.updateWindow({ nextChangeAt: at });
+  }
+
+  async setTimes(times: WindowTimes) {
+    await this.store.updateWindow({
+      openTime: times.openTime,
+      lockTime: times.lockTime,
+    });
   }
 
   private async windowSettings() {
@@ -179,10 +184,9 @@ export class ReportService {
 
   async clock(): Promise<ReportClock> {
     const settings = await this.windowSettings();
-    const now = this.now();
     return {
-      today: this.vietnamDay(now),
-      isOpen: windowState(settings, now).isOpen,
+      today: this.vietnamDay(this.now()),
+      isOpen: windowState(settings).isOpen,
     };
   }
 }

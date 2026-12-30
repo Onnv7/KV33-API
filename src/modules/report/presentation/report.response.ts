@@ -173,5 +173,5 @@ export class ReportWindowResponse {
   @ApiProperty() lockTime: string;
   @ApiProperty() isOpen: boolean;
   @ApiProperty() manual: boolean;
-  @ApiProperty() nextChangeAt: string;
+  @ApiProperty({ type: String, nullable: true }) nextChangeAt: string | null;
 }

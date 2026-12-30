@@ -11,7 +11,7 @@ import type {
   SummaryQuery,
 } from '../application/report-port';
 import type { ReportClock } from '../domain/report-rules';
-import type { WindowSettings } from '../domain/report-window';
+import { defaultWindow, type WindowSettings } from '../domain/report-window';
 import {
   queryPending,
   queryReportGroups,
@@ -43,20 +43,27 @@ export class TypeOrmReportStore implements ReportStore {
     });
   }
 
-  async saveWindow(actorId: string, settings: WindowSettings) {
-    const { openTime, lockTime, manualOpen, manualAt } = settings;
-    await this.dataSource.manager.upsert(
-      ReportWindowEntity,
-      {
+  async updateWindow(changes: Partial<WindowSettings>, actorId?: string) {
+    const editor = actorId === undefined ? {} : { editedBy: { id: actorId } };
+    await this.dataSource.transaction(async (manager) => {
+      const exists = await manager.existsBy(ReportWindowEntity, {
         id: WINDOW_ID,
-        openTime,
-        lockTime,
-        manualOpen,
-        manualAt,
-        editedBy: { id: actorId },
-      },
-      ['id'],
-    );
+      });
+      if (exists) {
+        await manager.update(
+          ReportWindowEntity,
+          { id: WINDOW_ID },
+          { ...changes, ...editor },
+        );
+        return;
+      }
+      await manager.insert(ReportWindowEntity, {
+        ...defaultWindow,
+        ...changes,
+        ...editor,
+        id: WINDOW_ID,
+      });
+    });
   }
 
   save(

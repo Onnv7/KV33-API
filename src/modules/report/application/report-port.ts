@@ -140,7 +140,10 @@ export interface ReportStore {
     columnFacets: ColumnFacetRows<ReportFacetTotals>[];
   }>;
   findWindow(): Promise<WindowSettings | null>;
-  saveWindow(actorId: string, settings: WindowSettings): Promise<void>;
+  updateWindow(
+    changes: Partial<WindowSettings>,
+    actorId?: string,
+  ): Promise<void>;
   save(
     actor: Actor,
     inspectionId: string,
