@@ -18,7 +18,6 @@ describe('daily figures rules', () => {
   it.each([
     [Role.ADMIN, true, true],
     [Role.INSPECTION_OFFICER, true, true],
-    [Role.FIREFIGHTING_OFFICER, true, true],
     [Role.LEADER, true, false],
     [Role.DEPUTY, true, false],
     [null, false, false],
@@ -28,7 +27,7 @@ describe('daily figures rules', () => {
     expect(canWriteFigures(actor)).toBe(write);
   });
 
-  it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
+  it.each([Role.INSPECTION_OFFICER])(
     'allows %s to write only their own row today while open',
     (role) => {
       const actor = { ...inspector, role };
@@ -62,11 +61,7 @@ describe('daily figures rules', () => {
   );
 
   it('requires active accounts with a writer role', () => {
-    for (const role of [
-      Role.ADMIN,
-      Role.INSPECTION_OFFICER,
-      Role.FIREFIGHTING_OFFICER,
-    ]) {
+    for (const role of [Role.ADMIN, Role.INSPECTION_OFFICER]) {
       expect(validFiguresOfficer({ role, status: AccountStatus.ACTIVE })).toBe(
         true,
       );

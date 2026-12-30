@@ -24,7 +24,7 @@ import { FacilitySharePublicController } from './facility-share-public.controlle
 const facilityId = '8b869e3a-ab9f-4a77-9ce1-5a3ed02dadf8';
 const linkId = '1b869e3a-ab9f-4a77-9ce1-5a3ed02dadf8';
 const imageId = '2b869e3a-ab9f-4a77-9ce1-5a3ed02dadf8';
-const user = { id: 'viewer', role: Role.FIREFIGHTING_OFFICER };
+const user = { id: 'viewer', role: Role.INSPECTION_OFFICER };
 const token = 'a'.repeat(43);
 const publicPath = `/api/public/facility-share/${token}`;
 

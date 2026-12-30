@@ -22,7 +22,7 @@ it.each([
   [Role.LEADER, true, false],
   [Role.DEPUTY, true, false],
   [Role.INSPECTION_OFFICER, true, true],
-  [Role.FIREFIGHTING_OFFICER, true, true],
+  [Role.INSPECTION_OFFICER, true, true],
   [null, false, false],
 ])('checks access for %s', (role, reader, writer) => {
   const actor = { id: 'user', role };
@@ -30,7 +30,7 @@ it.each([
   expect(canWriteOutreach(actor)).toBe(writer);
 });
 
-it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
+it.each([Role.INSPECTION_OFFICER])(
   'restricts %s to their own rows today while open',
   (role) => {
     const actor = { id: mine.officerId, role };
@@ -92,7 +92,7 @@ it('allows an administrator to assign officers and edit historical rows after ho
   expect(
     validOutreachOfficer({
       status: AccountStatus.ACTIVE,
-      role: Role.FIREFIGHTING_OFFICER,
+      role: Role.INSPECTION_OFFICER,
     }),
   ).toBe(true);
   expect(

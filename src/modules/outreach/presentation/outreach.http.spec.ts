@@ -121,7 +121,7 @@ describe('outreach HTTP', () => {
         });
       if (id === 'inactive')
         return Promise.resolve({
-          role: Role.FIREFIGHTING_OFFICER,
+          role: Role.INSPECTION_OFFICER,
           status: AccountStatus.INACTIVE,
         });
       return Promise.resolve(null);
@@ -237,7 +237,7 @@ describe('outreach HTTP', () => {
     },
   );
 
-  it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
+  it.each([Role.INSPECTION_OFFICER])(
     'rejects outreach officer list for %s',
     async (reader) => {
       role = reader;
@@ -334,7 +334,7 @@ describe('outreach HTTP', () => {
     },
   );
 
-  it.each([Role.INSPECTION_OFFICER, Role.FIREFIGHTING_OFFICER])(
+  it.each([Role.INSPECTION_OFFICER])(
     'creates, updates and deletes own rows for %s',
     async (writer) => {
       role = writer;

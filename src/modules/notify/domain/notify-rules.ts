@@ -91,8 +91,7 @@ export function defaultReminders(
   role: Role | null,
   lockTime: string | null,
 ): Reminder[] {
-  const officer =
-    role === Role.INSPECTION_OFFICER || role === Role.FIREFIGHTING_OFFICER;
+  const officer = role === Role.INSPECTION_OFFICER;
   const leader =
     role === Role.ADMIN || role === Role.DEPUTY || role === Role.LEADER;
   const pendingTime =

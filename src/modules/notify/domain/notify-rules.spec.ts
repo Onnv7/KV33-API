@@ -74,7 +74,7 @@ describe('notify rules', () => {
       { kind: 'daily_stats', enabled: false, time: '18:00', daysBefore: 0 },
       { kind: 'word_report', enabled: false, time: '18:00', daysBefore: 0 },
     ]);
-    expect(defaultReminders(Role.FIREFIGHTING_OFFICER, null)[1].time).toBe(
+    expect(defaultReminders(Role.INSPECTION_OFFICER, null)[1].time).toBe(
       '17:30',
     );
     expect(

@@ -106,7 +106,7 @@ describe('figures HTTP', () => {
         officer: (id) => {
           const roles = {
             officer: active,
-            firefighter: { ...active, role: Role.FIREFIGHTING_OFFICER },
+            firefighter: { ...active, role: Role.INSPECTION_OFFICER },
             admin: { ...active, role: Role.ADMIN },
             inactive: { ...active, status: AccountStatus.INACTIVE },
             leader: { ...active, role: Role.LEADER },
@@ -199,21 +199,12 @@ describe('figures HTTP', () => {
     customValues: { [integer]: value },
   });
 
-  it.each([
-    Role.ADMIN,
-    Role.INSPECTION_OFFICER,
-    Role.FIREFIGHTING_OFFICER,
-    Role.LEADER,
-    Role.DEPUTY,
-  ])(
+  it.each([Role.ADMIN, Role.INSPECTION_OFFICER, Role.LEADER, Role.DEPUTY])(
     'returns every row, officer choices, and role-specific permissions for %s',
     async (reader) => {
       role = reader;
       const admin = reader === Role.ADMIN;
-      const writer =
-        admin ||
-        reader === Role.INSPECTION_OFFICER ||
-        reader === Role.FIREFIGHTING_OFFICER;
+      const writer = admin || reader === Role.INSPECTION_OFFICER;
       records.set(today, [
         {
           ...seed,

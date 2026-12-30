@@ -12,7 +12,7 @@ import {
 } from './facility-share-service';
 
 const owner = { id: 'owner', role: Role.INSPECTION_OFFICER };
-const creator = { id: 'creator', role: Role.FIREFIGHTING_OFFICER };
+const creator = { id: 'creator', role: Role.INSPECTION_OFFICER };
 const other = { id: 'other', role: Role.INSPECTION_OFFICER };
 const admin = { id: 'admin', role: Role.ADMIN };
 const now = new Date('2026-12-29T00:00:00.000Z');

@@ -14,11 +14,7 @@ import {
   type CustomValueChanges,
 } from '../../table-column/domain/table-column';
 
-export const outreachWriters = [
-  Role.ADMIN,
-  Role.INSPECTION_OFFICER,
-  Role.FIREFIGHTING_OFFICER,
-];
+export const outreachWriters = [Role.ADMIN, Role.INSPECTION_OFFICER];
 export const outreachReaders = [...outreachWriters, Role.LEADER, Role.DEPUTY];
 
 export type OutreachFailure = 'forbidden' | 'locked' | 'not-found' | 'invalid';

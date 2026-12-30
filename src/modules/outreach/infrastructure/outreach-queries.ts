@@ -30,13 +30,10 @@ import type {
 
 export async function queryOutreachOfficers(manager: EntityManager) {
   const accounts = await manager.getRepository(AccountEntity).find({
-    where: [
-      { status: AccountStatus.ACTIVE, role: { name: Role.INSPECTION_OFFICER } },
-      {
-        status: AccountStatus.ACTIVE,
-        role: { name: Role.FIREFIGHTING_OFFICER },
-      },
-    ],
+    where: {
+      status: AccountStatus.ACTIVE,
+      role: { name: Role.INSPECTION_OFFICER },
+    },
     relations: { profile: true },
     select: { id: true, profile: { firstName: true, lastName: true } },
     order: { profile: { lastName: 'ASC', firstName: 'ASC' } },

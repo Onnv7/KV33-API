@@ -14,6 +14,7 @@ import { createWards } from './create-wards';
 import { splitFacilityAppendix } from './split-facility-appendix';
 import { splitFacilityBuiltins } from './split-facility-builtins';
 import { typeOrmConfigAsync } from './typeorm.config';
+import { removeFirefightingRole } from './remove-firefighting-role';
 
 jest.mock('typeorm', () => ({ DataSource: jest.fn() }));
 jest.mock('./convert-penalties');
@@ -30,6 +31,8 @@ jest.mock('./create-facility-groups');
 jest.mock('./split-facility-builtins');
 jest.mock('./split-facility-appendix');
 jest.mock('./create-wards');
+jest.mock('./remove-firefighting-role');
+void removeFirefightingRole;
 
 it('converts facility columns after synchronization and report columns', async () => {
   const source = { initialize: jest.fn(), synchronize: jest.fn() };

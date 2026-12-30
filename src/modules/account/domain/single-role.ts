@@ -5,7 +5,6 @@ const rolesByRank = [
   Role.LEADER,
   Role.DEPUTY,
   Role.INSPECTION_OFFICER,
-  Role.FIREFIGHTING_OFFICER,
   Role.ADMIN,
 ];
 

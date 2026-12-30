@@ -27,7 +27,7 @@ import { FacilityPlanController } from './facility-plan.controller';
 const facilityId = '8b869e3a-ab9f-4a77-9ce1-5a3ed02dadf8';
 const path = `/api/facility/${facilityId}/plans`;
 const owner = { role: Role.INSPECTION_OFFICER, id: 'owner' };
-const viewer = { role: Role.FIREFIGHTING_OFFICER, id: 'viewer' };
+const viewer = { role: Role.INSPECTION_OFFICER, id: 'viewer' };
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const jpeg = Buffer.from([0xff, 0xd8, 0xff]);
 

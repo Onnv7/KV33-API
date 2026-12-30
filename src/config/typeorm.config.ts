@@ -12,6 +12,7 @@ import { convertFacilityStatus } from './convert-facility-status';
 import { createFacilityGroups } from './create-facility-groups';
 import { createWards } from './create-wards';
 import { splitFacilityAppendix } from './split-facility-appendix';
+import { removeFirefightingRole } from './remove-firefighting-role';
 import { splitFacilityBuiltins } from './split-facility-builtins';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
@@ -65,6 +66,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await splitFacilityBuiltins(dataSource);
     await splitFacilityAppendix(dataSource);
     await createWards(dataSource);
+    await removeFirefightingRole(dataSource);
     return dataSource;
   },
 
