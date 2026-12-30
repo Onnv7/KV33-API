@@ -6,6 +6,7 @@ import { inspectionToday } from './infrastructure/inspection-clock';
 
 @Module({
   controllers: [InspectionController],
+  exports: [InspectionService],
   providers: [
     TypeOrmInspectionStore,
     {

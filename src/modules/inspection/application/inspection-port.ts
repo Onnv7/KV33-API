@@ -20,6 +20,7 @@ export type InspectionListQuery = ScheduleSort & {
   page: number;
   pageSize: number;
   accountId?: string;
+  ids?: string[];
   key?: string;
   from?: string;
   to?: string;

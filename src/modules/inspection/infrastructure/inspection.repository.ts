@@ -72,12 +72,17 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       to,
       statuses: statusList,
       newestFirst,
+      ids,
     } = query;
     const { qb, latestDateSubquery } = this.scheduleQuery({
       accountId,
       from,
       to,
     });
+    if (ids)
+      qb.andWhere('inspection.id IN (:...ids)', {
+        ids: ids.length ? ids : [''],
+      });
     qb.leftJoinAndSelect('inspection.editedBy', 'editor')
       .leftJoinAndSelect('editor.profile', 'editorProfile')
       .leftJoinAndSelect('inspection.facility', 'facility')

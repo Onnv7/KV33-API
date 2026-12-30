@@ -1,0 +1,131 @@
+export const fieldKeys = [
+  'thang_kiem_tra',
+  'so_thong_bao',
+  'ngay_thong_bao',
+  'so_co_so',
+  'can_bo_lap',
+  'nguoi_ky',
+  'so_van_ban',
+  'ngay_ky',
+  'thang_ky',
+  'nam_ky',
+  'so_ke_hoach',
+  'ngay_ke_hoach',
+  'nam_ke_hoach_ap_dung',
+  'so_to_trinh',
+  'ngay_to_trinh',
+  'phuong',
+  'truong_doan',
+  'truong_doan_chuc_vu',
+  'pho_truong_doan',
+  'pho_truong_doan_chuc_vu',
+  'thanh_vien',
+  'thanh_vien_chuc_vu',
+  'pho_truong_phong_nhan',
+  'nguoi_soan',
+  'so_ban',
+  'can_bo_lien_he',
+  'sdt_lien_he',
+] as const;
+
+export type FieldKey = (typeof fieldKeys)[number];
+export type FieldValues = Record<FieldKey, string>;
+
+const transientKeys: readonly FieldKey[] = [
+  'thang_kiem_tra',
+  'so_co_so',
+  'can_bo_lap',
+  'ngay_ky',
+  'thang_ky',
+  'nam_ky',
+  'ngay_thong_bao',
+  'phuong',
+];
+
+export const rememberedKeys = fieldKeys.filter(
+  (key) => !transientKeys.includes(key),
+);
+
+export const templateKinds = ['thong_bao', 'danh_sach', 'quyet_dinh'] as const;
+export type TemplateKind = (typeof templateKinds)[number];
+
+export const bundledFileNames: Record<TemplateKind, string> = {
+  thong_bao: 'thong-bao.docx',
+  danh_sach: 'danh-sach.docx',
+  quyet_dinh: 'quyet-dinh.docx',
+};
+
+export const archiveEntryNames: Record<TemplateKind, string> = {
+  thong_bao: 'Thong_bao.docx',
+  danh_sach: 'Danh_sach.docx',
+  quyet_dinh: 'Quyet_dinh.docx',
+};
+
+export const maxTemplateSize = 5 * 1024 * 1024;
+export const maxValueLength = 500;
+export const maxInspections = 500;
+export const maxRows = 500;
+
+export type FacilityRow = {
+  name: string;
+  address: string;
+  time: string;
+  note: string;
+};
+
+export type GenerateCommand = {
+  inspectionIds: string[];
+  values: FieldValues;
+  rows: FacilityRow[];
+};
+
+export type StoredTemplate = {
+  file: Buffer;
+  fileName: string;
+  uploadedAt: Date;
+};
+
+export type TemplateSummary = {
+  kind: TemplateKind;
+  fileName: string;
+  uploadedAt: Date | null;
+  isDefault: boolean;
+};
+
+export type InspectionDocsFailure = 'invalid' | 'forbidden';
+
+export class InspectionDocsError extends Error {
+  constructor(
+    message: string,
+    readonly reason: InspectionDocsFailure = 'invalid',
+  ) {
+    super(message);
+  }
+}
+
+export function emptyValues(): FieldValues {
+  return Object.fromEntries(fieldKeys.map((key) => [key, ''])) as FieldValues;
+}
+
+export function rememberedValues(values: FieldValues) {
+  return Object.fromEntries(
+    rememberedKeys.map((key) => [key, values[key]]),
+  ) as Partial<FieldValues>;
+}
+
+export function documentValues(values: FieldValues, rows: FacilityRow[]) {
+  return {
+    ...values,
+    so_co_so: values.so_co_so.trim() || String(rows.length),
+  };
+}
+
+export function archiveName(month: string) {
+  const suffix = month
+    .trim()
+    .replace(/[\\/]/g, '-')
+    .replace(/[^\p{L}\p{N}._-]+/gu, '_');
+  return suffix
+    ? `Ho_so_dang_ky_kiem_tra_${suffix}.zip`
+    : 'Ho_so_dang_ky_kiem_tra.zip';
+}

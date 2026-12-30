@@ -89,6 +89,17 @@ export const ErrorResponseData = {
     subErrorCode: 761,
     subErrorMessage: 'Không tìm thấy tệp báo cáo Word.',
   },
+  INSPECTION_DOCS_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    subErrorCode: 800,
+    subErrorMessage: 'Thông tin hồ sơ đăng ký kiểm tra không hợp lệ.',
+  },
+  INSPECTION_DOCS_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    subErrorCode: 800,
+    subErrorMessage:
+      'Có lịch kiểm tra không tồn tại hoặc bạn không có quyền tạo hồ sơ.',
+  },
   TABLE_COLUMN_NOT_FOUND: {
     errorCode: ErrorCode.NOT_FOUND,
     subErrorCode: 740,

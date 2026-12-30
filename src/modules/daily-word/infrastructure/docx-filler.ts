@@ -77,7 +77,7 @@ type TextRange = {
 };
 type Substitution = { start: number; end: number; value: string };
 
-function replaceText(
+export function replaceText(
   paragraph: XmlElement,
   pattern: RegExp,
   valueOf: (match: RegExpMatchArray) => string,
@@ -193,7 +193,7 @@ export function clearTableMarkers(row: XmlElement) {
     replaceText(cell, tableMarker, () => '', false);
 }
 
-function setCell(cell: XmlElement, value: string, red: boolean) {
+export function setCell(cell: XmlElement, value: string, red: boolean) {
   const paragraphs = childrenOf(cell, 'w:p');
   const first = paragraphs[0] ?? element('w:p', []);
   if (!paragraphs.length) cell.children.push(first);

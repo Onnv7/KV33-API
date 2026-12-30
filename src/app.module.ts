@@ -89,6 +89,7 @@ import { AutomationRunEntity } from './database/entities/automation-run.entity';
 import { AutomationInfoCardEntity } from './database/entities/automation-info-card.entity';
 import { AutomationModule } from './modules/automation/automation.module';
 import { InspectionModule } from './modules/inspection/inspection.module';
+import { InspectionDocsModule } from './modules/inspection-docs/inspection-docs.module';
 import { InspectionRepository } from './modules/inspection/infrastructure/inspection.repository';
 import { InspectionRescheduleRepository } from './modules/inspection/infrastructure/inspection-reschedule.repository';
 
@@ -102,6 +103,7 @@ const childModuleList = [
   BatchModule,
   IndustryModule,
   InspectionModule,
+  InspectionDocsModule,
   ReportModule,
   PenaltyModule,
   OutreachModule,
