@@ -1,4 +1,12 @@
+import { validateImportRow } from './account-import-validation';
 import { Injectable } from '@nestjs/common';
+import { type EntityManager } from 'typeorm';
+import { AccountEntity } from '../../../database/entities/account.entity';
+import {
+  AccountImportError,
+  type ImportAccountRow,
+} from '../application/account-import';
+import { PRIMARY_ADMIN_USERNAME } from '../domain/primary-admin';
 import { Brackets } from 'typeorm';
 import { ProfileEntity } from '../../../database/entities/profile.entity';
 import { RoleEntity } from '../../../database/entities/role.entity';
@@ -16,6 +24,156 @@ import { AccountRepository } from './account.repository';
 @Injectable()
 export class TypeOrmAccountStore implements AccountStore {
   constructor(private readonly accounts: AccountRepository) {}
+
+  private async inspect(rows: ImportAccountRow[], manager: EntityManager) {
+    const usernames = rows.map((row) =>
+      typeof row.username === 'string' ? row.username.toLowerCase() : '',
+    );
+    const existing = usernames.filter(Boolean).length
+      ? await manager
+          .getRepository(AccountEntity)
+          .createQueryBuilder('account')
+          .leftJoinAndSelect('account.role', 'role')
+          .leftJoinAndSelect('account.profile', 'profile')
+          .where('LOWER(account.username) IN (:...usernames)', {
+            usernames: usernames.filter(Boolean),
+          })
+          .getMany()
+      : [];
+    const counts = new Map<string, number>();
+    usernames.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
+    return rows.map((row, index) => {
+      const target = existing.find(
+        (account) => account.username.toLowerCase() === usernames[index],
+      );
+      const error =
+        usernames[index] && (counts.get(usernames[index]) ?? 0) > 1
+          ? 'Duplicate username'
+          : validateImportRow(row, !target);
+      return {
+        row: index + 2,
+        action: target ? ('update' as const) : ('create' as const),
+        ...(error ? { error } : {}),
+        target,
+      };
+    });
+  }
+
+  async checkImport(rows: ImportAccountRow[]) {
+    const results = await this.inspect(rows, this.accounts.manager);
+    return results.map(({ row, action, error }) => ({
+      row,
+      action,
+      ...(error ? { error } : {}),
+    }));
+  }
+
+  async importRows(
+    actorId: string,
+    rows: ImportAccountRow[],
+    password: () => Promise<string>,
+  ) {
+    return this.accounts.manager.transaction(
+      'SERIALIZABLE',
+      async (manager) => {
+        const accounts = manager.getRepository(AccountEntity);
+        const activeAdmins = await accounts
+          .createQueryBuilder('account')
+          .innerJoin('account.role', 'role')
+          .where('role.name = :role AND account.status = :status', {
+            role: Role.ADMIN,
+            status: AccountStatus.ACTIVE,
+          })
+          .orderBy('account.id', 'ASC')
+          .setLock('pessimistic_write')
+          .getMany();
+        const checks = await this.inspect(rows, manager);
+        const errors = checks
+          .filter((item) => item.error)
+          .map(({ row, error }) => ({ row, message: error }));
+        if (errors.length) throw new AccountImportError(errors);
+        const profiles = manager.getRepository(ProfileEntity);
+        let adminCount = activeAdmins.length;
+        let created = 0;
+        let updated = 0;
+        for (const [index, row] of rows.entries()) {
+          const target = checks[index].target;
+          const { username, role, status, ...profile } = row;
+          if (!target) {
+            const entityRole = await manager.findOneByOrFail(RoleEntity, {
+              name: role,
+            });
+            const entityProfile = profiles.create({
+              ...profile,
+              ...profileContactColumns(profile),
+            });
+            await accounts.save(
+              accounts.create({
+                username,
+                password: await password(),
+                role: entityRole,
+                profile: entityProfile,
+                status: status ?? AccountStatus.ACTIVE,
+              }),
+            );
+            if (
+              role === Role.ADMIN &&
+              (status ?? AccountStatus.ACTIVE) === AccountStatus.ACTIVE
+            )
+              adminCount++;
+            created++;
+            continue;
+          }
+          const protectedAccount =
+            target.id === actorId ||
+            target.username.toLowerCase() ===
+              PRIMARY_ADMIN_USERNAME.toLowerCase();
+          const newRole = protectedAccount
+            ? target.role?.name
+            : (role ?? target.role?.name);
+          const newStatus = protectedAccount
+            ? target.status
+            : (status ?? target.status);
+          const wasAdmin =
+            target.role?.name === Role.ADMIN &&
+            target.status === AccountStatus.ACTIVE;
+          const isAdmin =
+            newRole === Role.ADMIN && newStatus === AccountStatus.ACTIVE;
+          if (wasAdmin && !isAdmin && adminCount === 1)
+            throw new AccountImportError([
+              {
+                row: index + 2,
+                message: 'At least one active administrator is required',
+              },
+            ]);
+          adminCount += Number(isAdmin) - Number(wasAdmin);
+          if (target.profile) {
+            await profiles.update(target.profile.id, {
+              ...profile,
+              ...profileContactColumns(profile),
+            });
+          } else {
+            target.profile = await profiles.save(
+              profiles.create({
+                firstName: '',
+                lastName: '',
+                ...profile,
+                ...profileContactColumns(profile),
+              }),
+            );
+          }
+          if (newRole && newRole !== target.role?.name)
+            target.role = await manager.findOneByOrFail(RoleEntity, {
+              name: newRole,
+            });
+          target.status = newStatus;
+          await accounts.save(target);
+          updated++;
+        }
+        return { created, updated };
+      },
+    );
+  }
 
   page(skip: number, take: number, { keyword, role, status }: AccountFilters) {
     const query = this.accounts

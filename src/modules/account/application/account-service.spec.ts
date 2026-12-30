@@ -24,6 +24,8 @@ const account: AccountRecord & { password: string } = {
 
 function setup() {
   const store = {
+    checkImport: jest.fn(),
+    importRows: jest.fn(),
     page: jest.fn<
       ReturnType<AccountStore['page']>,
       Parameters<AccountStore['page']>

@@ -1,3 +1,9 @@
+import type { Passwords } from '../../auth/application/auth-port';
+import {
+  AccountImportError,
+  assertImportRows,
+  normalizeImportRow,
+} from './account-import';
 import type { AccountStatus } from '../../../shared/domain/enums';
 import {
   AccountError,
@@ -29,7 +35,29 @@ function summary({
 }
 
 export class AccountService {
-  constructor(private readonly store: AccountStore) {}
+  constructor(
+    private readonly store: AccountStore,
+    private readonly passwords?: Pick<Passwords, 'hashDefault'>,
+  ) {}
+
+  async checkImport(rows: unknown) {
+    assertImportRows(rows);
+    return this.store.checkImport(rows.map(normalizeImportRow));
+  }
+
+  async importAccounts(actorId: string, rows: unknown) {
+    assertImportRows(rows);
+    const normalized = rows.map(normalizeImportRow);
+    const checks = await this.store.checkImport(normalized);
+    const errors = checks
+      .filter((item) => item.error)
+      .map(({ row, error }) => ({ row, message: error }));
+    if (errors.length) throw new AccountImportError(errors);
+    if (!this.passwords) throw new Error('Passwords provider missing');
+    return this.store.importRows(actorId, normalized, () =>
+      this.passwords.hashDefault(),
+    );
+  }
 
   async getAllAccounts({
     page,

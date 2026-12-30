@@ -1,3 +1,4 @@
+import type { ImportAccountRow, ImportCheckRow } from './account-import';
 import type { AccountStatus, Role } from '../../../shared/domain/enums';
 import type { ProfileUpdate } from '../../profile/application/profile-port';
 import type {
@@ -45,6 +46,12 @@ export interface AccountChange extends RoleOrStatusChange {
 }
 
 export interface AccountStore {
+  checkImport(rows: ImportAccountRow[]): Promise<ImportCheckRow[]>;
+  importRows(
+    actorId: string,
+    rows: ImportAccountRow[],
+    password: () => Promise<string>,
+  ): Promise<{ created: number; updated: number }>;
   page(
     offset: number,
     limit: number,

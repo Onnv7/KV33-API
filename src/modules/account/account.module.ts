@@ -1,3 +1,4 @@
+import { BcryptPasswords } from '../auth/infrastructure/bcrypt-passwords';
 import { TypeOrmAccountStore } from './infrastructure/typeorm-account-store';
 import { Module } from '@nestjs/common';
 import { AccountController } from './presentation/account.controller';
@@ -7,10 +8,12 @@ import { AccountService } from './application/account-service';
   controllers: [AccountController],
   providers: [
     TypeOrmAccountStore,
+    BcryptPasswords,
     {
       provide: AccountService,
-      inject: [TypeOrmAccountStore],
-      useFactory: (store: TypeOrmAccountStore) => new AccountService(store),
+      inject: [TypeOrmAccountStore, BcryptPasswords],
+      useFactory: (store: TypeOrmAccountStore, passwords: BcryptPasswords) =>
+        new AccountService(store, passwords),
     },
   ],
 })

@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
   UseFilters,
 } from '@nestjs/common';
@@ -16,9 +17,13 @@ import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import { ResponseAPI } from '../../../shared/http/response.model';
 import { AccountService } from '../application/account-service';
-import { AccountExceptionFilter } from './account.exception.filter';
+import {
+  AccountExceptionFilter,
+  AccountImportExceptionFilter,
+} from './account.exception.filter';
 import {
   AccountListQueryDto,
+  ImportAccountRequestDto,
   UpdateAccountDto,
   UpdateAccountStatusDto,
 } from './account.request';
@@ -29,7 +34,7 @@ import {
 import { SwaggerSummary } from './account.swagger';
 
 @ApiTags('ACCOUNT')
-@UseFilters(AccountExceptionFilter)
+@UseFilters(AccountExceptionFilter, AccountImportExceptionFilter)
 @Controller('account')
 export class AccountController extends AppController {
   constructor(
@@ -50,6 +55,27 @@ export class AccountController extends AppController {
     return {
       message: ResponseMessage.GET,
       data: await this.accountService.getAllAccounts(query),
+    };
+  }
+
+  @ApiConfigApp({ summary: 'Preview account import', roles: [Role.ADMIN] })
+  @Post('/import/check')
+  async checkImport(@Body() body: ImportAccountRequestDto) {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.accountService.checkImport(body.rows),
+    };
+  }
+
+  @ApiConfigApp({ summary: 'Import accounts', roles: [Role.ADMIN] })
+  @Post('/import')
+  async importAccounts(@Body() body: ImportAccountRequestDto) {
+    return {
+      message: ResponseMessage.UPDATE,
+      data: await this.accountService.importAccounts(
+        this.authContext.getAuthContext().user.id,
+        body.rows,
+      ),
     };
   }
 

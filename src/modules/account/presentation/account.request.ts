@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  Allow,
+  IsArray,
+  ArrayMaxSize,
+  ArrayMinSize,
   IsEnum,
   IsInt,
   IsOptional,
@@ -63,4 +67,39 @@ export class UpdateAccountStatusDto {
   @ApiProperty({ enum: AccountStatus, example: AccountStatus.INACTIVE })
   @IsEnum(AccountStatus)
   status: AccountStatus;
+}
+
+export class ImportAccountRowDto {
+  @ApiProperty({ minLength: 4, maxLength: 50 })
+  username: string;
+
+  @ApiPropertyOptional()
+  firstName?: string;
+
+  @ApiPropertyOptional()
+  lastName?: string;
+
+  @ApiPropertyOptional({ format: 'email' })
+  email?: string;
+
+  @ApiPropertyOptional()
+  phoneNumber?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  birthDate?: string;
+
+  @ApiPropertyOptional({ enum: Role })
+  role?: Role;
+
+  @ApiPropertyOptional({ enum: AccountStatus })
+  status?: AccountStatus;
+}
+
+export class ImportAccountRequestDto {
+  @ApiProperty({ type: [ImportAccountRowDto], minItems: 1, maxItems: 500 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
+  @Allow()
+  rows: unknown[];
 }

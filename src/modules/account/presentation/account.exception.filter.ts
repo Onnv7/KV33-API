@@ -1,3 +1,5 @@
+import type { Response } from 'express';
+import { AccountImportError } from '../application/account-import';
 import { ArgumentsHost, Catch, ExceptionFilter } from '@nestjs/common';
 import { ErrorResponseData } from '../../../shared/http/constants/response.constant';
 import { AppExceptionHandlerFilter } from '../../../shared/http/filters/exception.filter';
@@ -17,5 +19,16 @@ export class AccountExceptionFilter implements ExceptionFilter<AccountError> {
 
   catch(error: AccountError, host: ArgumentsHost) {
     this.appFilter.catch(new AppError(errorResponses[error.reason]), host);
+  }
+}
+
+@Catch(AccountImportError)
+export class AccountImportExceptionFilter implements ExceptionFilter<AccountImportError> {
+  catch(error: AccountImportError, host: ArgumentsHost) {
+    host
+      .switchToHttp()
+      .getResponse<Response>()
+      .status(400)
+      .json({ errors: error.errors });
   }
 }
