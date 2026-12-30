@@ -48,7 +48,7 @@ export type AutomaticJob = {
 
 export const jobPaths = {
   dailyWord: '/dashboard/settings/daily-word',
-  figuresRandom: '/dashboard/daily-report/random',
+  figuresRandom: '/dashboard/settings/figures-random',
   reportWindow: '/dashboard/settings/daily-report',
   zalo: '/dashboard/notify/zalo',
   zaloConfiguration: '/dashboard/notify/zalo/configuration',
