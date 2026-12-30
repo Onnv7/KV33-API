@@ -12,6 +12,9 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateBy,
+  ValidateIf,
+  isUUID,
 } from 'class-validator';
 import { SavePenaltyRequest } from '../../penalty/presentation/save-penalty.request';
 import {
@@ -80,6 +83,35 @@ export class PendingReportRequest extends FacetedPageRequest {
 }
 
 export class ReportListRequest extends FacetedPageRequest {
+  @ApiPropertyOptional({ description: 'A report column id or column:<uuid>' })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @ValidateBy({
+    name: 'isReportSortField',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'string' &&
+        ([
+          'facility',
+          'officer',
+          'type',
+          'report-dates',
+          'penalty',
+          'postponed',
+          'status',
+        ].includes(value) ||
+          (/^column:[\da-f-]{36}$/i.test(value) && isUUID(value.slice(7)))),
+    },
+  })
+  sortBy?: string;
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'] })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsIn(['asc', 'desc'])
+  sortDir?: 'asc' | 'desc';
+
+  @MultiValue('Contains filter: column id, colon, text value', 255)
+  text?: string[];
+
   @ApiPropertyOptional({ format: 'date' })
   @Allow()
   from?: string;

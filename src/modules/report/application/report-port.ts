@@ -69,6 +69,9 @@ export type ReportListQuery = FacetedReportPage & {
   penalty?: YesNo[];
   postponed?: YesNo[];
   facilityStatus?: string[];
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+  text?: string[];
 };
 
 export type StoredSchedule = {

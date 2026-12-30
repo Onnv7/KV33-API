@@ -38,6 +38,7 @@ import {
   withFacilitySourceValues,
 } from './facility-source-values';
 import { applyFacetFilters, selectFacets } from './facets';
+import { applyReportTextFilters, reportSortExpression } from './report-sort';
 import {
   inspectionVisitQuery,
   officerName,
@@ -348,6 +349,13 @@ export async function queryReports(
   if (filters.withoutPenalty) rows.andWhere('i.penalty_id IS NULL');
   filterReportFlags(rows, filters);
   const columns = await visibleColumns(manager, 'facility');
+  const reportColumns = await visibleColumns(manager, 'report');
+  applyReportTextFilters(rows, query.text, reportColumns, columns);
+  const sort = reportSortExpression(query.sortBy, reportColumns, columns, rows);
+  if (sort)
+    rows
+      .orderBy(sort, query.sortDir === 'desc' ? 'DESC' : 'ASC')
+      .addOrderBy('i.id', 'ASC');
   return selectPage(rows, filters, (row: RawReport) => reportOf(row, columns));
 }
 

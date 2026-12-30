@@ -6,7 +6,7 @@ import {
 import { filterableSourceKeys } from '../application/facets';
 import { anyOf } from './multi-value-filter';
 
-type SourceKey = (typeof facilitySourceKeys)[number];
+export type SourceKey = (typeof facilitySourceKeys)[number];
 
 function sourceExpressions<T extends ObjectLiteral>(
   query: SelectQueryBuilder<T>,
@@ -34,6 +34,14 @@ function sourceExpressions<T extends ObjectLiteral>(
     managementOfficer: `(SELECT COALESCE(NULLIF(TRIM(CONCAT_WS(' ', source_profile.first_name, source_profile.last_name)), ''), source_officer.username) FROM management_history source_history JOIN batch source_batch ON source_batch.id = source_history.batch_id JOIN account source_officer ON source_officer.id = source_history.account_id LEFT JOIN profile source_profile ON source_profile.id = source_officer.profile_id WHERE source_history.facility_id = ${facilityAlias}.id ORDER BY source_batch.number DESC, source_history.id DESC LIMIT 1)`,
   };
   return selects;
+}
+
+export function facilitySourceExpression<T extends ObjectLiteral>(
+  query: SelectQueryBuilder<T>,
+  key: SourceKey,
+  facilityAlias = 'facility',
+) {
+  return sourceExpressions(query, facilityAlias)[key];
 }
 
 export function addFacilitySourceSelects<T extends ObjectLiteral>(
