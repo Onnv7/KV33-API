@@ -39,14 +39,14 @@ export function reportSortExpression(
     ({ id: columnId }) => columnId === reportColumn?.sourceKey,
   );
   if (sourceColumn)
-    return `JSON_UNQUOTE(JSON_EXTRACT(facility.customValues, '${columnPath(sourceColumn)}'))`;
+    return `JSON_EXTRACT(facility.customValues, '${columnPath(sourceColumn)}')`;
   if (reportColumn)
-    return `JSON_UNQUOTE(JSON_EXTRACT(i.customValues, '${columnPath(reportColumn)}'))`;
+    return `JSON_EXTRACT(i.customValues, '${columnPath(reportColumn)}')`;
   const facilityColumn = facilityColumns.find(
     ({ id: columnId }) => columnId === id,
   );
   return facilityColumn
-    ? `JSON_UNQUOTE(JSON_EXTRACT(facility.customValues, '${columnPath(facilityColumn)}'))`
+    ? `JSON_EXTRACT(facility.customValues, '${columnPath(facilityColumn)}')`
     : undefined;
 }
 
