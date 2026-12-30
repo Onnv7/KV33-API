@@ -1,0 +1,46 @@
+import { Injectable } from '@nestjs/common';
+import { TypeOrmTemplateStore } from '../../daily-word/infrastructure/typeorm-template-store';
+import { TypeOrmNotifyStore } from '../../notify/infrastructure/typeorm-notify-store';
+import { ReportService } from '../../report/application/report-service';
+import type { JobSources } from '../application/automatic-job-service';
+import { reminderJobKinds } from '../domain/automatic-jobs';
+
+@Injectable()
+export class StoreJobSources implements JobSources {
+  constructor(
+    private readonly templates: TypeOrmTemplateStore,
+    private readonly reports: ReportService,
+    private readonly notifyStore: TypeOrmNotifyStore,
+  ) {}
+
+  async dailyWord() {
+    const template = await this.templates.find();
+    return {
+      autoTime: template?.autoTime ?? null,
+      lastAutoRun: template?.lastAutoRun ?? null,
+    };
+  }
+
+  async reportWindow() {
+    const { openTime, lockTime } = await this.reports.window();
+    return { openTime, lockTime };
+  }
+
+  async notify() {
+    const [settings, links, lastSends] = await Promise.all([
+      this.notifyStore.settings(),
+      this.notifyStore.links(),
+      this.notifyStore.latestSends(reminderJobKinds),
+    ]);
+    const active = links.filter((link) => link.account.active);
+    return {
+      enabled: settings.enabled && Boolean(settings.token),
+      mode: settings.mode,
+      lastPollAt: settings.lastPollAt,
+      lastError: settings.lastError,
+      linkedAccounts: active.length,
+      reminders: active.flatMap((link) => link.reminders),
+      lastSends,
+    };
+  }
+}

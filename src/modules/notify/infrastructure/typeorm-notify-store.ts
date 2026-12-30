@@ -495,6 +495,24 @@ export class TypeOrmNotifyStore implements NotifyStore {
     return { items, page, pageSize, totalItems };
   }
 
+  async latestSends(kinds: readonly string[]) {
+    const rows = await Promise.all(
+      kinds.map((kind) =>
+        this.database.manager.findOne(NotifyLogEntity, {
+          where: { channel, kind },
+          order: { at: 'DESC', id: 'DESC' },
+        }),
+      ),
+    );
+    return Object.fromEntries(
+      rows.flatMap((row) =>
+        row ? [[row.kind, { at: row.at, ok: row.ok, error: row.error }]] : [],
+      ),
+    ) as Partial<
+      Record<string, { at: Date; ok: boolean; error: string | null }>
+    >;
+  }
+
   async cleanup(logCutoff: Date, now: Date) {
     await Promise.all([
       this.database.manager.delete(NotifyLogEntity, {

@@ -69,6 +69,7 @@ import { OutreachModule } from './modules/outreach/outreach.module';
 import { FiguresModule } from './modules/figures/figures.module';
 import { DailyWordModule } from './modules/daily-word/daily-word.module';
 import { NotifyModule } from './modules/notify/notify.module';
+import { SettingsModule } from './modules/settings/settings.module';
 import { NotifyChannelEntity } from './database/entities/notify-channel.entity';
 import { NotifyCommandEntity } from './database/entities/notify-command.entity';
 import { NotifyLinkCodeEntity } from './database/entities/notify-link-code.entity';
@@ -99,6 +100,7 @@ const childModuleList = [
   FiguresModule,
   DailyWordModule,
   NotifyModule,
+  SettingsModule,
   CatalogModule,
   TableColumnModule,
   LocationModule,
