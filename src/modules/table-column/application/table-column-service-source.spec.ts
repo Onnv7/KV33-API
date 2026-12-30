@@ -66,3 +66,11 @@ it('rejects a changed source key', async () => {
     service.update('report', 'column', { sourceKey: 'field' }),
   ).rejects.toThrow(TableColumnError);
 });
+
+it('allows facility source columns on the inspection schedule', async () => {
+  const { service, save } = setup();
+  await service.add('schedule', { ...input, sourceKey: 'ward' });
+  expect(save).toHaveBeenCalledWith([
+    expect.objectContaining({ sourceKey: 'ward', type: 'TEXT' }),
+  ]);
+});

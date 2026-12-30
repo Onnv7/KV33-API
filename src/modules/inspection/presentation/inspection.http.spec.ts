@@ -60,11 +60,13 @@ describe('Inspection HTTP contract', () => {
     orderBy: jest.fn(),
     addOrderBy: jest.fn(),
     getMany: jest.fn(),
+    setLock: jest.fn(),
   };
   const repo = {
     createQueryBuilder: () => builder,
     create: (value: unknown) => value,
     save: jest.fn(),
+    findOneOrFail: jest.fn(),
   };
   const manager = {
     findOne: jest.fn(),
@@ -193,6 +195,7 @@ describe('Inspection HTTP contract', () => {
     builder.orderBy.mockReturnThis();
     builder.addOrderBy.mockReturnThis();
     builder.getMany.mockResolvedValue([]);
+    builder.setLock.mockReturnThis();
   });
   const post = (data: object = body) =>
     http()

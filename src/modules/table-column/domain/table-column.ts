@@ -17,6 +17,7 @@ export const columnTables = [
   'penalty',
   'outreach',
   'figures',
+  'schedule',
 ] as const;
 export type ColumnTable = (typeof columnTables)[number];
 

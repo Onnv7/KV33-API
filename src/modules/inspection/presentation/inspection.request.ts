@@ -1,6 +1,8 @@
 import { SwaggerBody } from './inspection.swagger';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import {
+  Allow,
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
@@ -115,6 +117,10 @@ class InspectionScheduleDto {
   @IsString()
   @MaxLength(MAX_NOTE_LENGTH)
   note?: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  scheduleValues?: CustomValueChanges;
 }
 
 export class CreateInspectionScheduleRequest {
@@ -170,6 +176,10 @@ export class UpdateInspectionScheduleRequest {
   @IsString()
   @MaxLength(MAX_NOTE_LENGTH)
   note?: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @Allow()
+  scheduleValues?: CustomValueChanges;
 }
 
 export class InspectionStatisticsRequest {

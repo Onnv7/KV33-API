@@ -6,6 +6,7 @@ import { InspectionRescheduleEntity } from '../../../database/entities/inspectio
 import { InspectionEntity } from '../../../database/entities/inspection.entity';
 
 import { InspectionRepository } from './inspection.repository';
+import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import {
   type Actor,
   type ScheduleChange,
@@ -101,12 +102,25 @@ export function scheduleWrites(inspections: InspectionRepository) {
       );
       await checkType(manager, typeId);
       const repository = manager.getRepository(InspectionEntity);
-      for (const { facilityId, day, note } of entries) {
+      for (const { facilityId, day, note, scheduleValues } of entries) {
         await checkDuplicate(manager, accountId, facilityId, day);
         await repository.save(
-          repository.create(
-            newSchedule(actorId, { accountId, facilityId, typeId, day, note }),
-          ),
+          repository.create({
+            ...newSchedule(actorId, {
+              accountId,
+              facilityId,
+              typeId,
+              day,
+              note,
+            }),
+            scheduleValues: await applyCustomValues(
+              manager,
+              'schedule',
+              null,
+              null,
+              scheduleValues ?? {},
+            ),
+          }),
         );
       }
     });
@@ -207,6 +221,15 @@ export function scheduleWrites(inspections: InspectionRepository) {
         });
       }
       const fields = {
+        ...(change.scheduleValues !== undefined && {
+          scheduleValues: await applyCustomValues(
+            manager,
+            'schedule',
+            id,
+            inspection.scheduleValues,
+            change.scheduleValues,
+          ),
+        }),
         editedBy: { id: actor.id },
         updatedAt: new Date(),
         ...(target !== owner && { account: { id: target } }),

@@ -25,7 +25,21 @@ export const aliases = {
   penalty: 'penalty',
   outreach: 'outreach',
   figures: 'figures',
+  schedule: 'inspection',
 } satisfies Record<ColumnTable, string>;
+
+const valueProperties = {
+  facility: 'customValues',
+  report: 'customValues',
+  penalty: 'customValues',
+  outreach: 'customValues',
+  figures: 'customValues',
+  schedule: 'scheduleValues',
+} satisfies Record<ColumnTable, string>;
+
+function storedValues(table: ColumnTable) {
+  return `${aliases[table]}.${valueProperties[table]}`;
+}
 
 export function isMultiple({ type }: TableColumn) {
   return type === 'MULTI_DROPLIST' || type === 'MULTI_SELECT';
@@ -57,7 +71,7 @@ export async function withColumnFacets<T extends { columns?: string[] }>(
 }
 
 export function columnValue({ table, column }: ColumnFacet) {
-  return `JSON_UNQUOTE(JSON_EXTRACT(${aliases[table]}.customValues, '${columnPath(column)}'))`;
+  return `JSON_UNQUOTE(JSON_EXTRACT(${storedValues(table)}, '${columnPath(column)}'))`;
 }
 
 export function applyColumnFilters<Entity extends ObjectLiteral>(
@@ -94,7 +108,7 @@ export function applyColumnFilters<Entity extends ObjectLiteral>(
             either.orWhere(`${columnValue(facet)} IS NULL`);
           } else if (isMultiple(column)) {
             either.orWhere(
-              `JSON_CONTAINS(${aliases[table]}.customValues, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
+              `JSON_CONTAINS(${storedValues(table)}, JSON_QUOTE(:${param}), '${columnPath(column)}') = 1`,
               { [param]: value },
             );
           } else {

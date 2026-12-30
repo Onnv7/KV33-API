@@ -24,6 +24,9 @@ export class InspectionEntity {
   @Column({ name: 'source_snapshot', type: 'json', nullable: true })
   sourceSnapshot: Record<string, CustomValue | null> | null;
 
+  @Column({ name: 'schedule_values', type: 'json', nullable: true })
+  scheduleValues: Record<string, CustomValue> | null;
+
   @Column({ name: 'custom_values', type: 'json', nullable: true })
   customValues: Record<string, CustomValue> | null;
 

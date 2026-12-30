@@ -3,6 +3,17 @@ import {
   visibleColumns,
   visibleValues,
 } from '../../table-column/infrastructure/column-filters';
+import {
+  isSourceColumn,
+  type CustomValues,
+  type TableColumn,
+} from '../../table-column/domain/table-column';
+import {
+  addFacilitySourceSelects,
+  withFacilitySourceValues,
+} from '../../report/infrastructure/facility-source-values';
+import { FacilityEntity } from '../../../database/entities/facility.entity';
+import type { EntityManager } from 'typeorm';
 import { officerRole } from './inspection-schedule-persistence';
 import { Injectable } from '@nestjs/common';
 
@@ -69,14 +80,28 @@ export class TypeOrmInspectionStore implements InspectionStore {
     const [inspections, totalItems] =
       await this.inspections.getInspectionScheduleList(query, today);
     const columns = await visibleColumns(this.inspections.manager, 'facility');
+    const scheduleColumns = await visibleColumns(
+      this.inspections.manager,
+      'schedule',
+      true,
+    );
+    const sources = await facilitySources(
+      this.inspections.manager,
+      scheduleColumns,
+      inspections.map((inspection) => inspection.facility.id),
+    );
     const schedules = inspections.map((inspection) => {
       const { id, name, streetName, neighborhood, ward } = inspection.facility;
       const latest = latestDate(inspection);
       return {
         id: inspection.id,
-        facilityValues: visibleValues(
-          inspection.facility.customValues,
-          columns,
+        facilityValues: withSources(
+          sources.get(id),
+          visibleValues(inspection.facility.customValues, columns),
+        ),
+        scheduleValues: visibleValues(
+          inspection.scheduleValues,
+          scheduleColumns.filter((column) => !isSourceColumn(column)),
         ),
         facility: {
           id,
@@ -114,6 +139,27 @@ export class TypeOrmInspectionStore implements InspectionStore {
     return importSchedules(this.inspections, actor, command);
   }
 }
+async function facilitySources(
+  manager: EntityManager,
+  columns: TableColumn[],
+  facilityIds: string[],
+) {
+  if (!facilityIds.length || !columns.some(isSourceColumn))
+    return new Map<string, object>();
+  const query = manager
+    .createQueryBuilder(FacilityEntity, 'facility')
+    .select('facility.id', 'facilityId')
+    .where('facility.id IN (:...facilityIds)', { facilityIds });
+  const rows = await addFacilitySourceSelects(query).getRawMany<{
+    facilityId: string;
+  }>();
+  return new Map<string, object>(rows.map((row) => [row.facilityId, row]));
+}
+
+function withSources(source: object | undefined, values: CustomValues | null) {
+  return source ? withFacilitySourceValues(source, values) : values;
+}
+
 function latestDate(inspection: InspectionEntity) {
   const dates = inspection.inspectionRescheduleList.map((entry) => entry.date);
   const latest = dates.reduce<Date | undefined>(

@@ -208,7 +208,7 @@ export class TableColumnService {
     const sourceKey = input.sourceKey ?? null;
     let sourceType: ColumnType | null = null;
     if (sourceKey !== null) {
-      if (!['report', 'penalty', 'outreach'].includes(table))
+      if (!['report', 'penalty', 'outreach', 'schedule'].includes(table))
         throw new TableColumnError('invalid');
       if (
         facilitySourceKeys.includes(

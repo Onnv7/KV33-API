@@ -1,4 +1,5 @@
 import { Role } from '../../../shared/domain/enums';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import {
   scheduleStatistics,
   type Actor,
@@ -46,6 +47,7 @@ export class InspectionService {
       canDelete: !deleteFailure(schedule, actor),
       facility: schedule.facility,
       facilityValues: schedule.facilityValues,
+      scheduleValues: schedule.scheduleValues,
       result: schedule.result,
       ...adminUpdate(actor.role, schedule.lastUpdate),
       type: schedule.type,
@@ -91,6 +93,7 @@ export class InspectionService {
       inspectionRegisterList: {
         facilityId: string;
         date: string;
+        scheduleValues?: CustomValueChanges;
         note?: string;
       }[];
     },
@@ -101,10 +104,15 @@ export class InspectionService {
     const accountId = admin ? command.accountId : actor.id;
     if (!accountId?.trim()) throw new InspectionError('invalid');
     const entries = command.inspectionRegisterList.map(
-      ({ facilityId, date, note }) => {
+      ({ facilityId, date, note, scheduleValues }) => {
         const day = parseInspectionDay(date.slice(0, 10));
         if (!day) throw new InspectionError('invalid-date');
-        return { facilityId, day, note: note?.trim() || undefined };
+        return {
+          facilityId,
+          day,
+          note: note?.trim() || undefined,
+          scheduleValues,
+        };
       },
     );
     await this.store.register({

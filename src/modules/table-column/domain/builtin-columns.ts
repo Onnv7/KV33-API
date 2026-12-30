@@ -89,6 +89,18 @@ export const builtinColumns = {
     builtin('updated', 'Cập nhật cuối'),
   ],
   figures: [builtin('officer', 'Cán bộ', true)],
+  schedule: [
+    builtin('facilityName', 'Tên cơ sở', true),
+    builtin('pc07Code', 'Mã PC07'),
+    builtin('streetName', 'Số nhà/đường'),
+    builtin('neighborhood', 'Khu phố'),
+    builtin('ward', 'Phường'),
+    builtin('officer', 'Cán bộ kiểm tra'),
+    builtin('inspectionDate', 'Ngày kiểm tra'),
+    builtin('inspectionType', 'Loại kiểm tra'),
+    builtin('status', 'Trạng thái'),
+    builtin('note', 'Ghi chú'),
+  ],
 } satisfies Record<ColumnTable, ReturnType<typeof builtin>[]>;
 
 export function defaultColumns(table: ColumnTable): TableColumn[] {

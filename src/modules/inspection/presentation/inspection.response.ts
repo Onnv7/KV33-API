@@ -39,6 +39,10 @@ class InspectionScheduleItem {
     string,
     unknown
   > | null;
+  @ApiProperty({ type: Object, nullable: true }) scheduleValues: Record<
+    string,
+    unknown
+  > | null;
   @ApiProperty({ required: false }) lastUpdate?: LastUpdate;
   @ApiProperty({ nullable: true }) result: InspectionResult | null;
   @ApiProperty()

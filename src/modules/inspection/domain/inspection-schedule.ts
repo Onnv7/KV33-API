@@ -1,4 +1,7 @@
-import type { CustomValues } from '../../table-column/domain/table-column';
+import type {
+  CustomValueChanges,
+  CustomValues,
+} from '../../table-column/domain/table-column';
 import { Role, InspectionStatus } from '../../../shared/domain/enums';
 
 import type { LastUpdate } from '../../../shared/domain/last-update';
@@ -24,6 +27,7 @@ export type ScheduleChange = {
   day?: string;
   typeId?: string;
   note?: string;
+  scheduleValues?: CustomValueChanges;
 };
 
 type ScheduleFailure = 'forbidden' | 'reported';
@@ -91,6 +95,7 @@ export type StoredInspectionSchedule = ScheduleState & {
   id: string;
   facility: InspectionFacility;
   facilityValues: CustomValues | null;
+  scheduleValues: CustomValues | null;
   type: { id: string; name: string };
   registrationNote: string | null;
   inspectionDate?: Date;

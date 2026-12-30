@@ -12,6 +12,7 @@ export const dataTables = {
   penalty: 'penalty',
   outreach: 'outreach',
   figures: 'daily_figures',
+  schedule: 'inspection',
 } satisfies Record<ColumnTable, string>;
 
 const keptRows = {
@@ -20,6 +21,16 @@ const keptRows = {
   penalty: 'TRUE',
   outreach: 'TRUE',
   figures: 'TRUE',
+  schedule: 'TRUE',
+} satisfies Record<ColumnTable, string>;
+
+export const valueColumns = {
+  facility: 'custom_values',
+  report: 'custom_values',
+  penalty: 'custom_values',
+  outreach: 'custom_values',
+  figures: 'custom_values',
+  schedule: 'schedule_values',
 } satisfies Record<ColumnTable, string>;
 
 export function columnPath({ id }: TableColumn) {
@@ -41,7 +52,7 @@ export async function hasSameValue(
 ) {
   const stored = comparable(
     column,
-    'JSON_UNQUOTE(JSON_EXTRACT(custom_values, ?))',
+    `JSON_UNQUOTE(JSON_EXTRACT(${valueColumns[table]}, ?))`,
   );
   const rows = await manager.query<unknown[]>(
     `SELECT id FROM \`${dataTables[table]}\` WHERE ${keptRows[table]} AND ${stored} = ${comparable(column, 'CONVERT(? USING utf8mb4)')} COLLATE utf8mb4_bin AND NOT (id <=> ?) LIMIT 1`,
@@ -86,9 +97,10 @@ export async function columnConflicts(
     return { duplicates: [], outOfRange: Number(total) };
   }
   const path = columnPath(column);
+  const stored = valueColumns[table];
   const { unique, min, max, maxLength } = column.rules;
-  const source = `FROM \`${dataTables[table]}\` WHERE ${keptRows[table]} AND JSON_CONTAINS_PATH(custom_values, 'one', ?) = 1`;
-  const text = 'JSON_UNQUOTE(JSON_EXTRACT(custom_values, ?))';
+  const source = `FROM \`${dataTables[table]}\` WHERE ${keptRows[table]} AND JSON_CONTAINS_PATH(${stored}, 'one', ?) = 1`;
+  const text = `JSON_UNQUOTE(JSON_EXTRACT(${stored}, ?))`;
 
   const duplicates = unique
     ? await manager.query<{ value: string }[]>(
@@ -98,8 +110,8 @@ export async function columnConflicts(
     : [];
 
   const limits = [
-    { check: 'JSON_EXTRACT(custom_values, ?) < ?', bound: min },
-    { check: 'JSON_EXTRACT(custom_values, ?) > ?', bound: max },
+    { check: `JSON_EXTRACT(${stored}, ?) < ?`, bound: min },
+    { check: `JSON_EXTRACT(${stored}, ?) > ?`, bound: max },
     { check: `CHAR_LENGTH(${text}) > ?`, bound: maxLength },
   ].filter(({ bound }) => bound !== undefined);
   if (!limits.length) {

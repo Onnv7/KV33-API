@@ -7,6 +7,7 @@ import { customColumn } from '../../table-column/infrastructure/apply-custom-val
 import {
   columnPath,
   dataTables,
+  valueColumns,
 } from '../../table-column/infrastructure/column-rows';
 import { columnRows } from '../../table-column/infrastructure/table-column-lock';
 import {
@@ -72,7 +73,7 @@ export async function selectColumnFacets<
     let value = columnValue(facet);
     if (isMultiple(column)) {
       query.leftJoin(
-        `(SELECT stored_row.id AS rowId, choice.optionId FROM \`${dataTables[table]}\` stored_row, JSON_TABLE(stored_row.custom_values, '${columnPath(column)}[*]' COLUMNS (optionId VARCHAR(36) PATH '$')) choice)`,
+        `(SELECT stored_row.id AS rowId, choice.optionId FROM \`${dataTables[table]}\` stored_row, JSON_TABLE(stored_row.${valueColumns[table]}, '${columnPath(column)}[*]' COLUMNS (optionId VARCHAR(36) PATH '$')) choice)`,
         'columnChoice',
         `columnChoice.rowId = ${aliases[table]}.id`,
       );

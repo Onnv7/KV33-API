@@ -1,4 +1,5 @@
 import type { InspectionStatus } from '../../../shared/domain/enums';
+import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import type {
   Actor,
   StatisticsRow,
@@ -25,6 +26,7 @@ type RegistrationEntry = {
   facilityId: string;
   day: string;
   note?: string;
+  scheduleValues?: CustomValueChanges;
 };
 
 export type RegistrationCommand = {

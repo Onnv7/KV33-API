@@ -16,7 +16,12 @@ import type {
 } from '../domain/table-column';
 import { facilitySourceKeys } from '../domain/table-column';
 import { customColumn } from './apply-custom-values';
-import { columnConflicts, columnPath, dataTables } from './column-rows';
+import {
+  columnConflicts,
+  columnPath,
+  dataTables,
+  valueColumns,
+} from './column-rows';
 import {
   columnRows,
   initializeTableColumnLock,
@@ -29,6 +34,7 @@ const filledRows = {
   penalty: 'TRUE',
   outreach: 'TRUE',
   figures: 'TRUE',
+  schedule: 'TRUE',
 } satisfies Record<ColumnTable, string>;
 
 export function effectiveColumns(
@@ -93,17 +99,17 @@ async function columnUsage(
   const path = columnPath(column);
   const counts = column.options.map(
     (_, index) =>
-      `SUM(JSON_CONTAINS(custom_values, JSON_QUOTE(?), ?)) AS option_${index}`,
+      `SUM(JSON_CONTAINS(${valueColumns[table]}, JSON_QUOTE(?), ?)) AS option_${index}`,
   );
   const select = ['COUNT(*) AS usageCount', ...counts].join(', ');
   const [usage] = await manager.query<Record<string, string | number | null>[]>(
-    `SELECT ${select} FROM \`${dataTables[table]}\` WHERE JSON_CONTAINS_PATH(custom_values, 'one', ?) = 1`,
+    `SELECT ${select} FROM \`${dataTables[table]}\` WHERE JSON_CONTAINS_PATH(${valueColumns[table]}, 'one', ?) = 1`,
     [...column.options.flatMap(({ id }) => [id, path]), path],
   );
   const [{ emptyCount }] = await manager.query<
     { emptyCount: string | number }[]
   >(
-    `SELECT COUNT(*) AS emptyCount FROM \`${dataTables[table]}\` WHERE ${filledRows[table]} AND COALESCE(JSON_CONTAINS_PATH(custom_values, 'one', ?), 0) = 0`,
+    `SELECT COUNT(*) AS emptyCount FROM \`${dataTables[table]}\` WHERE ${filledRows[table]} AND COALESCE(JSON_CONTAINS_PATH(${valueColumns[table]}, 'one', ?), 0) = 0`,
     [path],
   );
   if (table === 'facility' && column.role === 'facilityStatus') {
@@ -148,7 +154,8 @@ export class TypeOrmTableColumnStore implements TableColumnStore, OnModuleInit {
   async list(table: ColumnTable) {
     const rows = await columnRows(this.dataSource.manager, table).getMany();
     const columns = effectiveColumns(table, rows).map(publicColumn);
-    if (!['penalty', 'report', 'outreach'].includes(table)) return columns;
+    if (!['penalty', 'report', 'outreach', 'schedule'].includes(table))
+      return columns;
     const facility = await columnRows(this.dataSource.manager, 'facility')
       .andWhere('column.builtinKey IS NULL')
       .andWhere('column.hidden = 0')
