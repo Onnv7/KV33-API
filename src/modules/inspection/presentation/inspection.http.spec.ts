@@ -200,6 +200,11 @@ describe('Inspection HTTP contract', () => {
       .send(data);
   const patch = (data: object) => http().patch(item).send(data);
   const remove = () => http().delete(item);
+  const invalid = ({ body: response }: request.Response) => {
+    expect(response).toMatchObject({
+      error: { errorCode: ErrorResponseData.DATA_SEND_INVALID.errorCode },
+    });
+  };
   const error =
     (code: number) =>
     ({ body: response }: request.Response) => {
@@ -426,6 +431,23 @@ describe('Inspection HTTP contract', () => {
       });
       expect(repo.save).not.toHaveBeenCalled();
     });
+    it('rejects an officer importing facilities managed by someone else', async () => {
+      setup({ f: 'b' });
+      const res = await send([input]).expect(200);
+      expect(res.body).toMatchObject({
+        data: { created: 0, errors: [{ index: 0, reason: 'unmanaged' }] },
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+    it('imports for the managing officer when the actor is admin', async () => {
+      currentRole = Role.ADMIN;
+      setup({ f: 'b' });
+      const res = await send([input]).expect(200);
+      expect(res.body).toMatchObject({ data: { created: 1, errors: [] } });
+      expect(repo.save.mock.calls).toMatchObject([
+        [[{ account: { id: 'b' }, facility: { id: 'f' } }]],
+      ]);
+    });
     it('reports unavailable managers and existing schedules for admins', async () => {
       currentRole = Role.ADMIN;
       setup({ f: 'b', g: null, h: 'inactive', j: 'other' });
@@ -468,9 +490,32 @@ describe('Inspection HTTP contract', () => {
     await post().expect(201);
     expect(repo.save).toHaveBeenCalledTimes(1);
   });
-  it('rejects another manager’s facility', async () => {
+  it('forbids an officer registering a facility they do not manage', async () => {
     owner = 'v';
-    await post().expect(error(722));
+    await post()
+      .expect(403)
+      .expect(error(ErrorResponseData.INSPECTION_FORBIDDEN.subErrorCode));
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+  it('forbids an officer when any facility in the request is unmanaged', async () => {
+    manager.find.mockResolvedValue([
+      {
+        id: 'f',
+        managementHistoryList: [
+          { batch: { id: 'batch' }, account: { id: 'u' } },
+        ],
+      },
+      {
+        id: 'g',
+        managementHistoryList: [
+          { batch: { id: 'batch' }, account: { id: 'v' } },
+        ],
+      },
+    ]);
+    await post({
+      ...body,
+      inspectionRegisterList: [entry, { ...entry, facilityId: 'g' }],
+    }).expect(403);
     expect(repo.save).not.toHaveBeenCalled();
   });
   it('registers for an officer as admin', async () => {
@@ -480,6 +525,24 @@ describe('Inspection HTTP contract', () => {
       [{ account: { id: 'v' }, editedBy: { id: 'u' } }],
     ]);
   });
+  it('lets admin register any facility of the batch for any officer', async () => {
+    currentRole = Role.ADMIN;
+    owner = 'x';
+    await post({ ...body, accountId: 'v' }).expect(201);
+    expect(repo.save.mock.calls).toMatchObject([
+      [{ account: { id: 'v' }, facility: { id: 'f' } }],
+    ]);
+  });
+  it('rejects an unknown account for admin as invalid', async () => {
+    currentRole = Role.ADMIN;
+    manager.findOne.mockImplementation((entity: unknown) =>
+      entity === BatchEntity ? { id: 'batch' } : null,
+    );
+    await post({ ...body, accountId: 'missing' })
+      .expect(400)
+      .expect(invalid);
+    expect(repo.save).not.toHaveBeenCalled();
+  });
   it('requires an officer for admin', async () => {
     currentRole = Role.ADMIN;
     await post().expect(400);
@@ -487,7 +550,10 @@ describe('Inspection HTTP contract', () => {
   it('rejects non-officers', async () => {
     currentRole = Role.ADMIN;
     manager.exists.mockResolvedValue(false);
-    await post({ ...body, accountId: 'v' }).expect(400);
+    await post({ ...body, accountId: 'v' })
+      .expect(400)
+      .expect(invalid);
+    expect(repo.save).not.toHaveBeenCalled();
   });
   it('rejects registering for another officer', async () => {
     await post({ ...body, accountId: 'v' }).expect(403);

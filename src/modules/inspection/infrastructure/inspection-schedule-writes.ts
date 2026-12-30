@@ -14,6 +14,7 @@ import {
 } from '../domain/inspection-schedule';
 import {
   InspectionError,
+  type InspectionFailure,
   type RegistrationCommand,
 } from '../application/inspection-port';
 import { scheduleDay } from './inspection-clock';
@@ -32,13 +33,14 @@ export function scheduleWrites(inspections: InspectionRepository) {
     facilityIds: string[],
     accountId: string,
     admin: boolean,
+    denied: InspectionFailure = 'unmanaged',
   ) {
     const managers = await facilityManagers(manager, facilityIds);
     for (const id of facilityIds) {
       const owners = managers.get(id);
       if (!owners) throw new InspectionError('facility-unavailable');
       if (!admin && !owners.includes(accountId))
-        throw new InspectionError('unmanaged');
+        throw new InspectionError(denied);
     }
   }
 
@@ -84,13 +86,18 @@ export function scheduleWrites(inspections: InspectionRepository) {
     entries,
   }: RegistrationCommand) {
     await inspections.manager.transaction(async (manager) => {
-      const account = await lockAccount(manager, accountId);
+      const account = await manager.findOne(AccountEntity, {
+        where: { id: accountId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!account) throw new InspectionError('invalid');
       await checkOfficer(manager, account);
       await checkFacilities(
         manager,
         [...new Set(entries.map((e) => e.facilityId))],
         accountId,
         admin,
+        'schedule-forbidden',
       );
       await checkType(manager, typeId);
       const repository = manager.getRepository(InspectionEntity);
