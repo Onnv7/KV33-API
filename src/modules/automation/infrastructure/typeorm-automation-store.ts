@@ -1,14 +1,28 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, In, LessThan, QueryFailedError } from 'typeorm';
+import { DataSource, In, LessThan, Not, QueryFailedError } from 'typeorm';
+import { AutomationChainEntity } from '../../../database/entities/automation-chain.entity';
 import { AutomationNodeEntity } from '../../../database/entities/automation-node.entity';
 import { AutomationRunEntity } from '../../../database/entities/automation-run.entity';
 import type { AutomationStore } from '../application/automation-port';
 import {
   nodeTypes,
+  type AutomationChain,
   type AutomationRun,
   type NodeRecord,
   type NodeType,
 } from '../domain/automation';
+
+function toChain(entity: AutomationChainEntity): AutomationChain {
+  return {
+    id: entity.id,
+    name: entity.name,
+    x: entity.x,
+    y: entity.y,
+    width: entity.width,
+    height: entity.height,
+    collapsed: entity.collapsed,
+  };
+}
 
 function toRun(entity: AutomationRunEntity): AutomationRun {
   return {
@@ -25,6 +39,7 @@ function toRecord(entity: AutomationNodeEntity): NodeRecord {
   return {
     id: entity.id,
     type: entity.type,
+    chainId: entity.chainId,
     enabled: entity.enabled,
     runOnFailure: entity.runOnFailure,
     timing: entity.timing,
@@ -53,14 +68,41 @@ export class TypeOrmAutomationStore implements AutomationStore {
     return rows.map(toRecord);
   }
 
-  async replaceNodes(nodes: NodeRecord[], actorId: string) {
+  async chains() {
+    const rows = await this.dataSource.manager.find(AutomationChainEntity, {
+      order: { y: 'ASC', x: 'ASC' },
+    });
+    return rows.map(toChain);
+  }
+
+  async saveGraph(
+    chains: AutomationChain[],
+    nodes: NodeRecord[],
+    actorId: string,
+  ) {
+    const updatedBy = { id: actorId };
     await this.dataSource.transaction(async (manager) => {
-      await manager.clear(AutomationNodeEntity);
-      if (nodes.length === 0) return;
-      await manager.insert(
-        AutomationNodeEntity,
-        nodes.map((node) => ({ ...node, updatedBy: { id: actorId } })),
-      );
+      await manager
+        .createQueryBuilder()
+        .delete()
+        .from(AutomationNodeEntity)
+        .execute();
+      const stale = manager
+        .createQueryBuilder()
+        .delete()
+        .from(AutomationChainEntity);
+      const ids = chains.map((chain) => chain.id);
+      await (ids.length ? stale.where({ id: Not(In(ids)) }) : stale).execute();
+      if (chains.length)
+        await manager.save(
+          AutomationChainEntity,
+          chains.map((chain) => ({ ...chain, updatedBy })),
+        );
+      if (nodes.length)
+        await manager.insert(
+          AutomationNodeEntity,
+          nodes.map((node) => ({ ...node, updatedBy })),
+        );
     });
   }
 

@@ -13,6 +13,7 @@ import {
   type Timing,
 } from '../../modules/automation/domain/automation';
 import { AccountEntity } from './account.entity';
+import { AutomationChainEntity } from './automation-chain.entity';
 
 @Entity('automation_node')
 export class AutomationNodeEntity {
@@ -21,6 +22,16 @@ export class AutomationNodeEntity {
 
   @Column({ type: 'enum', enum: nodeTypes, unique: true })
   type: NodeType;
+
+  @Column({ name: 'chain_id', type: 'varchar', length: 36, nullable: true })
+  chainId: string | null;
+
+  @ManyToOne(() => AutomationChainEntity, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'chain_id' })
+  chain: AutomationChainEntity | null;
 
   @Column({ default: true })
   enabled: boolean;

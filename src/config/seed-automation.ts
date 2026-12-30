@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { DataSource, EntityManager } from 'typeorm';
 import {
   allWeekdays,
+  nodeTypes,
   type AutomationNode,
   type NodeType,
+  type Timing,
 } from '../modules/automation/domain/automation';
 
 const MINUTE = 60_000;
@@ -12,6 +14,12 @@ const VIETNAM_OFFSET = 7 * 60 * MINUTE;
 const WINDOW_ID = 1;
 const COLUMN_GAP = 260;
 const ROW_GAP = 160;
+const CHAIN_PADDING = 20;
+const CHAIN_HEADER = 40;
+const CHAIN_WIDTH = 320;
+const CHAIN_HEIGHT = 160;
+const CARD_WIDTH = 220;
+const CARD_HEIGHT = 96;
 
 type WindowRow = {
   open_time: string;
@@ -76,6 +84,7 @@ function fixedNode(
   return {
     id: randomUUID(),
     type,
+    chainId: null,
     enabled,
     runOnFailure: type === 'report_open' || type === 'report_lock',
     timing: { mode: 'fixed', time, weekdays },
@@ -141,6 +150,7 @@ async function seedNodes(
   const zalo: AutomationNode = {
     id: randomUUID(),
     type: 'zalo_word_link',
+    chainId: null,
     enabled: recipients.length > 0,
     runOnFailure: false,
     timing: { mode: 'after', parentId: daily.id, delayMinutes: 0 },
@@ -203,7 +213,150 @@ async function seedWindow(
   );
 }
 
+type NodeRow = {
+  id: string;
+  type: NodeType;
+  timing: unknown;
+  x: number;
+  y: number;
+};
+type ChainNode = {
+  id: string;
+  type: NodeType;
+  timing: Timing;
+  x: number;
+  y: number;
+};
+
+function timingOf(value: unknown): Timing {
+  return (typeof value === 'string' ? JSON.parse(value) : value) as Timing;
+}
+
+function rootOf(node: ChainNode, byId: Map<string, ChainNode>) {
+  const seen = new Set<string>();
+  let current: ChainNode | undefined = node;
+  while (current && current.timing.mode === 'after' && !seen.has(current.id)) {
+    seen.add(current.id);
+    current = byId.get(current.timing.parentId);
+  }
+  return current?.timing.mode === 'fixed' ? current : undefined;
+}
+
+function chainName(root: ChainNode, used: Set<string>) {
+  const base = `Chuỗi ${root.timing.mode === 'fixed' ? root.timing.time : ''}`;
+  let name = base;
+  for (let index = 2; used.has(name.toLocaleLowerCase('vi')); index += 1)
+    name = `${base} (${index})`;
+  used.add(name.toLocaleLowerCase('vi'));
+  return name;
+}
+
+async function detach(manager: EntityManager, nodes: ChainNode[]) {
+  for (const node of nodes) {
+    node.timing = { mode: 'fixed', time: '07:00', weekdays: allWeekdays };
+    await manager.query('UPDATE automation_node SET timing = ? WHERE id = ?', [
+      JSON.stringify(node.timing),
+      node.id,
+    ]);
+  }
+}
+
+async function chainNodes(
+  manager: EntityManager,
+  nodes: ChainNode[],
+  now: Date,
+) {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const orphans = nodes.filter(
+    (node) => node.timing.mode === 'after' && !byId.has(node.timing.parentId),
+  );
+  await detach(manager, orphans);
+  await detach(
+    manager,
+    nodes.filter((node) => node.timing.mode === 'after' && !rootOf(node, byId)),
+  );
+  const groups = new Map<ChainNode, ChainNode[]>();
+  for (const node of nodes) {
+    if (node.timing.mode !== 'after') continue;
+    const root = rootOf(node, byId);
+    if (!root) continue;
+    groups.set(root, [...(groups.get(root) ?? [root]), node]);
+  }
+  const used = new Set<string>();
+  for (const [root, members] of groups) {
+    const x = root.x - CHAIN_PADDING;
+    const y = root.y - CHAIN_HEADER;
+    const right = Math.max(...members.map((node) => node.x - x));
+    const bottom = Math.max(...members.map((node) => node.y - y));
+    const chainId = randomUUID();
+    await manager.query(
+      `INSERT INTO automation_chain (id, name, x, y, width, height, collapsed)
+       VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [
+        chainId,
+        chainName(root, used),
+        x,
+        y,
+        Math.max(CHAIN_WIDTH, right + CARD_WIDTH + CHAIN_PADDING),
+        Math.max(CHAIN_HEIGHT, bottom + CARD_HEIGHT + CHAIN_PADDING),
+      ],
+    );
+    for (const node of members)
+      await manager.query(
+        'UPDATE automation_node SET chain_id = ?, x = ?, y = ? WHERE id = ?',
+        [chainId, node.x - x, node.y - y, node.id],
+      );
+  }
+  const types = new Set(nodes.map((node) => node.type));
+  for (const type of nodeTypes.filter((item) => !types.has(item)))
+    await manager.query(
+      `INSERT INTO automation_node
+         (id, type, chain_id, enabled, run_on_failure, timing_changed_at, timing, config, x, y)
+       VALUES (?, ?, NULL, 0, ?, ?, ?, ?, 0, 0)`,
+      [
+        randomUUID(),
+        type,
+        type === 'report_open' || type === 'report_lock',
+        now,
+        JSON.stringify({ mode: 'fixed', time: '07:00', weekdays: allWeekdays }),
+        JSON.stringify(
+          type === 'zalo_word_link' ? { roles: [], accountIds: [] } : {},
+        ),
+      ],
+    );
+}
+
+export async function migrateAutomationChains(
+  dataSource: DataSource,
+  now = new Date(),
+) {
+  const chains = await dataSource.query<unknown[]>(
+    'SELECT 1 FROM automation_chain LIMIT 1',
+  );
+  if (chains.length) return;
+  const rows = await dataSource.query<NodeRow[]>(
+    'SELECT id, type, timing, x, y FROM automation_node',
+  );
+  const nodes = rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    timing: timingOf(row.timing),
+    x: Number(row.x),
+    y: Number(row.y),
+  }));
+  const missing = nodeTypes.some(
+    (type) => !nodes.some((node) => node.type === type),
+  );
+  if (!missing && !nodes.some((node) => node.timing.mode === 'after')) return;
+  await dataSource.transaction((manager) => chainNodes(manager, nodes, now));
+}
+
 export async function seedAutomation(dataSource: DataSource, now = new Date()) {
+  await seedFirstBoot(dataSource, now);
+  await migrateAutomationChains(dataSource, now);
+}
+
+async function seedFirstBoot(dataSource: DataSource, now: Date) {
   const existing = await dataSource.query<unknown[]>(
     'SELECT 1 FROM automation_node LIMIT 1',
   );

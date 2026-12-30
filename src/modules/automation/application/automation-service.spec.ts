@@ -2,7 +2,9 @@ import { Role } from '../../../shared/domain/enums';
 import {
   allWeekdays,
   AutomationError,
+  nodeTypes,
   vietnamDateTime,
+  type AutomationChain,
   type AutomationNode,
   type AutomationRun,
   type NodeRecord,
@@ -27,6 +29,7 @@ function fixed(
   return {
     id: type,
     type,
+    chainId: null,
     enabled: true,
     runOnFailure: type === 'report_open' || type === 'report_lock',
     timing: { mode: 'fixed', time, weekdays: allWeekdays },
@@ -51,15 +54,31 @@ function after(
   };
 }
 
+const graph = (nodes: AutomationNode[], chains: AutomationChain[] = []) => ({
+  chains,
+  nodes: [
+    ...nodes,
+    ...nodeTypes
+      .filter((type) => !nodes.some((node) => node.type === type))
+      .map((type) => fixed(type, '23:00', { enabled: false })),
+  ],
+});
+
 class FakeStore implements AutomationStore {
+  chainRecords: AutomationChain[] = [];
   records: NodeRecord[] = [];
   history: AutomationRun[] = [];
+
+  chains() {
+    return Promise.resolve(this.chainRecords.map((chain) => ({ ...chain })));
+  }
 
   nodes() {
     return Promise.resolve(this.records.map((node) => ({ ...node })));
   }
 
-  replaceNodes(nodes: NodeRecord[]) {
+  saveGraph(chains: AutomationChain[], nodes: NodeRecord[]) {
+    this.chainRecords = chains.map((chain) => ({ ...chain }));
     this.records = nodes.map((node) => ({ ...node }));
     return Promise.resolve();
   }
@@ -166,6 +185,16 @@ describe('AutomationService', () => {
         Promise.resolve([
           { accountId: 'acc-1', name: 'Một', role: Role.LEADER },
         ]),
+      reminders: () =>
+        Promise.resolve([
+          {
+            kind: 'schedule',
+            label: 'Nhắc lịch kiểm tra',
+            enabledCount: 1,
+            times: ['07:00'],
+            lastSentOn: null,
+          },
+        ]),
     };
     report = {
       window: jest.fn().mockResolvedValue({
@@ -183,36 +212,53 @@ describe('AutomationService', () => {
 
   it('does not fire a card whose time passed before the last save', async () => {
     now = at('19:00');
-    await service.save(admin, {
-      nodes: [fixed('report_open', '05:00'), fixed('report_lock', '18:30')],
-    });
+    await service.save(
+      admin,
+      graph([fixed('report_open', '05:00'), fixed('report_lock', '18:30')]),
+    );
     await service.tick();
     expect(calls).toEqual([]);
     const moved = { ...fixed('report_open', '06:00'), x: 40 };
-    await service.save(admin, {
-      nodes: [moved, fixed('report_lock', '18:30')],
-    });
+    await service.save(admin, graph([moved, fixed('report_lock', '18:30')]));
     await service.tick();
     expect(calls).toEqual([]);
     expect(store.records[0].timingChangedAt).toEqual(at('19:00'));
   });
 
-  it('keeps the previous change time when only the position changes', async () => {
+  it('keeps the previous change time when only the position or chain changes', async () => {
     const changedAt = at('01:00');
-    seed(
-      [fixed('report_open', '05:00'), fixed('report_lock', '18:30')],
-      changedAt,
-    );
+    const base = graph([
+      fixed('report_open', '05:00'),
+      fixed('report_lock', '18:30'),
+    ]).nodes;
+    seed(base, changedAt);
     now = at('04:00');
-    await service.save(admin, {
-      nodes: [
-        { ...fixed('report_open', '05:00'), x: 300 },
-        fixed('report_lock', '18:30'),
-      ],
-    });
-    expect(store.records.map((node) => node.timingChangedAt)).toEqual([
-      changedAt,
-      changedAt,
+    const chain = {
+      id: 'evening',
+      name: 'Chuỗi 23:00',
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 160,
+      collapsed: false,
+    };
+    const nodes = base.map((node) =>
+      node.type === 'report_open'
+        ? { ...node, x: 300 }
+        : node.type === 'daily_word'
+          ? { ...node, chainId: 'evening' }
+          : node,
+    );
+    const view = await service.save(admin, graph(nodes, [chain]));
+    expect(store.records.map((node) => node.timingChangedAt)).toEqual(
+      nodeTypes.map(() => changedAt),
+    );
+    expect(view.chains).toEqual([chain]);
+    expect(view.nodes.find((node) => node.type === 'daily_word')?.chainId).toBe(
+      'evening',
+    );
+    expect(view.reminders).toEqual([
+      expect.objectContaining({ kind: 'schedule', times: ['07:00'] }),
     ]);
     now = at('05:00');
     await service.tick();
@@ -365,9 +411,10 @@ describe('AutomationService', () => {
 
   it('mirrors fixed open and lock times and the next change on save', async () => {
     now = at('12:00');
-    const view = await service.save(admin, {
-      nodes: [fixed('report_open', '06:00'), fixed('report_lock', '19:00')],
-    });
+    const view = await service.save(
+      admin,
+      graph([fixed('report_open', '06:00'), fixed('report_lock', '19:00')]),
+    );
     expect(report.setTimes).toHaveBeenCalledWith({
       openTime: '06:00',
       lockTime: '19:00',
@@ -400,7 +447,10 @@ describe('AutomationService', () => {
       reason: 'forbidden',
     });
     await expect(
-      service.save(admin, { nodes: [fixed('report_open', '05:00')] }),
+      service.save(admin, {
+        chains: [],
+        nodes: [fixed('report_open', '05:00')],
+      }),
     ).rejects.toBeInstanceOf(AutomationError);
   });
 

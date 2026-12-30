@@ -1,10 +1,12 @@
 import type { ReportService } from '../../report/application/report-service';
 import type {
+  AutomationChain,
   AutomationNode,
   AutomationRun,
   LinkedAccount,
   NodeRecord,
   NodeType,
+  ReminderSummary,
 } from '../domain/automation';
 
 export const AUTOMATION_ACTIONS = Symbol('AUTOMATION_ACTIONS');
@@ -12,11 +14,17 @@ export const AUTOMATION_ACTIONS = Symbol('AUTOMATION_ACTIONS');
 export interface AutomationActions {
   run(node: AutomationNode, day: string, at: Date): Promise<void>;
   linkedAccounts(): Promise<LinkedAccount[]>;
+  reminders(): Promise<ReminderSummary[]>;
 }
 
 export interface AutomationStore {
+  chains(): Promise<AutomationChain[]>;
   nodes(): Promise<NodeRecord[]>;
-  replaceNodes(nodes: NodeRecord[], actorId: string): Promise<void>;
+  saveGraph(
+    chains: AutomationChain[],
+    nodes: NodeRecord[],
+    actorId: string,
+  ): Promise<void>;
   runs(day: string): Promise<AutomationRun[]>;
   latestRuns(): Promise<AutomationRun[]>;
   claim(

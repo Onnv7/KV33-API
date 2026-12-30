@@ -5,11 +5,19 @@ import { NotifyRuntime } from '../../notify/application/notify-runtime';
 import { TypeOrmNotifyStore } from '../../notify/infrastructure/typeorm-notify-store';
 import { ReportService } from '../../report/application/report-service';
 import type { AutomationActions } from '../application/automation-port';
+import { linkReminderKinds } from '../../notify/domain/notify';
 import type {
   AutomationNode,
   LinkedAccount,
   RecipientConfig,
+  ReminderSummary,
 } from '../domain/automation';
+
+const reminderLabels: Record<ReminderSummary['kind'], string> = {
+  schedule: 'Nhắc lịch kiểm tra',
+  pending: 'Nhắc chưa nhập báo cáo',
+  daily_stats: 'Thống kê cuối ngày',
+};
 
 @Injectable()
 export class ServiceAutomationActions implements AutomationActions {
@@ -55,5 +63,22 @@ export class ServiceAutomationActions implements AutomationActions {
         ? [{ accountId: account.id, name: account.name, role: account.role }]
         : [],
     );
+  }
+
+  async reminders(): Promise<ReminderSummary[]> {
+    const jobs = await this.notifyStore.reminderJobs();
+    return linkReminderKinds.map((kind) => {
+      const ofKind = jobs.filter((job) => job.kind === kind);
+      const sent = ofKind.flatMap((job) =>
+        job.lastSentOn ? [job.lastSentOn] : [],
+      );
+      return {
+        kind,
+        label: reminderLabels[kind],
+        enabledCount: ofKind.length,
+        times: [...new Set(ofKind.map((job) => job.time))].sort(),
+        lastSentOn: sent.sort().at(-1) ?? null,
+      };
+    });
   }
 }

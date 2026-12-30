@@ -224,9 +224,10 @@ function parseNode(value: unknown, accounts: Set<string>): AutomationNode {
     invalid(`Thẻ "${label}" không hợp lệ.`);
   if (!Number.isFinite(value.x) || !Number.isFinite(value.y))
     invalid(`Vị trí thẻ "${label}" không hợp lệ.`);
-  const chainId = value.chainId ?? null;
-  if (chainId !== null && typeof chainId !== 'string')
+  const rawChainId = value.chainId ?? null;
+  if (rawChainId !== null && typeof rawChainId !== 'string')
     invalid(`Thẻ "${label}" thuộc chuỗi không tồn tại.`);
+  const chainId = typeof rawChainId === 'string' ? rawChainId : null;
   return {
     id: value.id,
     type,

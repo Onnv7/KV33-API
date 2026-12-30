@@ -32,6 +32,8 @@ function database(rows: Partial<Rows> = {}) {
   const query = jest.fn((sql: string, params: unknown[] = []) => {
     if (sql.startsWith('SELECT 1 FROM automation_node'))
       return Promise.resolve(data.nodes);
+    if (sql.startsWith('SELECT 1 FROM automation_chain'))
+      return Promise.resolve([{ 1: 1 }]);
     if (sql.includes('FROM report_window')) return Promise.resolve(data.window);
     if (sql.includes('FROM figures_random_settings'))
       return Promise.resolve(data.figures);

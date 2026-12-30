@@ -14,7 +14,7 @@ import {
   publicNode,
   systemJobs,
   timingChanged,
-  validateNodes,
+  validateGraph,
   type AutomationNode,
   type AutomationRun,
   type AutomationView,
@@ -62,13 +62,9 @@ export class AutomationService {
 
   async save(actor: Actor, body: unknown): Promise<AutomationView> {
     requireAdmin(actor);
-    const input =
-      typeof body === 'object' && body !== null
-        ? (body as { nodes?: unknown }).nodes
-        : undefined;
     const accounts = await this.actions.linkedAccounts();
-    const nodes = validateNodes(
-      input,
+    const { chains, nodes } = validateGraph(
+      body,
       new Set(accounts.map((account) => account.accountId)),
     );
     const now = this.now();
@@ -83,7 +79,7 @@ export class AutomationService {
           old && !timingChanged(old, node) ? old.timingChangedAt : now,
       };
     });
-    await this.store.replaceNodes(records, actor.id);
+    await this.store.saveGraph(chains, records, actor.id);
     await this.mirrorTimes(records);
     const runs = await this.store.runs(dayInVietnam(now));
     await this.report.setNextChange(nextWindowChange(records, runs, now));
@@ -179,12 +175,15 @@ export class AutomationService {
 
   private async buildView(): Promise<AutomationView> {
     const today = dayInVietnam(this.now());
-    const [records, todayRuns, latest, linkedAccounts] = await Promise.all([
-      this.store.nodes(),
-      this.store.runs(today),
-      this.store.latestRuns(),
-      this.actions.linkedAccounts(),
-    ]);
+    const [chains, records, todayRuns, latest, linkedAccounts, reminders] =
+      await Promise.all([
+        this.store.chains(),
+        this.store.nodes(),
+        this.store.runs(today),
+        this.store.latestRuns(),
+        this.actions.linkedAccounts(),
+        this.actions.reminders(),
+      ]);
     const nodes = records.map(publicNode);
     const nodesById = new Map(nodes.map((node) => [node.id, node]));
     const runs = nodeTypes.flatMap((type) => {
@@ -197,6 +196,15 @@ export class AutomationService {
     for (const node of nodes)
       expected[node.type] =
         expectedAt(node, today, nodesById, todayRuns)?.toISOString() ?? null;
-    return { nodes, today, runs, expected, systemJobs, linkedAccounts };
+    return {
+      chains,
+      nodes,
+      today,
+      runs,
+      expected,
+      systemJobs,
+      reminders,
+      linkedAccounts,
+    };
   }
 }

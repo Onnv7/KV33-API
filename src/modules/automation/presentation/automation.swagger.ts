@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../../shared/domain/enums';
-import { nodeTypes, type NodeType, type RunStatus } from '../domain/automation';
+import { linkReminderKinds } from '../../notify/domain/notify';
+import {
+  nodeTypes,
+  type NodeType,
+  type ReminderSummary,
+  type RunStatus,
+} from '../domain/automation';
 
 export class AutomationTimingResponse {
   @ApiProperty({ enum: ['fixed', 'after'] }) mode: 'fixed' | 'after';
@@ -16,9 +22,22 @@ export class AutomationConfigResponse {
   @ApiPropertyOptional({ type: [String] }) accountIds?: string[];
 }
 
+export class AutomationChainResponse {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ minLength: 1, maxLength: 60, example: 'Chuỗi 17:00' })
+  name: string;
+  @ApiProperty() x: number;
+  @ApiProperty() y: number;
+  @ApiProperty({ example: 320 }) width: number;
+  @ApiProperty({ example: 160 }) height: number;
+  @ApiProperty() collapsed: boolean;
+}
+
 export class AutomationNodeResponse {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: nodeTypes }) type: NodeType;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  chainId: string | null;
   @ApiProperty() enabled: boolean;
   @ApiProperty() runOnFailure: boolean;
   @ApiProperty({ type: AutomationTimingResponse })
@@ -52,7 +71,19 @@ class LinkedAccountResponse {
   @ApiProperty({ enum: Role }) role: Role;
 }
 
+class ReminderSummaryResponse {
+  @ApiProperty({ enum: linkReminderKinds }) kind: ReminderSummary['kind'];
+  @ApiProperty({ example: 'Nhắc lịch kiểm tra' }) label: string;
+  @ApiProperty() enabledCount: number;
+  @ApiProperty({ type: [String], example: ['07:00', '17:00'] })
+  times: string[];
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  lastSentOn: string | null;
+}
+
 export class AutomationViewResponse {
+  @ApiProperty({ type: [AutomationChainResponse] })
+  chains: AutomationChainResponse[];
   @ApiProperty({ type: [AutomationNodeResponse] })
   nodes: AutomationNodeResponse[];
   @ApiProperty({ format: 'date' }) today: string;
@@ -69,6 +100,8 @@ export class AutomationViewResponse {
   })
   expected: Partial<Record<NodeType, string | null>>;
   @ApiProperty({ type: [SystemJobResponse] }) systemJobs: SystemJobResponse[];
+  @ApiProperty({ type: [ReminderSummaryResponse] })
+  reminders: ReminderSummaryResponse[];
   @ApiProperty({ type: [LinkedAccountResponse] })
   linkedAccounts: LinkedAccountResponse[];
 }
