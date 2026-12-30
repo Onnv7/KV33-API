@@ -16,6 +16,7 @@ import { splitFacilityAppendix } from './split-facility-appendix';
 import { splitFacilityBuiltins } from './split-facility-builtins';
 import { typeOrmConfigAsync } from './typeorm.config';
 import { removeFirefightingRole } from './remove-firefighting-role';
+import { seedAutomation } from './seed-automation';
 
 jest.mock('typeorm', () => ({ DataSource: jest.fn() }));
 jest.mock('./convert-penalties');
@@ -34,6 +35,7 @@ jest.mock('./split-facility-appendix');
 jest.mock('./create-wards');
 jest.mock('./create-schedule-source-columns');
 jest.mock('./remove-firefighting-role');
+jest.mock('./seed-automation');
 void removeFirefightingRole;
 
 it('converts facility columns after synchronization and report columns', async () => {
@@ -62,8 +64,10 @@ it('converts facility columns after synchronization and report columns', async (
     splitFacilityAppendix,
     createWards,
     createScheduleSourceColumns,
+    seedAutomation,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
   expect(createOutreachColumns).toHaveBeenCalledWith(source);
   expect(createFiguresColumns).toHaveBeenCalledWith(source);
+  expect(seedAutomation).toHaveBeenCalledWith(source);
   expect(calls).toEqual([...calls].sort((a, b) => a - b));
 });
