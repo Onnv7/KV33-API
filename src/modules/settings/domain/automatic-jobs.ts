@@ -27,6 +27,12 @@ export type JobSnapshot = {
     reminders: ReminderSetting[];
     lastSends: Partial<Record<string, LastSend>>;
   };
+  figuresReminder: {
+    enabled: boolean;
+    times: string[];
+    skipWeekends: boolean;
+    lastRun: { at: Date; result: string } | null;
+  };
 };
 
 export type AutomaticJob = {
@@ -44,6 +50,7 @@ export type AutomaticJob = {
 export const jobPaths = {
   dailyWord: '/dashboard/settings/daily-word',
   reportWindow: '/dashboard/settings/daily-report',
+  figuresReminder: '/dashboard/settings/figures-reminder',
   zalo: '/dashboard/notify/zalo',
   zaloConfiguration: '/dashboard/notify/zalo/configuration',
 };
@@ -131,6 +138,29 @@ function reminderJob(
   };
 }
 
+function figuresReminderJob({
+  figuresReminder,
+  notify,
+}: JobSnapshot): AutomaticJob {
+  const { enabled, times, skipWeekends, lastRun } = figuresReminder;
+  const schedule = times.length
+    ? `Hằng ngày lúc ${times.join(', ')}${skipWeekends ? ', trừ thứ Bảy, Chủ nhật' : ''}`
+    : 'Chưa đặt giờ';
+  return {
+    key: 'figures-reminder',
+    name: 'Nhắc nhập Số liệu ngày',
+    description:
+      'Nhắn Zalo cho cán bộ chưa nhập Số liệu ngày trong lúc đang mở nhập.' +
+      (notify.enabled ? '' : ' Bot Zalo đang tắt.'),
+    schedule,
+    enabled: notify.enabled && enabled,
+    configurable: true,
+    lastRunAt: lastRun?.at.toISOString() ?? null,
+    lastResult: lastRun?.result ?? null,
+    editPath: jobPaths.figuresReminder,
+  };
+}
+
 export function assembleJobs(snapshot: JobSnapshot): AutomaticJob[] {
   const { dailyWord, reportWindow, notify } = snapshot;
   return [
@@ -148,6 +178,7 @@ export function assembleJobs(snapshot: JobSnapshot): AutomaticJob[] {
       editPath: jobPaths.dailyWord,
     },
     ...reminderJobKinds.map((kind) => reminderJob(kind, snapshot)),
+    figuresReminderJob(snapshot),
     {
       key: 'report-window',
       name: 'Mở và khóa nhập báo cáo ngày',

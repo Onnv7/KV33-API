@@ -31,6 +31,15 @@ function snapshot(change: Partial<JobSnapshot> = {}): JobSnapshot {
         },
       },
     },
+    figuresReminder: {
+      enabled: true,
+      times: ['16:00', '17:00'],
+      skipWeekends: true,
+      lastRun: {
+        at: new Date('2026-12-29T10:00:00.000Z'),
+        result: 'Thành công: đã gửi 2 tin',
+      },
+    },
     ...change,
   };
 }
@@ -48,6 +57,7 @@ describe('assembleJobs', () => {
       'zalo-pending',
       'zalo-daily-stats',
       'zalo-word-report',
+      'figures-reminder',
       'report-window',
       'zalo-polling',
       'zalo-cleanup',
@@ -143,6 +153,17 @@ describe('assembleJobs', () => {
       enabled: false,
       configurable: false,
       lastResult: 'Thất bại: Mất kết nối',
+    });
+  });
+
+  it('shows the figures reminder times, state and last run', () => {
+    const job = byKey(assembleJobs(snapshot()))['figures-reminder'];
+    expect(job).toMatchObject({
+      schedule: 'Hằng ngày lúc 16:00, 17:00, trừ thứ Bảy, Chủ nhật',
+      enabled: true,
+      lastRunAt: '2026-12-29T10:00:00.000Z',
+      lastResult: 'Thành công: đã gửi 2 tin',
+      editPath: '/dashboard/settings/figures-reminder',
     });
   });
 
