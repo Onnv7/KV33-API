@@ -1,5 +1,12 @@
 import { SwaggerBody } from './inspection.swagger';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+  PickType,
+} from '@nestjs/swagger';
+import { FacetFilterRequest } from '../../report/presentation/facet.request';
+import { ScheduleSortRequest } from './schedule-sort.request';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import {
   Allow,
@@ -25,7 +32,16 @@ import {
 import { InspectionStatus } from '../../../shared/domain/enums';
 import { Transform, Type } from 'class-transformer';
 
-export class InspectionListRequest {
+export class InspectionListRequest extends IntersectionType(
+  PickType(FacetFilterRequest, [
+    'ward',
+    'type',
+    'officer',
+    'columns',
+    'source',
+  ] as const),
+  ScheduleSortRequest,
+) {
   @Type(() => Number)
   @IsInt()
   @Min(1)

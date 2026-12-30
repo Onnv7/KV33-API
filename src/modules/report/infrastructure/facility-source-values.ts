@@ -54,6 +54,15 @@ export function addFacilitySourceSelects<T extends ObjectLiteral>(
   return query;
 }
 
+export function facilitySourceExpression<T extends ObjectLiteral>(
+  query: SelectQueryBuilder<T>,
+  sourceKey: string,
+  facilityAlias = 'facility',
+) {
+  const key = facilitySourceKeys.find((item) => item === sourceKey);
+  return key && sourceExpressions(query, facilityAlias)[key];
+}
+
 export function applyFacilitySourceFilters<T extends ObjectLiteral>(
   query: SelectQueryBuilder<T>,
   filters: readonly string[] | undefined,

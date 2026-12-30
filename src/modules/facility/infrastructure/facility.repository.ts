@@ -1,3 +1,4 @@
+import { jsonSortValue } from '../../table-column/infrastructure/column-sort';
 import {
   applyColumnFilters,
   withColumnFacets,
@@ -205,12 +206,9 @@ export class FacilityRepository extends Repository<FacilityEntity> {
     const direction = sortDir === 'desc' ? 'DESC' : 'ASC';
     if (sortBy?.startsWith('column:')) {
       const columnId = sortBy.slice('column:'.length).toLowerCase();
-      const value = 'JSON_EXTRACT(facility.customValues, :facilitySortPath)';
       queryBuilder
         .addSelect(
-          `CASE WHEN JSON_TYPE(${value}) = 'ARRAY'
-            THEN CAST(JSON_QUOTE(JSON_UNQUOTE(${value})) AS JSON)
-            ELSE ${value} END`,
+          jsonSortValue('facility.customValues', 'facilitySortPath'),
           'facility_sort_value',
         )
         .setParameter('facilitySortPath', `$.${JSON.stringify(columnId)}`)

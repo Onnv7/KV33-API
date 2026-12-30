@@ -1,3 +1,4 @@
+import type { ScheduleSort } from '../domain/schedule-sort';
 import type { InspectionStatus } from '../../../shared/domain/enums';
 import type { CustomValueChanges } from '../../table-column/domain/table-column';
 import type {
@@ -10,7 +11,12 @@ import type {
 import type { ImportEntry, ImportError } from '../domain/inspection-import';
 export type ImportCommand = { dryRun: boolean; entries: ImportEntry[] };
 type ImportResult = { created: number; errors: ImportError[] };
-export type InspectionListQuery = {
+export type InspectionListQuery = ScheduleSort & {
+  ward?: string[];
+  type?: string[];
+  officer?: string[];
+  columns?: string[];
+  source?: string[];
   page: number;
   pageSize: number;
   accountId?: string;

@@ -8,6 +8,7 @@ import type {
   StatisticsQuery,
   InspectionListQuery,
 } from '../application/inspection-port';
+import { applyScheduleFilters, applyScheduleSort } from './schedule-list-query';
 
 @Injectable()
 export class InspectionRepository extends Repository<InspectionEntity> {
@@ -61,8 +62,8 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       .getMany();
   }
 
-  getInspectionScheduleList(
-    {
+  async getInspectionScheduleList(query: InspectionListQuery, today: string) {
+    const {
       page,
       pageSize,
       accountId,
@@ -71,9 +72,7 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       to,
       statuses: statusList,
       newestFirst,
-    }: InspectionListQuery,
-    today: string,
-  ) {
+    } = query;
     const { qb, latestDateSubquery } = this.scheduleQuery({
       accountId,
       from,
@@ -139,12 +138,9 @@ export class InspectionRepository extends Repository<InspectionEntity> {
       }
     }
 
+    await applyScheduleFilters(qb, this.manager, query);
+    await applyScheduleSort(qb, this.manager, query, latestDateSubquery, today);
     return qb
-      .orderBy(
-        newestFirst ? 'inspection.createdAt' : 'latestDate',
-        newestFirst ? 'DESC' : 'ASC',
-      )
-      .addOrderBy('inspection.id', 'ASC')
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();
