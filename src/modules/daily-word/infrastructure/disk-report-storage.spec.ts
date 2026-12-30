@@ -43,6 +43,11 @@ it('replaces a report even after renaming it, and lists reports created today re
     id: '2026-12-26__26.12.docx',
     automatic: true,
   });
+  expect(await reports.latestAutomatic('2026-12-26')).toEqual({
+    id: first.id,
+    reportDate: '2026-12-26',
+  });
+  expect(await reports.latestAutomatic('2026-12-27')).toBeNull();
   expect(await reports.list(dayInVietnam(new Date(first.createdAt)))).toEqual([
     first,
   ]);
@@ -53,6 +58,7 @@ it('replaces a report even after renaming it, and lists reports created today re
     false,
   );
   expect(replaced).toMatchObject({ id: first.id, automatic: false });
+  expect(await reports.latestAutomatic('2026-12-26')).toBeNull();
   expect(await reports.read(first.id)).toMatchObject({
     file: Buffer.from('replacement'),
   });

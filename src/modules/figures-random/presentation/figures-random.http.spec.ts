@@ -53,7 +53,6 @@ describe('figures random HTTP', () => {
       ]),
     officerIds: () => Promise.resolve(['officer']),
     save,
-    markRun: () => Promise.resolve(),
   };
   const figures = {
     change: (
@@ -112,8 +111,6 @@ describe('figures random HTTP', () => {
 
   const http = () => request(app.getHttpServer());
   const body = {
-    autoTime: '17:30',
-    weekdays: [1, 2],
     columns: [{ columnId: 'visits', enabled: true, min: 1, max: 3 }],
   };
 
@@ -130,11 +127,14 @@ describe('figures random HTTP', () => {
 
   it('returns the defaults before anything is saved', async () => {
     const response = await http().get('/figures-random').expect(200);
-    expect((response.body as Body).data).toMatchObject({
-      autoTime: null,
-      weekdays: [0, 1, 2, 3, 4, 5, 6],
-      lastRun: null,
-      columns: [{ columnId: 'visits', ruleMin: 0, enabled: true }],
+    expect((response.body as Body).data).toEqual({
+      columns: [
+        expect.objectContaining({
+          columnId: 'visits',
+          ruleMin: 0,
+          enabled: true,
+        }),
+      ],
     });
   });
 
@@ -146,11 +146,11 @@ describe('figures random HTTP', () => {
   it('rejects invalid settings with a Vietnamese message', async () => {
     const response = await http()
       .put('/figures-random')
-      .send({ ...body, autoTime: '9:00' })
+      .send({ ...body, columns: null })
       .expect(400);
     expect((response.body as Body).error).toMatchObject({
       subErrorCode: 757,
-      subErrorMessage: 'Giờ chạy phải có dạng HH:mm.',
+      subErrorMessage: 'Dữ liệu cấu hình số ngẫu nhiên không hợp lệ.',
     });
     expect(save).not.toHaveBeenCalled();
   });

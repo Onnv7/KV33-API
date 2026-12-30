@@ -22,7 +22,7 @@ import { NotifyPublicController } from './presentation/notify-public.controller'
 @Module({
   imports: [DailyWordModule],
   controllers: [NotifyController, NotifyMeController, NotifyPublicController],
-  exports: [TypeOrmNotifyStore],
+  exports: [TypeOrmNotifyStore, NotifyRuntime],
   providers: [
     TypeOrmNotifyStore,
     TypeOrmNotifyData,

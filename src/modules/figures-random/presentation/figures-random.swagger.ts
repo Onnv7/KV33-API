@@ -13,10 +13,6 @@ class FiguresRandomColumnResponse {
 }
 
 export class FiguresRandomResponse {
-  @ApiProperty({ type: String, nullable: true }) autoTime: string | null;
-  @ApiProperty({ type: [Number] }) weekdays: number[];
-  @ApiProperty({ type: String, format: 'date', nullable: true }) lastRun:
-    string | null;
   @ApiProperty({ type: [FiguresRandomColumnResponse] })
   columns: FiguresRandomColumnResponse[];
 }

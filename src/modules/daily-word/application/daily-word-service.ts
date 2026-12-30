@@ -6,11 +6,7 @@ import {
   type ReportFile,
   type TemplateSettings,
 } from '../domain/daily-word';
-import {
-  automaticReportDay,
-  dayInVietnam,
-  isReportDate,
-} from '../domain/calendar';
+import { dayInVietnam, isReportDate } from '../domain/calendar';
 import { buildDefaultConfig, emptyTable } from '../domain/default-config';
 import { outputFileName } from '../domain/report-file-name';
 import { evaluate, type EvaluatedReport } from '../domain/evaluation';
@@ -50,11 +46,9 @@ export class DailyWordService {
       (await this.templates.find()) ??
       this.templates.seed({
         ...(await this.defaults()),
-        autoTime: null,
         red: true,
         dropZeroLines: true,
         outputName: defaultOutputName,
-        lastAutoRun: null,
       })
     );
   }
@@ -218,17 +212,12 @@ export class DailyWordService {
     return this.reports.cleanup(dayInVietnam(this.now()));
   }
 
-  async runAutomatic(): Promise<ReportFile | null> {
-    const result: { report: ReportFile | null } = { report: null };
-    await this.templates.autoRun(async (template) => {
-      const date = automaticReportDay(
-        this.now(),
-        template.autoTime,
-        template.lastAutoRun,
-      );
-      if (date) result.report = await this.generate(template, date, true);
-      return date;
-    });
-    return result.report;
+  async runFor(day: string): Promise<ReportFile> {
+    const date = this.reportDate(day);
+    return this.generate(await this.template(), date, true);
+  }
+
+  latestFor(day: string): Promise<{ id: string; reportDate: string } | null> {
+    return this.reports.latestAutomatic(day);
   }
 }

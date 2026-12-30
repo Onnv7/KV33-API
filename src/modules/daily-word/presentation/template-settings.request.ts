@@ -68,14 +68,7 @@ function config(value: unknown): DailyWordConfig {
 export function templateSettings(value: unknown): TemplateSettings {
   if (!isRecord(value))
     throw new DailyWordError('Thiết lập mẫu báo cáo Word không hợp lệ.');
-  const { autoTime, red, dropZeroLines, outputName } = value;
-  if (
-    autoTime !== null &&
-    (typeof autoTime !== 'string' ||
-      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(autoTime))
-  ) {
-    throw new DailyWordError('Giờ tự tạo báo cáo phải có định dạng HH:mm.');
-  }
+  const { red, dropZeroLines, outputName } = value;
   if (typeof red !== 'boolean' || typeof dropZeroLines !== 'boolean') {
     throw new DailyWordError(
       'Thiết lập tô đỏ hoặc bỏ dòng có tổng bằng 0 không hợp lệ.',
@@ -87,7 +80,6 @@ export function templateSettings(value: unknown): TemplateSettings {
   makeReportId(outputName, '2026-12-31');
   return {
     config: config(value.config),
-    autoTime: typeof autoTime === 'string' ? autoTime : null,
     red,
     dropZeroLines,
     outputName,

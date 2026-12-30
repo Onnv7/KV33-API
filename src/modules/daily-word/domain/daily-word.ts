@@ -70,7 +70,6 @@ export type DailyWordConfig = {
 
 export type TemplateSettings = {
   config: DailyWordConfig;
-  autoTime: string | null;
   red: boolean;
   dropZeroLines: boolean;
   outputName: string;
@@ -83,7 +82,6 @@ export type TemplateView = TemplateSettings &
   TemplateMarkers & {
     fileName: string;
     uploadedAt: string;
-    lastAutoRun: string | null;
   };
 
 export type OutlineSegment =

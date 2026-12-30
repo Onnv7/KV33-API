@@ -14,6 +14,7 @@ import {
 import {
   modes,
   periods,
+  linkReminderKinds,
   reminderKinds,
   systemCommands,
   tags,
@@ -130,13 +131,14 @@ export function reminderKind(value: unknown): ReminderKind {
 }
 
 export function validateReminders(body: unknown): Reminder[] {
-  if (!Array.isArray(body) || body.length > reminderKinds.length) {
+  if (!Array.isArray(body) || body.length > linkReminderKinds.length) {
     throw new NotifyError('Danh sách nhắc việc không hợp lệ.');
   }
   const seen = new Set<ReminderKind>();
   return body.map((value: unknown) => {
     const { kind, enabled, time, daysBefore } = objectOf(value);
-    const parsedKind = reminderKind(kind);
+    const parsedKind = linkReminderKinds.find((item) => item === kind);
+    if (!parsedKind) throw new NotifyError('Loại nhắc việc không hợp lệ.');
     if (
       seen.has(parsedKind) ||
       typeof enabled !== 'boolean' ||

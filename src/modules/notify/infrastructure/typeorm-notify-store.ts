@@ -101,7 +101,9 @@ function linkOf(
     chatId,
     displayName,
     linkedAt,
-    reminders: reminders.map(reminderOf),
+    reminders: reminders
+      .filter(({ kind }) => kind !== 'word_report')
+      .map(reminderOf),
   };
 }
 
@@ -228,7 +230,7 @@ export class TypeOrmNotifyStore implements NotifyStore {
         order: { linkedAt: 'DESC', id: 'ASC' },
       }),
       this.database.manager.find(NotifyReminderEntity, {
-        where: { link: { channel } },
+        where: { kind: Not('word_report'), link: { channel } },
       }),
     ]);
     const byLink = new Map<string, NotifyReminderEntity[]>();
@@ -339,6 +341,7 @@ export class TypeOrmNotifyStore implements NotifyStore {
       if (!link) throw linkMissing();
       const current = await manager.findBy(NotifyReminderEntity, {
         linkId: id,
+        kind: Not('word_report'),
       });
       const changes = reminders.map((reminder) => {
         const previous = current.find(({ kind }) => kind === reminder.kind);
@@ -351,7 +354,10 @@ export class TypeOrmNotifyStore implements NotifyStore {
       if (changes.length) await manager.save(changes);
       return linkOf(
         link,
-        await manager.findBy(NotifyReminderEntity, { linkId: id }),
+        await manager.findBy(NotifyReminderEntity, {
+          linkId: id,
+          kind: Not('word_report'),
+        }),
       );
     });
   }
@@ -443,11 +449,11 @@ export class TypeOrmNotifyStore implements NotifyStore {
     });
   }
 
-  async reminderJobs(word: boolean) {
+  async reminderJobs() {
     const rows = await this.database.manager.find(NotifyReminderEntity, {
       where: {
         enabled: true,
-        kind: word ? 'word_report' : Not('word_report'),
+        kind: Not('word_report'),
         link: { channel, account: { status: AccountStatus.ACTIVE } },
       },
       relations: { link: linkRelations },
@@ -506,24 +512,6 @@ export class TypeOrmNotifyStore implements NotifyStore {
       preview,
     }));
     return { items, page, pageSize, totalItems };
-  }
-
-  async latestSends(kinds: readonly string[]) {
-    const rows = await Promise.all(
-      kinds.map((kind) =>
-        this.database.manager.findOne(NotifyLogEntity, {
-          where: { channel, kind },
-          order: { at: 'DESC', id: 'DESC' },
-        }),
-      ),
-    );
-    return Object.fromEntries(
-      rows.flatMap((row) =>
-        row ? [[row.kind, { at: row.at, ok: row.ok, error: row.error }]] : [],
-      ),
-    ) as Partial<
-      Record<string, { at: Date; ok: boolean; error: string | null }>
-    >;
   }
 
   async cleanup(logCutoff: Date, now: Date) {

@@ -10,8 +10,7 @@ import type { EvaluatedReport } from '../domain/evaluation';
 
 export type WordFile = { file: Buffer; fileName: string };
 export type TemplateFile = WordFile & { uploadedAt: Date };
-export type StoredTemplate = TemplateSettings &
-  TemplateFile & { lastAutoRun: string | null };
+export type StoredTemplate = TemplateSettings & TemplateFile;
 export type RenderedFile = { file: Buffer; warnings: string[] };
 
 export interface DailyWordData {
@@ -29,9 +28,6 @@ export interface TemplateStore {
   change(
     update: (current: StoredTemplate) => Partial<StoredTemplate>,
   ): Promise<StoredTemplate>;
-  autoRun(
-    operation: (current: StoredTemplate) => Promise<string | null>,
-  ): Promise<void>;
 }
 
 export interface WordDocument {
@@ -58,6 +54,9 @@ export interface ReportStorage {
     automatic: boolean,
   ): Promise<ReportFile>;
   list(today: string): Promise<ReportFile[]>;
+  latestAutomatic(
+    day: string,
+  ): Promise<{ id: string; reportDate: string } | null>;
   read(id: string): Promise<WordFile>;
   remove(id: string): Promise<void>;
   cleanup(today: string): Promise<void>;

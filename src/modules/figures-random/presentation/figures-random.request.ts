@@ -20,14 +20,6 @@ class FiguresRandomColumnRequest implements RandomColumnConfig {
 }
 
 export class SaveFiguresRandomRequest implements RandomSettingsInput {
-  @ApiProperty({ type: String, nullable: true, example: '17:30' })
-  @Allow()
-  autoTime: string | null;
-
-  @ApiProperty({ type: [Number], example: [1, 2, 3, 4, 5, 6] })
-  @Allow()
-  weekdays: number[];
-
   @ApiProperty({ type: [FiguresRandomColumnRequest] })
   @Allow()
   columns: FiguresRandomColumnRequest[];

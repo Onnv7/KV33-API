@@ -6,9 +6,10 @@ import { FiguresRandomSettingsEntity } from '../../../database/entities/figures-
 import { queryOutreachOfficers } from '../../outreach/infrastructure/outreach-queries';
 import { visibleColumns } from '../../table-column/infrastructure/column-filters';
 import type { FiguresRandomStore } from '../application/figures-random-port';
-import type {
-  RandomColumn,
-  RandomSettingsInput,
+import {
+  allWeekdays,
+  type RandomColumn,
+  type RandomSettingsInput,
 } from '../domain/figures-random';
 
 const settingsId = 1;
@@ -47,15 +48,15 @@ export class TypeOrmFiguresRandomStore implements FiguresRandomStore {
   constructor(private readonly dataSource: DataSource) {}
 
   async settings() {
-    const settings = await this.dataSource.manager.findOneBy(
+    const settings = await this.dataSource.manager.findOne(
       FiguresRandomSettingsEntity,
-      { id: settingsId },
+      {
+        select: { updatedById: true },
+        where: { id: settingsId },
+      },
     );
     return (
       settings && {
-        autoTime: settings.autoTime,
-        weekdays: settings.weekdays,
-        lastRun: settings.lastRun,
         updatedBy: settings.updatedById,
       }
     );
@@ -70,26 +71,16 @@ export class TypeOrmFiguresRandomStore implements FiguresRandomStore {
     return officers.map(({ id }) => id);
   }
 
-  async save(
-    { autoTime, weekdays, columns }: RandomSettingsInput,
-    actorId: string,
-  ) {
+  async save({ columns }: RandomSettingsInput, actorId: string) {
     await this.dataSource.transaction(async (manager) => {
-      await manager.save(FiguresRandomSettingsEntity, {
-        id: settingsId,
-        autoTime,
-        weekdays,
-        updatedById: actorId,
-      });
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(FiguresRandomSettingsEntity)
+        .values({ id: settingsId, weekdays: allWeekdays, updatedById: actorId })
+        .orUpdate(['updated_by'], ['id'])
+        .execute();
       await manager.save(FiguresRandomColumnEntity, columns);
     });
-  }
-
-  async markRun(day: string) {
-    await this.dataSource.manager.update(
-      FiguresRandomSettingsEntity,
-      settingsId,
-      { lastRun: day },
-    );
   }
 }

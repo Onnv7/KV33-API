@@ -6,12 +6,12 @@ export const modes = ['polling', 'webhook'] as const;
 export type ReceiveMode = (typeof modes)[number];
 export type Chat = { chatId: string; displayName: string | null };
 
-export const reminderKinds = [
+export const linkReminderKinds = [
   'schedule',
   'pending',
   'daily_stats',
-  'word_report',
 ] as const;
+export const reminderKinds = [...linkReminderKinds, 'word_report'] as const;
 export type ReminderKind = (typeof reminderKinds)[number];
 export type Reminder = {
   kind: ReminderKind;

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, IsNull, Not, type EntityManager } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { DailyWordTemplateEntity } from '../../../database/entities/daily-word-template.entity';
 import type {
   StoredTemplate,
@@ -13,28 +13,24 @@ function templateOf({
   fileName,
   uploadedAt,
   config,
-  autoTime,
   red,
   dropZeroLines,
   outputName,
-  lastAutoRun,
 }: DailyWordTemplateEntity): StoredTemplate {
   return {
     file,
     fileName,
     uploadedAt,
     config,
-    autoTime,
     red,
     dropZeroLines,
     outputName,
-    lastAutoRun,
   };
 }
 
-function lockTemplate(manager: EntityManager, scheduled = false) {
+function lockTemplate(manager: EntityManager) {
   return manager.findOne(DailyWordTemplateEntity, {
-    where: scheduled ? { id, autoTime: Not(IsNull()) } : { id },
+    where: { id },
     lock: { mode: 'pessimistic_write' },
   });
 }
@@ -72,22 +68,6 @@ export class TypeOrmTemplateStore implements TemplateStore {
       return templateOf(
         await manager.save(Object.assign(row, update(templateOf(row)))),
       );
-    });
-  }
-
-  async autoRun(
-    operation: (current: StoredTemplate) => Promise<string | null>,
-  ) {
-    await this.database.transaction(async (manager) => {
-      const row = await lockTemplate(manager, true);
-      if (!row) return;
-      const day = await operation(templateOf(row));
-      if (day)
-        await manager.update(
-          DailyWordTemplateEntity,
-          { id },
-          { lastAutoRun: day },
-        );
     });
   }
 }

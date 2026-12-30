@@ -107,12 +107,6 @@ const configSchema = object({
 
 export class TemplateSettingsRequest {
   @ApiProperty({ allOf: [configSchema] }) config: DailyWordConfig;
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$',
-  })
-  autoTime: string | null;
   @ApiProperty() red: boolean;
   @ApiProperty() dropZeroLines: boolean;
   @ApiProperty({ example: '{dd}.{MM}.PCCC.KV33' }) outputName: string;
@@ -123,8 +117,6 @@ export class TemplateResponse extends TemplateSettingsRequest {
   @ApiProperty({ format: 'date-time' }) uploadedAt: string;
   @ApiProperty({ type: [String] }) keys: string[];
   @ApiProperty({ type: [String] }) tables: string[];
-  @ApiProperty({ type: String, format: 'date', nullable: true }) lastAutoRun:
-    string | null;
 }
 
 const flag: SchemaObject = { type: 'boolean' };

@@ -8,7 +8,11 @@ import {
   renderTemplate,
   verifyWebhookSecret,
 } from './notify-rules';
-import { validateSettings } from './notify-settings';
+import {
+  reminderKind,
+  validateReminders,
+  validateSettings,
+} from './notify-settings';
 
 describe('notify rules', () => {
   it('renders Vietnamese lists, repeated tags, and literal replacement values', () => {
@@ -72,7 +76,6 @@ describe('notify rules', () => {
       { kind: 'schedule', enabled: true, time: '06:30', daysBefore: 0 },
       { kind: 'pending', enabled: true, time: '17:20', daysBefore: 0 },
       { kind: 'daily_stats', enabled: false, time: '18:00', daysBefore: 0 },
-      { kind: 'word_report', enabled: false, time: '18:00', daysBefore: 0 },
     ]);
     expect(defaultReminders(Role.INSPECTION_OFFICER, null)[1].time).toBe(
       '17:30',
@@ -81,7 +84,7 @@ describe('notify rules', () => {
       defaultReminders(Role.LEADER, null)
         .filter((item) => item.enabled)
         .map((item) => item.kind),
-    ).toEqual(['daily_stats', 'word_report']);
+    ).toEqual(['daily_stats']);
     expect(defaultReminders(null, null).some((item) => item.enabled)).toBe(
       false,
     );
@@ -121,6 +124,15 @@ describe('notify rules', () => {
 });
 
 describe('notify settings', () => {
+  it('accepts word_report as a message template and rejects it as a link reminder', () => {
+    expect(reminderKind('word_report')).toBe('word_report');
+    expect(() =>
+      validateReminders([
+        { kind: 'word_report', enabled: true, time: '18:00', daysBefore: 0 },
+      ]),
+    ).toThrow();
+  });
+
   it('validates and normalizes an HTTPS webhook base', () => {
     expect(
       validateSettings(
