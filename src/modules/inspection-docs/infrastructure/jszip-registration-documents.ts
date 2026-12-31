@@ -17,7 +17,7 @@ export function bundledTemplatePath(kind: TemplateKind) {
     process.cwd(),
     'assets',
     'inspection-docs',
-    bundledFileNames[kind],
+    kind === 'thong_bao' ? 'thong-bao-mau.docx' : bundledFileNames[kind],
   );
 }
 
