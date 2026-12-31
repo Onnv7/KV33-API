@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import {
   emptyValues,
   fieldKeys,
+  officerNames,
   templateKinds,
   type FacilityRow,
 } from '../domain/inspection-docs';
@@ -229,5 +230,16 @@ describe('fillRegistrationDocument', () => {
     await expect(
       checkRegistrationTemplate(Buffer.from('not a zip')),
     ).rejects.toThrow('Tệp mẫu Word không hợp lệ.');
+  });
+});
+
+it('orders a Vietnamese officer name as family name then given name', () => {
+  expect(officerNames('Hà', 'Bùi Thị')).toEqual({
+    name: 'Bùi Thị Hà',
+    givenName: 'Hà',
+  });
+  expect(officerNames(null, 'Nguyễn Văn')).toEqual({
+    name: 'Nguyễn Văn',
+    givenName: '',
   });
 });

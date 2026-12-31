@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
-import { fullName } from '../../../shared/domain/last-update';
 import type { OfficerDirectory } from '../application/inspection-docs-ports';
 import { officerNames } from '../domain/inspection-docs';
 
@@ -28,7 +27,7 @@ export class TypeOrmOfficerDirectory implements OfficerDirectory {
     return {
       id: account.id,
       rank: account.profile?.rank?.trim() || null,
-      ...officerNames(fullName(account) ?? ''),
+      ...officerNames(account.profile?.firstName, account.profile?.lastName),
       phone: account.profile?.phoneNumber?.trim() || null,
     };
   }

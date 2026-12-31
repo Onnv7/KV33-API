@@ -88,9 +88,13 @@ export type Officer = {
   phone: string | null;
 };
 
-export function officerNames(fullName: string) {
-  const words = fullName.split(/\s+/).filter(Boolean);
-  return { name: words.join(' '), givenName: words.at(-1) ?? '' };
+export function officerNames(
+  firstName?: string | null,
+  lastName?: string | null,
+) {
+  const given = (firstName ?? '').split(/\s+/).filter(Boolean);
+  const family = (lastName ?? '').split(/\s+/).filter(Boolean);
+  return { name: [...family, ...given].join(' '), givenName: given.join(' ') };
 }
 
 export type StoredTemplate = {
