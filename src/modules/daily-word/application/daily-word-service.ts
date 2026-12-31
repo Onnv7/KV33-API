@@ -48,7 +48,7 @@ export class DailyWordService {
       (await this.templates.find()) ??
       this.templates.seed({
         ...(await this.defaults()),
-        red: true,
+        red: false,
         dropZeroLines: true,
         outputName: defaultOutputName,
         previous: null,

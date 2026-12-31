@@ -43,7 +43,7 @@ export class DailyWordTemplateEntity {
   @Column({ name: 'auto_time', type: 'varchar', length: 5, nullable: true })
   autoTime: string | null;
 
-  @Column({ type: 'boolean', default: true })
+  @Column({ type: 'boolean', default: false })
   red: boolean;
 
   @Column({ name: 'drop_zero_lines', type: 'boolean', default: true })
