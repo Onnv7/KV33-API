@@ -1,13 +1,8 @@
 export const fieldKeys = [
   'thang_kiem_tra',
-  'so_thong_bao',
-  'ngay_thong_bao',
   'so_co_so',
   'can_bo_lap',
   'nguoi_ky',
-  'so_van_ban',
-  'ngay_ky',
-  'thang_ky',
   'nam_ky',
   'so_ke_hoach',
   'ngay_ke_hoach',
@@ -35,10 +30,7 @@ const transientKeys: readonly FieldKey[] = [
   'thang_kiem_tra',
   'so_co_so',
   'can_bo_lap',
-  'ngay_ky',
-  'thang_ky',
   'nam_ky',
-  'ngay_thong_bao',
   'phuong',
 ];
 

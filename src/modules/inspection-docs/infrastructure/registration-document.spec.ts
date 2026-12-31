@@ -135,13 +135,13 @@ describe('fillRegistrationDocument', () => {
       'word/document.xml',
       '<w:document xmlns:w="w"><w:body><w:p>' +
         '<w:r><w:rPr><w:b/></w:rPr><w:t>Số: {{so_</w:t></w:r>' +
-        '<w:r><w:t>van</w:t></w:r>' +
-        '<w:r><w:t>_ban}}/TB và {{khong_co}}.</w:t></w:r>' +
+        '<w:r><w:t>ke</w:t></w:r>' +
+        '<w:r><w:t>_hoach}}/TB và {{khong_co}}.</w:t></w:r>' +
         '</w:p></w:body></w:document>',
     );
     const template = await zip.generateAsync({ type: 'nodebuffer' });
     const filled = await fillRegistrationDocument(template, {
-      so_van_ban: '12 & 13',
+      so_ke_hoach: '12 & 13',
     });
     const [main] = await partsOf(filled);
     expect(visibleText(parseXml(main))).toBe('Số: 12 & 13/TB và       .');
@@ -156,8 +156,8 @@ describe('fillRegistrationDocument', () => {
       nam_ky: '2026',
     });
     const text = await documentText(filled);
-    expect(text).toContain('Số:       /TB-PC07-KV33');
-    expect(text).toContain('ngày        tháng        năm 2026');
+    expect(text).toContain('Số:             /TB-PC07-KV33');
+    expect(text).toContain('ngày     tháng     năm 2026');
     const [main] = await partsOf(filled);
     expect(main).toContain('<w:t xml:space="preserve">      </w:t>');
   });
@@ -242,4 +242,17 @@ it('orders a Vietnamese officer name as family name then given name', () => {
     name: 'Nguyễn Văn',
     givenName: '',
   });
+});
+
+it('keeps the document number and signing day blank for handwriting', async () => {
+  for (const kind of templateKinds) {
+    const template = await readFile(bundledTemplatePath(kind));
+    const filled = await fillRegistrationDocument(template, emptyValues());
+    const [main] = await partsOf(filled);
+    const text = visibleText(parseXml(main));
+    expect(text).not.toMatch(
+      /so_van_ban|ngay_ky|thang_ky|so_thong_bao|ngay_thong_bao/,
+    );
+    if (kind !== 'danh_sach') expect(text).toContain('Số:             /');
+  }
 });
