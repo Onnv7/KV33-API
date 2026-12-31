@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import {
+  documentValues,
   emptyValues,
   fieldKeys,
   officerNames,
@@ -255,4 +256,26 @@ it('keeps the document number and signing day blank for handwriting', async () =
     );
     if (kind !== 'danh_sach') expect(text).toContain('Số:             /');
   }
+});
+
+it('prints the whole plan sentence from one field in the notice and decision', async () => {
+  const plan =
+    'Kế hoạch số 9/KH-PC07 ngày 2 tháng 1 năm 2027 của Phòng X năm 2027';
+  for (const kind of ['thong_bao', 'quyet_dinh'] as const) {
+    const template = await readFile(bundledTemplatePath(kind));
+    const filled = await fillRegistrationDocument(template, {
+      ...emptyValues(),
+      ke_hoach: plan,
+    });
+    const [main] = await partsOf(filled);
+    expect(visibleText(parseXml(main))).toContain(plan);
+  }
+});
+
+it('defaults the copy count to the number of facilities', () => {
+  const rows = [{}, {}, {}] as FacilityRow[];
+  expect(documentValues(emptyValues(), rows).so_ban).toBe('3');
+  expect(documentValues({ ...emptyValues(), so_ban: '40' }, rows).so_ban).toBe(
+    '40',
+  );
 });

@@ -171,7 +171,7 @@ describe('inspection docs HTTP', () => {
     inspectionIds,
     values: {
       thang_kiem_tra: '01/2027',
-      so_ke_hoach: '15',
+      ke_hoach: 'Kế hoạch số 15/KH-PC07',
       nguoi_ky: 'Nguyễn Văn A',
       phuong: 'Tân Định',
       so_co_so: '',
@@ -191,7 +191,7 @@ describe('inspection docs HTTP', () => {
       values: FieldValues;
       officer: Officer;
     };
-    expect(Object.keys(data.values)).toHaveLength(22);
+    expect(Object.keys(data.values)).toHaveLength(20);
     expect(Object.values(data.values).every((value) => value === '')).toBe(
       true,
     );
@@ -281,7 +281,7 @@ describe('inspection docs HTTP', () => {
       .expect(200);
     const remembered = ((defaults.body as Body).data as { values: FieldValues })
       .values;
-    expect(remembered.so_ke_hoach).toBe('15');
+    expect(remembered.ke_hoach).toBe('Kế hoạch số 15/KH-PC07');
     expect(remembered.nguoi_ky).toBe('Nguyễn Văn A');
     expect(remembered.thang_kiem_tra).toBe('');
     expect(remembered.phuong).toBe('');
@@ -376,7 +376,7 @@ describe('inspection docs HTTP', () => {
     const zip = new JSZip();
     zip.file(
       'word/document.xml',
-      '<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>Mẫu {{so_ke_hoach}}</w:t></w:r></w:p></w:body></w:document>',
+      '<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>Mẫu {{ke_hoach}}</w:t></w:r></w:p></w:body></w:document>',
     );
     const custom = await zip.generateAsync({ type: 'nodebuffer' });
     const uploaded = await request(app.getHttpServer())

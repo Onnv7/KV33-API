@@ -4,9 +4,7 @@ export const fieldKeys = [
   'can_bo_lap',
   'nguoi_ky',
   'nam_ky',
-  'so_ke_hoach',
-  'ngay_ke_hoach',
-  'nam_ke_hoach_ap_dung',
+  'ke_hoach',
   'so_to_trinh',
   'ngay_to_trinh',
   'phuong',
@@ -29,6 +27,7 @@ export type FieldValues = Record<FieldKey, string>;
 const transientKeys: readonly FieldKey[] = [
   'thang_kiem_tra',
   'so_co_so',
+  'so_ban',
   'can_bo_lap',
   'nam_ky',
   'phuong',
@@ -158,6 +157,7 @@ export function documentValues(values: FieldValues, rows: FacilityRow[]) {
   return {
     ...values,
     so_co_so: values.so_co_so.trim() || String(rows.length),
+    so_ban: values.so_ban.trim() || String(rows.length),
   };
 }
 
