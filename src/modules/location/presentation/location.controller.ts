@@ -14,7 +14,10 @@ export class LocationController {
     summary: 'Resolve Google Maps short link',
     roles: Object.values(Role),
   })
-  resolve(@Body() body: { url?: unknown }) {
-    return this.location.resolve(body?.url);
+  async resolve(@Body() body: { url?: unknown }) {
+    return {
+      message: 'Đã đọc link bản đồ.',
+      data: await this.location.resolve(body?.url),
+    };
   }
 }
