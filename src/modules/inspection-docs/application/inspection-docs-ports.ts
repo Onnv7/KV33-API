@@ -44,6 +44,7 @@ export interface RegistrationDocuments {
     template: Buffer,
     values: Record<string, string>,
     rows?: FacilityRow[],
+    red?: boolean,
   ): Promise<Buffer>;
   archive(files: { name: string; file: Buffer }[]): Promise<Buffer>;
   outline(file: Buffer): Promise<TemplateBlock[]>;

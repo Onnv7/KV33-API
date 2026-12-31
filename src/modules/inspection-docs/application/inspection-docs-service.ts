@@ -53,7 +53,7 @@ export class InspectionDocsService {
 
   async generate(
     actor: Actor,
-    { officerId, inspectionIds, values, rows }: GenerateCommand,
+    { officerId, inspectionIds, values, rows, red }: GenerateCommand,
   ) {
     const officer = await this.officerOf(actor, officerId);
     const ids = [...new Set(inspectionIds)];
@@ -67,6 +67,7 @@ export class InspectionDocsService {
           (await this.templateFile(kind)).file,
           filled,
           kind === 'danh_sach' ? rows : undefined,
+          red,
         ),
       })),
     );

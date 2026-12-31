@@ -1,5 +1,10 @@
 import { applyDecorators, HttpStatus } from '@nestjs/common';
-import { ApiOkResponse, ApiParam, ApiProperty } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiParam,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import { Role } from '../../../shared/domain/enums';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import {
@@ -49,6 +54,7 @@ export class GenerateRequest {
   inspectionIds: string[];
   @ApiProperty(values) values: FieldValues;
   @ApiProperty({ type: [FacilityRowRequest] }) rows: FacilityRowRequest[];
+  @ApiPropertyOptional({ default: false }) red?: boolean;
 }
 
 export class TemplateResponse {

@@ -78,6 +78,7 @@ export function generateCommand(body: unknown): GenerateCommand {
     inspectionIds: inspectionIds(body.inspectionIds),
     values: fieldValues(body.values),
     rows: facilityRows(body.rows),
+    red: body.red === true,
   };
 }
 

@@ -284,3 +284,25 @@ it('defaults the copy count to the number of facilities', () => {
     '40',
   );
 });
+
+it('colours filled text red only when asked', async () => {
+  const template = await readFile(bundledTemplatePath('danh_sach'));
+  const values = { ...emptyValues(), so_co_so: '2' };
+  const rows = [
+    { name: 'Cơ sở A', address: 'phường X', time: '04/01/2027', note: '' },
+  ];
+  const plain = (
+    await partsOf(await fillRegistrationDocument(template, values, rows))
+  )[0];
+  const red = (
+    await partsOf(await fillRegistrationDocument(template, values, rows, true))
+  )[0];
+  const redRuns = (xml: string) =>
+    (
+      xml.match(
+        /<w:r>(?:(?!<\/w:r>)[\s\S])*FF0000(?:(?!<\/w:r>)[\s\S])*Cơ sở A/g,
+      ) ?? []
+    ).length;
+  expect(redRuns(plain)).toBe(0);
+  expect(redRuns(red)).toBeGreaterThan(0);
+});

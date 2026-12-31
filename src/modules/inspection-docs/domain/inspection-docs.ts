@@ -69,6 +69,7 @@ export type GenerateCommand = {
   inspectionIds: string[];
   values: FieldValues;
   rows: FacilityRow[];
+  red: boolean;
 };
 
 export type Officer = {

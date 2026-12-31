@@ -47,18 +47,22 @@ function hasKey(node: XmlElement, key: string) {
   );
 }
 
-function fillParagraphs(node: XmlElement, valueOf: (key: string) => string) {
+function fillParagraphs(
+  node: XmlElement,
+  valueOf: (key: string) => string,
+  red = false,
+) {
   const paragraphs =
     node.name === 'w:p'
       ? [node, ...descendants(node, 'w:p')]
       : descendants(node, 'w:p');
   for (const paragraph of paragraphs)
-    replaceText(paragraph, placeholder, ([, key]) => valueOf(key), false);
+    replaceText(paragraph, placeholder, ([, key]) => valueOf(key), red);
 }
 
-function writeCell(cell: XmlElement, value: string) {
-  if (descendants(cell, 'w:t').length) {
-    setCell(cell, value, false);
+function writeCell(cell: XmlElement, value: string, red = false) {
+  if (red || descendants(cell, 'w:t').length) {
+    setCell(cell, value, red);
     return;
   }
   const paragraph = childrenOf(cell, 'w:p')[0];
@@ -142,6 +146,7 @@ function fillRow(
   index: number,
   values: Record<string, string>,
   isNumberedStyle: (id: string | undefined) => boolean,
+  red: boolean,
 ) {
   const copy = copyElement(template);
   const cells = childrenOf(copy, 'w:tc');
@@ -149,12 +154,15 @@ function fillRow(
   const usesNote = hasKey(copy, 'ghi_chu');
   const blank = cells.map((cell) => indexMarker.test(visibleText(cell)));
   const numbered = cells.length > 0 && autoNumbered(cells[0], isNumberedStyle);
-  fillParagraphs(copy, (key) =>
-    key === 'stt' && numbered ? '' : (own[key] ?? values[key] ?? ''),
+  fillParagraphs(
+    copy,
+    (key) => (key === 'stt' && numbered ? '' : (own[key] ?? values[key] ?? '')),
+    red,
   );
-  if (cells.length && blank[0] && !numbered) writeCell(cells[0], own.stt);
+  if (cells.length && blank[0] && !numbered) writeCell(cells[0], own.stt, red);
   const last = cells.length - 1;
-  if (!usesNote && last > 0 && blank[last]) writeCell(cells[last], row.note);
+  if (!usesNote && last > 0 && blank[last])
+    writeCell(cells[last], row.note, red);
   return copy;
 }
 
@@ -163,6 +171,7 @@ function expandRows(
   rows: FacilityRow[],
   values: Record<string, string>,
   isNumberedStyle: (id: string | undefined) => boolean,
+  red: boolean,
 ) {
   for (const table of descendants(document, 'w:tbl')) {
     table.children = table.children.flatMap((child): XmlNode[] => {
@@ -173,7 +182,7 @@ function expandRows(
       )
         return [child];
       return rows.map((row, index) =>
-        fillRow(child, row, index, values, isNumberedStyle),
+        fillRow(child, row, index, values, isNumberedStyle, red),
       );
     });
   }
@@ -210,14 +219,15 @@ export async function fillRegistrationDocument(
   template: Buffer,
   values: Record<string, string>,
   rows?: FacilityRow[],
+  red = false,
 ): Promise<Buffer> {
   const { zip, parts, isNumberedStyle } = await load(template);
   const fields = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, value || blankValue]),
   );
   for (const { name, xml } of parts) {
-    if (rows) expandRows(xml, rows, fields, isNumberedStyle);
-    fillParagraphs(xml, (key) => fields[key] ?? blankValue);
+    if (rows) expandRows(xml, rows, fields, isNumberedStyle, red);
+    fillParagraphs(xml, (key) => fields[key] ?? blankValue, red);
     zip.file(name, xmlOf(xml));
   }
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
