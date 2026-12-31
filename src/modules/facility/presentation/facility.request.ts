@@ -124,6 +124,13 @@ class CreateFacilityItemDto {
   @ApiPropertyOptional({ type: Object })
   @Allow()
   customValues?: CustomValueChanges;
+
+  @ApiPropertyOptional({
+    description: 'Cán bộ nhận riêng cơ sở này, thay cho accountId chung',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
 }
 
 export class CreateFacilityListRequest {

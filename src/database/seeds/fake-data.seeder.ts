@@ -37,6 +37,7 @@ export class FakeDataProvider implements OnApplicationBootstrap {
     private readonly inspectionRepository: InspectionRepository,
   ) {}
   async onApplicationBootstrap() {
+    if (process.env.SEED_FAKE_DATA !== 'true') return;
     await this.seedAccounts();
     await this.seedBatches();
     await this.seedFacilities();

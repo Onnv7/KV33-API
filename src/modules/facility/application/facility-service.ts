@@ -36,7 +36,7 @@ const columnValidationErrors: Partial<
   'duplicate-value': ErrorResponseData.TABLE_COLUMN_DUPLICATE_VALUE,
 };
 
-function updateFailureMessage(error: unknown) {
+export function updateFailureMessage(error: unknown) {
   if (error instanceof FacilityError) {
     const data = facilityErrorData[error.reason];
     return 'subErrorMessage' in data ? data.subErrorMessage : data.errorMessage;
@@ -108,13 +108,21 @@ export class FacilityService {
     body: {
       batchId: string;
       accountId?: string;
-      facilityList: (FacilityInput & CustomValuesInput)[];
+      facilityList: (FacilityInput &
+        CustomValuesInput & { accountId?: string })[];
     },
   ) {
     const batch = await this.openBatch(body.batchId);
-    const account = await this.ownerOfNewFacility(user, body.accountId);
+    const owners = new Map<
+      string | undefined,
+      Awaited<ReturnType<FacilityStore['findAccount']>>
+    >();
     const facilities: NewFacility[] = [];
     for (const item of body.facilityList) {
+      const accountId = item.accountId ?? body.accountId;
+      if (!owners.has(accountId))
+        owners.set(accountId, await this.ownerOfNewFacility(user, accountId));
+      const account = owners.get(accountId);
       const industry = await this.industry(item.industryId, true);
       facilities.push(
         this.buildFacility(item, industry, {
