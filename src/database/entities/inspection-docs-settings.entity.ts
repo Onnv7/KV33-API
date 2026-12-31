@@ -1,13 +1,9 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
-import type { FieldValues } from '../../modules/inspection-docs/domain/inspection-docs';
 
 @Entity('inspection_docs_settings')
 export class InspectionDocsSettingsEntity {
   @PrimaryColumn({ type: 'tinyint' })
   id: number;
-
-  @Column({ type: 'json', nullable: true })
-  values: Partial<FieldValues> | null;
 
   @Column({ name: 'thong_bao', type: 'longblob', nullable: true })
   thongBao: Buffer | null;

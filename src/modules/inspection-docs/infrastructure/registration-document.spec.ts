@@ -78,7 +78,7 @@ describe('fillRegistrationDocument', () => {
     },
   );
 
-  it('repeats the list row once per facility with numbering', async () => {
+  it('repeats the list row once per facility and keeps Word numbering', async () => {
     const template = await readFile(bundledTemplatePath('danh_sach'));
     const filled = await fillRegistrationDocument(template, values, rows);
     const [main] = await partsOf(filled);
@@ -86,7 +86,8 @@ describe('fillRegistrationDocument', () => {
       rows.some(({ name }) => cells.includes(name)),
     );
     expect(data).toHaveLength(3);
-    expect(data.map((cells) => cells[0])).toEqual(['1', '2', '3']);
+    expect(data.map((cells) => cells[0])).toEqual(['', '', '']);
+    expect(main.match(/<w:numPr>/g)?.length).toBeGreaterThanOrEqual(3);
     expect(data[1]).toEqual(
       expect.arrayContaining([
         'Cửa hàng <Xăng>',
@@ -142,9 +143,78 @@ describe('fillRegistrationDocument', () => {
       so_van_ban: '12 & 13',
     });
     const [main] = await partsOf(filled);
-    expect(visibleText(parseXml(main))).toBe('Số: 12 & 13/TB và .');
+    expect(visibleText(parseXml(main))).toBe('Số: 12 & 13/TB và       .');
     expect(main).toContain('12 &amp; 13');
     expect(main).toContain('<w:b/>');
+  });
+
+  it('renders empty values as six preserved spaces', async () => {
+    const template = await readFile(bundledTemplatePath('thong_bao'));
+    const filled = await fillRegistrationDocument(template, {
+      ...emptyValues(),
+      nam_ky: '2026',
+    });
+    const text = await documentText(filled);
+    expect(text).toContain('Số:       /TB-PC07-KV33');
+    expect(text).toContain('ngày        tháng        năm 2026');
+    const [main] = await partsOf(filled);
+    expect(main).toContain('<w:t xml:space="preserve">      </w:t>');
+  });
+
+  describe('list numbering', () => {
+    const row = (paragraph: string) =>
+      '<w:tr><w:tc>' +
+      paragraph +
+      '</w:tc><w:tc><w:p><w:r><w:t>{{ten_co_so}}</w:t></w:r></w:p></w:tc></w:tr>';
+
+    async function listTemplate(paragraph: string, styles?: string) {
+      const zip = new JSZip();
+      zip.file(
+        'word/document.xml',
+        '<w:document xmlns:w="w"><w:body><w:tbl>' +
+          row(paragraph) +
+          '</w:tbl></w:body></w:document>',
+      );
+      if (styles) zip.file('word/styles.xml', styles);
+      return zip.generateAsync({ type: 'nodebuffer' });
+    }
+
+    async function firstCells(template: Buffer) {
+      const [main] = await partsOf(
+        await fillRegistrationDocument(template, values, rows),
+      );
+      return listRows(main).map((cells) => cells[0]);
+    }
+
+    it('writes the number when the cell has no auto numbering', async () => {
+      const template = await listTemplate('<w:p><w:pPr><w:jc/></w:pPr></w:p>');
+      expect(await firstCells(template)).toEqual(['1', '2', '3']);
+    });
+
+    it('writes the number into an stt key without numbering', async () => {
+      const template = await listTemplate(
+        '<w:p><w:r><w:t>{{stt}}</w:t></w:r></w:p>',
+      );
+      expect(await firstCells(template)).toEqual(['1', '2', '3']);
+    });
+
+    it('skips the number when the paragraph has numPr', async () => {
+      const template = await listTemplate(
+        '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr></w:p>',
+      );
+      expect(await firstCells(template)).toEqual(['', '', '']);
+    });
+
+    it('skips the number when the paragraph style is numbered', async () => {
+      const template = await listTemplate(
+        '<w:p><w:pPr><w:pStyle w:val="Numbered"/></w:pPr><w:r><w:t>{{stt}}</w:t></w:r></w:p>',
+        '<w:styles xmlns:w="w">' +
+          '<w:style w:type="paragraph" w:styleId="Base"><w:pPr><w:numPr><w:numId w:val="2"/></w:numPr></w:pPr></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="Numbered"><w:basedOn w:val="Base"/></w:style>' +
+          '</w:styles>',
+      );
+      expect(await firstCells(template)).toEqual(['', '', '']);
+    });
   });
 
   it('leaves unknown keys empty', async () => {

@@ -10,6 +10,7 @@ import { RoleGuard } from '../../../shared/http/guards/role.guard';
 import { ResponseInterceptor } from '../../../shared/http/interceptors/response.interceptor';
 import type {
   Actor,
+  OfficerDirectory,
   ScheduleScope,
   SettingsStore,
 } from '../application/inspection-docs-ports';
@@ -17,6 +18,7 @@ import { InspectionDocsService } from '../application/inspection-docs-service';
 import {
   maxTemplateSize,
   type FieldValues,
+  type Officer,
   type StoredTemplate,
   type TemplateKind,
 } from '../domain/inspection-docs';
@@ -43,19 +45,41 @@ async function documentText(file: Buffer | undefined) {
 }
 
 const officerId = 'officer-1';
+const otherOfficerId = 'officer-2';
 const ownedIds = ['insp-1', 'insp-2'];
+const schedules: Record<string, string> = {
+  'insp-1': officerId,
+  'insp-2': officerId,
+  'insp-3': otherOfficerId,
+};
+const officers: Record<string, Officer> = {
+  [officerId]: {
+    id: officerId,
+    rank: 'Đại úy',
+    name: 'Nguyễn Văn B',
+    givenName: 'B',
+    phone: '0909000111',
+  },
+  [otherOfficerId]: {
+    id: otherOfficerId,
+    rank: null,
+    name: 'Trần Thị C',
+    givenName: 'C',
+    phone: null,
+  },
+};
 
 describe('inspection docs HTTP', () => {
   let app: INestApplication<Server>;
   let role: Role | null;
-  let values: Partial<FieldValues>;
+  let values: Record<string, Partial<FieldValues>>;
   let stored: Partial<Record<TemplateKind, StoredTemplate>>;
-  const scopeCalls: { actor: Actor; ids: string[] }[] = [];
+  const scopeCalls: { actor: Actor; officerId: string; ids: string[] }[] = [];
 
   const settings: SettingsStore = {
-    values: () => Promise.resolve(values),
-    saveValues: (next) => {
-      values = next;
+    values: (officer) => Promise.resolve(values[officer] ?? {}),
+    saveValues: (officer, next) => {
+      values[officer] = next;
       return Promise.resolve();
     },
     templates: () =>
@@ -72,13 +96,15 @@ describe('inspection docs HTTP', () => {
     },
   };
   const scope: ScheduleScope = {
-    visibleCount: (actor, ids) => {
-      scopeCalls.push({ actor, ids });
-      const wide = actor.role === Role.ADMIN;
+    ownedCount: (actor, officer, ids) => {
+      scopeCalls.push({ actor, officerId: officer, ids });
       return Promise.resolve(
-        ids.filter((id) => wide || ownedIds.includes(id)).length,
+        ids.filter((id) => schedules[id] === officer).length,
       );
     },
+  };
+  const directory: OfficerDirectory = {
+    officer: (id) => Promise.resolve(officers[id] ?? null),
   };
 
   beforeAll(async () => {
@@ -90,6 +116,7 @@ describe('inspection docs HTTP', () => {
           useValue: new InspectionDocsService(
             settings,
             scope,
+            directory,
             new JszipRegistrationDocuments(),
             () => new Date('2026-12-30T03:00:00Z'),
           ),
@@ -142,15 +169,64 @@ describe('inspection docs HTTP', () => {
     ],
   });
 
-  it('returns empty defaults the first time', async () => {
+  it('returns empty defaults and the caller as officer the first time', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/inspection-docs/defaults')
+      .query({ officerId: otherOfficerId })
       .expect(200);
-    const data = (response.body as Body).data as { values: FieldValues };
+    const data = (response.body as Body).data as {
+      values: FieldValues;
+      officer: Officer;
+    };
     expect(Object.keys(data.values)).toHaveLength(27);
     expect(Object.values(data.values).every((value) => value === '')).toBe(
       true,
     );
+    expect(data.officer).toEqual(officers[officerId]);
+  });
+
+  it('requires an admin to choose an officer', async () => {
+    role = Role.ADMIN;
+    const defaults = await request(app.getHttpServer())
+      .get('/api/inspection-docs/defaults')
+      .expect(400);
+    expect((defaults.body as Body).error).toEqual(
+      expect.objectContaining({
+        subErrorCode: 800,
+        errorMessage: 'Hãy chọn cán bộ để tạo hồ sơ.',
+      }),
+    );
+    const generate = await request(app.getHttpServer())
+      .post('/api/inspection-docs/generate')
+      .send(generateBody(ownedIds))
+      .expect(400);
+    expect((generate.body as Body).error.errorMessage).toBe(
+      'Hãy chọn cán bộ để tạo hồ sơ.',
+    );
+  });
+
+  it('returns the chosen officer for an admin', async () => {
+    role = Role.ADMIN;
+    values[otherOfficerId] = { nguoi_ky: 'Lê Văn D' };
+    const response = await request(app.getHttpServer())
+      .get('/api/inspection-docs/defaults')
+      .query({ officerId: otherOfficerId })
+      .expect(200);
+    const data = (response.body as Body).data as {
+      values: FieldValues;
+      officer: Officer;
+    };
+    expect(data.officer).toEqual(officers[otherOfficerId]);
+    expect(data.values.nguoi_ky).toBe('Lê Văn D');
+  });
+
+  it('rejects an unknown officer', async () => {
+    role = Role.ADMIN;
+    const response = await request(app.getHttpServer())
+      .get('/api/inspection-docs/defaults')
+      .query({ officerId: 'missing' })
+      .expect(400);
+    expect((response.body as Body).error.subErrorCode).toBe(800);
   });
 
   it('generates a zip with three filled documents and remembers values', async () => {
@@ -181,9 +257,11 @@ describe('inspection docs HTTP', () => {
     );
     expect(notice).toContain('15/TB-PC07-KV33');
     expect(notice).toContain('Tân Định');
+    expect(notice).toContain('ngày        tháng        năm');
     expect(scopeCalls).toEqual([
-      { actor: { id: officerId, role }, ids: ownedIds },
+      { actor: { id: officerId, role }, officerId, ids: ownedIds },
     ]);
+    expect(values[otherOfficerId]).toBeUndefined();
 
     const defaults = await request(app.getHttpServer())
       .get('/api/inspection-docs/defaults')
@@ -196,22 +274,37 @@ describe('inspection docs HTTP', () => {
     expect(remembered.phuong).toBe('');
   });
 
-  it('rejects inspections outside the caller scope', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/api/inspection-docs/generate')
-      .send(generateBody(['insp-1', 'foreign']))
-      .expect(403);
-    expect((response.body as Body).error.subErrorCode).toBe(800);
-    expect(values).toEqual({});
-  });
+  it.each([[['insp-1', 'insp-3']], [['insp-1', 'foreign']]])(
+    'rejects inspections of another officer %j',
+    async (ids) => {
+      const response = await request(app.getHttpServer())
+        .post('/api/inspection-docs/generate')
+        .send({ ...generateBody(ids), officerId: otherOfficerId })
+        .expect(400);
+      expect((response.body as Body).error).toEqual(
+        expect.objectContaining({
+          subErrorCode: 800,
+          errorMessage: 'Chỉ tạo hồ sơ cho lịch của một cán bộ.',
+        }),
+      );
+      expect(scopeCalls[0].officerId).toBe(officerId);
+      expect(values).toEqual({});
+    },
+  );
 
-  it('lets an admin generate for any inspection', async () => {
+  it('lets an admin generate for the chosen officer only', async () => {
     role = Role.ADMIN;
     await request(app.getHttpServer())
       .post('/api/inspection-docs/generate')
-      .send(generateBody(['foreign']))
+      .send({ ...generateBody(['insp-3']), officerId: otherOfficerId })
       .responseType('blob')
       .expect(200);
+    expect(values[otherOfficerId]?.nguoi_ky).toBe('Nguyễn Văn A');
+    expect(values[officerId]).toBeUndefined();
+    await request(app.getHttpServer())
+      .post('/api/inspection-docs/generate')
+      .send({ ...generateBody(ownedIds), officerId: otherOfficerId })
+      .expect(400);
   });
 
   it.each([

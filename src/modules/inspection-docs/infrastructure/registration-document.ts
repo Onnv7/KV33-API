@@ -25,6 +25,8 @@ import {
 } from '../domain/inspection-docs';
 
 const mainDocument = 'word/document.xml';
+const stylesPart = 'word/styles.xml';
+const blankValue = ' '.repeat(6);
 const partName = /^word\/(?:document|header[^/]*|footer[^/]*)\.xml$/;
 const rowKey = 'ten_co_so';
 const indexMarker = /^\s*(?:\{\s*STT\s*\}|\{\{\s*stt\s*\}\})?\s*$/i;
@@ -89,19 +91,68 @@ function writeCell(cell: XmlElement, value: string) {
   paragraph.children.push(element('w:r', [...properties, ...wordValue(value)]));
 }
 
+function attribute(node: XmlElement, name: string) {
+  return new RegExp(`\\s${name}="([^"]*)"`).exec(node.open)?.[1];
+}
+
+function propertyStyle(properties: XmlElement | undefined) {
+  const style = properties && childrenOf(properties, 'w:pStyle')[0];
+  return style ? attribute(style, 'w:val') : undefined;
+}
+
+function numberedStyles(styles: XmlElement | undefined) {
+  const parents = new Map<string, string | undefined>();
+  const numbered = new Set<string>();
+  for (const style of styles ? descendants(styles, 'w:style') : []) {
+    const id = attribute(style, 'w:styleId');
+    if (!id) continue;
+    const basedOn = childrenOf(style, 'w:basedOn')[0];
+    parents.set(id, basedOn ? attribute(basedOn, 'w:val') : undefined);
+    const properties = childrenOf(style, 'w:pPr')[0];
+    if (properties && childrenOf(properties, 'w:numPr').length)
+      numbered.add(id);
+  }
+  return (id: string | undefined) => {
+    const seen = new Set<string>();
+    while (id && !seen.has(id)) {
+      if (numbered.has(id)) return true;
+      seen.add(id);
+      id = parents.get(id);
+    }
+    return false;
+  };
+}
+
+function autoNumbered(
+  cell: XmlElement,
+  isNumberedStyle: (id: string | undefined) => boolean,
+) {
+  return childrenOf(cell, 'w:p').some((paragraph) => {
+    const properties = childrenOf(paragraph, 'w:pPr')[0];
+    return (
+      (properties && childrenOf(properties, 'w:numPr').length > 0) ||
+      isNumberedStyle(propertyStyle(properties))
+    );
+  });
+}
+
 function fillRow(
   template: XmlElement,
   row: FacilityRow,
   index: number,
   values: Record<string, string>,
+  isNumberedStyle: (id: string | undefined) => boolean,
 ) {
   const copy = copyElement(template);
   const cells = childrenOf(copy, 'w:tc');
   const own = rowValues(row, index);
   const usesNote = hasKey(copy, 'ghi_chu');
   const blank = cells.map((cell) => indexMarker.test(visibleText(cell)));
-  fillParagraphs(copy, (key) => own[key] ?? values[key] ?? '');
-  if (cells.length && blank[0]) writeCell(cells[0], own.stt);
+  const numbered = cells.length > 0 && autoNumbered(cells[0], isNumberedStyle);
+  fillParagraphs(copy, (key) =>
+    key === 'stt' && numbered ? '' : (own[key] ?? values[key] ?? ''),
+  );
+  if (cells.length && blank[0] && !numbered) writeCell(cells[0], own.stt);
   const last = cells.length - 1;
   if (!usesNote && last > 0 && blank[last]) writeCell(cells[last], row.note);
   return copy;
@@ -111,6 +162,7 @@ function expandRows(
   document: XmlElement,
   rows: FacilityRow[],
   values: Record<string, string>,
+  isNumberedStyle: (id: string | undefined) => boolean,
 ) {
   for (const table of descendants(document, 'w:tbl')) {
     table.children = table.children.flatMap((child): XmlNode[] => {
@@ -120,7 +172,9 @@ function expandRows(
         !hasKey(child, rowKey)
       )
         return [child];
-      return rows.map((row, index) => fillRow(child, row, index, values));
+      return rows.map((row, index) =>
+        fillRow(child, row, index, values, isNumberedStyle),
+      );
     });
   }
 }
@@ -138,7 +192,11 @@ async function load(template: Buffer) {
         throw new Error('Invalid Word document XML');
       parts.push({ name: entry.name, xml });
     }
-    return { zip, parts };
+    const styles = zip.file(stylesPart);
+    const isNumberedStyle = numberedStyles(
+      styles ? parseXml(await styles.async('string')) : undefined,
+    );
+    return { zip, parts, isNumberedStyle };
   } catch {
     throw new InspectionDocsError('Tệp mẫu Word không hợp lệ.');
   }
@@ -153,10 +211,13 @@ export async function fillRegistrationDocument(
   values: Record<string, string>,
   rows?: FacilityRow[],
 ): Promise<Buffer> {
-  const { zip, parts } = await load(template);
+  const { zip, parts, isNumberedStyle } = await load(template);
+  const fields = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, value || blankValue]),
+  );
   for (const { name, xml } of parts) {
-    if (rows) expandRows(xml, rows, values);
-    fillParagraphs(xml, (key) => values[key] ?? '');
+    if (rows) expandRows(xml, rows, fields, isNumberedStyle);
+    fillParagraphs(xml, (key) => fields[key] ?? blankValue);
     zip.file(name, xmlOf(xml));
   }
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });

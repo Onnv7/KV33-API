@@ -13,8 +13,10 @@ import {
   type TemplateKind,
   type TemplateSummary,
 } from '../domain/inspection-docs';
+import { Role } from '../../../shared/domain/enums';
 import type {
   Actor,
+  OfficerDirectory,
   RegistrationDocuments,
   ScheduleScope,
   SettingsStore,
@@ -24,28 +26,36 @@ export class InspectionDocsService {
   constructor(
     private readonly settings: SettingsStore,
     private readonly scope: ScheduleScope,
+    private readonly officers: OfficerDirectory,
     private readonly documents: RegistrationDocuments,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async defaults() {
-    const stored = await this.settings.values();
+  private async officerOf(actor: Actor, officerId?: string) {
+    const id = actor.role === Role.ADMIN ? officerId?.trim() : actor.id;
+    if (!id) throw new InspectionDocsError('Hãy chọn cán bộ để tạo hồ sơ.');
+    const officer = await this.officers.officer(id);
+    if (!officer) throw new InspectionDocsError('Không tìm thấy cán bộ.');
+    return officer;
+  }
+
+  async defaults(actor: Actor, officerId?: string) {
+    const officer = await this.officerOf(actor, officerId);
+    const stored = await this.settings.values(officer.id);
     const values = emptyValues();
     for (const key of fieldKeys)
       if (typeof stored[key] === 'string') values[key] = stored[key];
-    return { values };
+    return { values, officer };
   }
 
   async generate(
     actor: Actor,
-    { inspectionIds, values, rows }: GenerateCommand,
+    { officerId, inspectionIds, values, rows }: GenerateCommand,
   ) {
+    const officer = await this.officerOf(actor, officerId);
     const ids = [...new Set(inspectionIds)];
-    if ((await this.scope.visibleCount(actor, ids)) !== ids.length)
-      throw new InspectionDocsError(
-        'Có lịch kiểm tra không tồn tại hoặc bạn không có quyền tạo hồ sơ.',
-        'forbidden',
-      );
+    if ((await this.scope.ownedCount(actor, officer.id, ids)) !== ids.length)
+      throw new InspectionDocsError('Chỉ tạo hồ sơ cho lịch của một cán bộ.');
     const filled = documentValues(values, rows);
     const files = await Promise.all(
       templateKinds.map(async (kind) => ({
@@ -58,7 +68,7 @@ export class InspectionDocsService {
       })),
     );
     const file = await this.documents.archive(files);
-    await this.settings.saveValues(rememberedValues(values));
+    await this.settings.saveValues(officer.id, rememberedValues(values));
     return { file, fileName: archiveName(values.thang_kiem_tra) };
   }
 

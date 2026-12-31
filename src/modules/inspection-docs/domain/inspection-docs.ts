@@ -74,10 +74,24 @@ export type FacilityRow = {
 };
 
 export type GenerateCommand = {
+  officerId?: string;
   inspectionIds: string[];
   values: FieldValues;
   rows: FacilityRow[];
 };
+
+export type Officer = {
+  id: string;
+  rank: string | null;
+  name: string;
+  givenName: string;
+  phone: string | null;
+};
+
+export function officerNames(fullName: string) {
+  const words = fullName.split(/\s+/).filter(Boolean);
+  return { name: words.join(' '), givenName: words.at(-1) ?? '' };
+}
 
 export type StoredTemplate = {
   file: Buffer;

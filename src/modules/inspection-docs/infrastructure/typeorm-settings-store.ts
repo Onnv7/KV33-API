@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { InspectionDocsOfficerValuesEntity } from '../../../database/entities/inspection-docs-officer-values.entity';
 import { InspectionDocsSettingsEntity } from '../../../database/entities/inspection-docs-settings.entity';
 import type { SettingsStore } from '../application/inspection-docs-ports';
 import {
@@ -44,16 +45,19 @@ export class TypeOrmSettingsStore implements SettingsStore {
     await this.repository.upsert({ id, ...change }, ['id']);
   }
 
-  async values() {
-    const row = await this.repository.findOne({
-      where: { id },
-      select: { id: true, values: true },
-    });
+  private get officerValues() {
+    return this.database.getRepository(InspectionDocsOfficerValuesEntity);
+  }
+
+  async values(officerId: string) {
+    const row = await this.officerValues.findOneBy({ accountId: officerId });
     return row?.values ?? {};
   }
 
-  saveValues(values: Partial<FieldValues>) {
-    return this.upsert({ values });
+  async saveValues(officerId: string, values: Partial<FieldValues>) {
+    await this.officerValues.upsert({ accountId: officerId, values }, [
+      'accountId',
+    ]);
   }
 
   async templates() {

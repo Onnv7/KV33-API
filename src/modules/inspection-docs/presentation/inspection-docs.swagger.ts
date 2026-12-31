@@ -22,8 +22,17 @@ const values = {
   additionalProperties: false,
 };
 
+class OfficerResponse {
+  @ApiProperty() id: string;
+  @ApiProperty({ type: String, nullable: true }) rank: string | null;
+  @ApiProperty() name: string;
+  @ApiProperty() givenName: string;
+  @ApiProperty({ type: String, nullable: true }) phone: string | null;
+}
+
 export class DefaultsResponse {
   @ApiProperty(values) values: FieldValues;
+  @ApiProperty({ type: OfficerResponse }) officer: OfficerResponse;
 }
 
 class FacilityRowRequest {
@@ -34,6 +43,7 @@ class FacilityRowRequest {
 }
 
 export class GenerateRequest {
+  @ApiProperty({ required: false }) officerId?: string;
   @ApiProperty({ type: [String], minItems: 1, maxItems: maxInspections })
   inspectionIds: string[];
   @ApiProperty(values) values: FieldValues;

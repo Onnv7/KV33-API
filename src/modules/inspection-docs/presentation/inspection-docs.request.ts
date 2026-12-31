@@ -39,6 +39,13 @@ function fieldValues(value: unknown): FieldValues {
   ) as FieldValues;
 }
 
+export function officerId(value: unknown) {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || value.length > maxIdLength)
+    invalid('Cán bộ không hợp lệ.');
+  return value;
+}
+
 function inspectionIds(value: unknown) {
   if (
     !Array.isArray(value) ||
@@ -67,6 +74,7 @@ export function generateCommand(body: unknown): GenerateCommand {
   if (!isRecord(body))
     invalid('Thông tin hồ sơ đăng ký kiểm tra không hợp lệ.');
   return {
+    officerId: officerId(body.officerId),
     inspectionIds: inspectionIds(body.inspectionIds),
     values: fieldValues(body.values),
     rows: facilityRows(body.rows),

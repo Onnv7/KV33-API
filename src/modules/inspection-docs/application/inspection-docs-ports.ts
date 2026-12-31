@@ -2,6 +2,7 @@ import type { Role } from '../../../shared/domain/enums';
 import type {
   FacilityRow,
   FieldValues,
+  Officer,
   StoredTemplate,
   TemplateKind,
 } from '../domain/inspection-docs';
@@ -9,8 +10,8 @@ import type {
 export type Actor = { id: string; role: Role | null };
 
 export interface SettingsStore {
-  values(): Promise<Partial<FieldValues>>;
-  saveValues(values: Partial<FieldValues>): Promise<void>;
+  values(officerId: string): Promise<Partial<FieldValues>>;
+  saveValues(officerId: string, values: Partial<FieldValues>): Promise<void>;
   templates(): Promise<
     Record<TemplateKind, Omit<StoredTemplate, 'file'> | null>
   >;
@@ -22,7 +23,11 @@ export interface SettingsStore {
 }
 
 export interface ScheduleScope {
-  visibleCount(actor: Actor, ids: string[]): Promise<number>;
+  ownedCount(actor: Actor, officerId: string, ids: string[]): Promise<number>;
+}
+
+export interface OfficerDirectory {
+  officer(id: string): Promise<Officer | null>;
 }
 
 export interface RegistrationDocuments {

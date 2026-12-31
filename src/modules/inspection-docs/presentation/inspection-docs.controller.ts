@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UploadedFile,
@@ -14,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { UserContextType } from '../../../shared/auth-context/auth-context.provider';
 import { ResponseMessage } from '../../../shared/http/constants/response.constant';
@@ -22,7 +23,11 @@ import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.d
 import { InspectionDocsService } from '../application/inspection-docs-service';
 import { maxTemplateSize } from '../domain/inspection-docs';
 import { InspectionDocsExceptionFilter } from './inspection-docs-exception.filter';
-import { generateCommand, templateKind } from './inspection-docs.request';
+import {
+  generateCommand,
+  officerId,
+  templateKind,
+} from './inspection-docs.request';
 import {
   adminRoles,
   ApiBinaryFile,
@@ -61,8 +66,15 @@ export class InspectionDocsController {
     allowedAllRoles: true,
     dataType: DefaultsResponse,
   })
-  async defaults() {
-    return { message: ResponseMessage.GET, data: await this.docs.defaults() };
+  @ApiQuery({ name: 'officerId', required: false })
+  async defaults(
+    @Req() request: { user: UserContextType },
+    @Query('officerId') officer: unknown,
+  ) {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.docs.defaults(request.user, officerId(officer)),
+    };
   }
 
   @Post('generate')
