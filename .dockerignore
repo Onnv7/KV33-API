@@ -1,0 +1,10 @@
+node_modules
+dist
+storage
+coverage
+.worktrees
+.git
+.env*
+deploy
+**/~$*
+*.log
