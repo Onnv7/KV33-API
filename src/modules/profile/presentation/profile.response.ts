@@ -26,6 +26,9 @@ export class GetProfileResponseData {
   @ApiProperty({ type: String, nullable: true })
   phoneNumber: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  rank: string | null;
+
   @ApiProperty({ type: String, format: 'date', nullable: true })
   birthDate: Date | string | null;
 

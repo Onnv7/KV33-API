@@ -24,6 +24,7 @@ export interface AccountRecord {
     firstName: string;
     lastName: string;
     phoneNumber: string | null;
+    rank: string | null;
     email: string | null;
     birthDate: Date | string | null;
   } | null;

@@ -29,6 +29,7 @@ function summary({
     lastName: profile?.lastName ?? null,
     email: profile?.email ?? null,
     phoneNumber: profile?.phoneNumber ?? null,
+    rank: profile?.rank ?? null,
     status,
     createdAt,
   };

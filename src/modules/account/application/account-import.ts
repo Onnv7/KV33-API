@@ -6,6 +6,7 @@ export interface ImportAccountRow {
   lastName?: string;
   email?: string;
   phoneNumber?: string;
+  rank?: string;
   birthDate?: string;
   role?: Role;
 }
@@ -29,6 +30,7 @@ export function normalizeImportRow(value: unknown): ImportAccountRow {
           'lastName',
           'email',
           'phoneNumber',
+          'rank',
           'birthDate',
           'role',
         ].includes(key) &&

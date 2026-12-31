@@ -1,9 +1,20 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsDateString, IsEmail, IsOptional, Matches } from 'class-validator';
+import {
+  IsDateString,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 function emptyAsNull({ value }: { value: unknown }) {
   return value === '' ? null : value;
+}
+
+function trimmedOrNull({ value }: { value: unknown }) {
+  return typeof value === 'string' ? value.trim() || null : value;
 }
 
 export class UpdateProfileDto {
@@ -23,6 +34,18 @@ export class UpdateProfileDto {
   @IsOptional()
   @Matches(/^(0|\+84)\d{9,10}$/)
   phoneNumber?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 50,
+    example: 'Đại úy',
+  })
+  @Transform(trimmedOrNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  rank?: string | null;
 
   @ApiPropertyOptional({
     type: String,

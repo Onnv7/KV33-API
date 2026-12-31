@@ -23,6 +23,9 @@ class AccountResponse {
   @ApiProperty({ type: String, nullable: true })
   phoneNumber: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  rank: string | null;
+
   @ApiProperty({ enum: AccountStatus })
   status: AccountStatus;
 

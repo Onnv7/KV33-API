@@ -8,6 +8,7 @@ const profile: ProfileRecord = {
   lastName: 'Nguyễn',
   email: 'person@example.com',
   phoneNumber: null,
+  rank: 'Đại úy',
   birthDate: '1990-05-02',
   account: {
     id: 'account-id',
@@ -37,6 +38,7 @@ it('returns the signed-in account profile with the account id', async () => {
     lastName: 'Nguyễn',
     email: 'person@example.com',
     phoneNumber: null,
+    rank: 'Đại úy',
     birthDate: '1990-05-02',
     status: AccountStatus.ACTIVE,
   });
@@ -55,6 +57,18 @@ it('writes only the supplied contact fields to the signed-in account profile', a
   expect(store.updateContacts).toHaveBeenCalledWith('profile-id', {
     email: null,
     phoneNumber: '+84123456789',
+    rank: undefined,
+    birthDate: undefined,
+  });
+});
+
+it('writes the rank when only the rank is supplied', async () => {
+  const { service, store } = setup();
+  await service.updateProfile({ rank: 'Thiếu tá' });
+  expect(store.updateContacts).toHaveBeenCalledWith('profile-id', {
+    email: undefined,
+    phoneNumber: undefined,
+    rank: 'Thiếu tá',
     birthDate: undefined,
   });
 });

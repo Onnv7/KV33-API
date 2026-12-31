@@ -1,6 +1,7 @@
 import { Role } from '../../../shared/domain/enums';
 import { validateImportRow } from './account-import-validation';
 import { AccountService } from '../application/account-service';
+import { normalizeImportRow } from '../application/account-import';
 import type { AccountStore } from '../application/account-port';
 
 const row = {
@@ -20,6 +21,16 @@ it('validates new and partial existing accounts using account rules', () => {
   expect(
     validateImportRow({ ...row, birthDate: '2024-02-30' }, true),
   ).toBeTruthy();
+  expect(validateImportRow({ ...row, rank: 'Đại úy' }, true)).toBeUndefined();
+  expect(
+    validateImportRow({ ...row, rank: 'x'.repeat(51) }, true),
+  ).toBeTruthy();
+});
+
+it('keeps the rank when normalizing an import row', () => {
+  expect(normalizeImportRow({ ...row, rank: 'Thiếu tá' })).toMatchObject({
+    rank: 'Thiếu tá',
+  });
 });
 
 it('rejects per-row errors before applying any changes', async () => {

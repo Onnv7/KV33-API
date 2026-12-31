@@ -85,6 +85,9 @@ export class ImportAccountRowDto {
   @ApiPropertyOptional()
   phoneNumber?: string;
 
+  @ApiPropertyOptional({ maxLength: 50 })
+  rank?: string;
+
   @ApiPropertyOptional({ format: 'date' })
   birthDate?: string;
 

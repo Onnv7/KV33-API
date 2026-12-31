@@ -11,6 +11,7 @@ export class ProfileError extends Error {
 export interface ProfileUpdate {
   email?: string | null;
   phoneNumber?: string | null;
+  rank?: string | null;
   birthDate?: string | null;
 }
 
@@ -20,6 +21,7 @@ export interface ProfileRecord {
   lastName: string;
   email: string | null;
   phoneNumber: string | null;
+  rank: string | null;
   birthDate: Date | string | null;
   account: {
     id: string;

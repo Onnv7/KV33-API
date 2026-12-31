@@ -25,6 +25,9 @@ export class ProfileEntity {
   @Column({ name: 'phone_number', nullable: true })
   phoneNumber: string;
 
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  rank: string | null;
+
   @Column({ name: 'birth_date', nullable: true, type: 'date' })
   birthDate: Date;
 

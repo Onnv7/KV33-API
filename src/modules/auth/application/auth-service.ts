@@ -36,6 +36,7 @@ export class AuthService {
         lastName: body.lastName,
         birthDate: body.birthDate,
         phoneNumber: body.phoneNumber,
+        rank: body.rank,
         email: body.email,
       },
     });

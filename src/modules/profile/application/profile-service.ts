@@ -20,8 +20,15 @@ export class ProfileService {
   }
 
   async getProfile() {
-    const { firstName, lastName, account, email, phoneNumber, birthDate } =
-      await this.ownProfile();
+    const {
+      firstName,
+      lastName,
+      account,
+      email,
+      phoneNumber,
+      rank,
+      birthDate,
+    } = await this.ownProfile();
     return {
       id: account.id,
       username: account.username,
@@ -31,16 +38,18 @@ export class ProfileService {
       lastName,
       email,
       phoneNumber,
+      rank,
       birthDate,
       status: account.status,
     };
   }
 
-  async updateProfile({ email, phoneNumber, birthDate }: ProfileUpdate) {
+  async updateProfile({ email, phoneNumber, rank, birthDate }: ProfileUpdate) {
     const profile = await this.ownProfile();
     if (
       email === undefined &&
       phoneNumber === undefined &&
+      rank === undefined &&
       birthDate === undefined
     )
       return;
@@ -49,6 +58,7 @@ export class ProfileService {
       !(await this.store.updateContacts(profile.id, {
         email,
         phoneNumber,
+        rank,
         birthDate,
       }))
     ) {
