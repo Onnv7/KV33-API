@@ -78,3 +78,21 @@ Nên chép thư mục `backups/` ra ngoài VPS định kỳ. File sao lưu chứ
 | Import cơ sở từ Excel | `docker compose -f docker-compose.prod.yml cp <file>.xlsx api:/tmp/f.xlsx` rồi `docker compose -f docker-compose.prod.yml exec api node dist/scripts/import-facilities.js /tmp/f.xlsx --dry-run` (bỏ `--dry-run` để ghi) |
 
 **Không** chạy `docker compose down -v`: cờ `-v` xoá luôn volume, mất toàn bộ database và file tải lên.
+
+## Public ra Internet bằng Cloudflare Tunnel
+
+Không cần mở cổng router, không cần IP tĩnh, HTTPS do Cloudflare cấp. Bắt buộc dùng HTTPS khi public vì cookie đăng nhập có cờ `secure`.
+
+1. Có một tên miền và chuyển DNS của nó về Cloudflare (gói Free).
+2. Cloudflare Zero Trust → Networks → Tunnels → Create a tunnel → chọn Cloudflared, đặt tên, chép **token**.
+3. Trong tunnel, thêm Public Hostname: tên miền (ví dụ `kv33.example.vn`), Service `HTTP`, URL `caddy:80`.
+4. Trong `.env`:
+   ```
+   SITE_ADDRESS=:80
+   PUBLIC_URL=https://kv33.example.vn
+   COMPOSE_PROFILES=tunnel
+   TUNNEL_TOKEN=<token vừa chép>
+   ```
+5. `docker compose -f docker-compose.prod.yml up -d` rồi mở `https://kv33.example.vn`.
+
+Khi đã dùng tunnel thì không cần mở cổng 80/443 trên firewall hay router.
