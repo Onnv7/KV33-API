@@ -99,6 +99,37 @@ export type StoredTemplate = {
   uploadedAt: Date;
 };
 
+export type PreviousTemplate = {
+  template: StoredTemplate | null;
+};
+
+export type PreviousTemplateInfo = {
+  uploadedAt: Date | null;
+};
+
+export type TemplateBlock =
+  | {
+      kind: 'paragraph';
+      path: { kind: 'paragraph'; body: number };
+      text: string;
+      locked: string | null;
+    }
+  | {
+      kind: 'table';
+      body: number;
+      rows: { row: number; texts: string[]; locked: (string | null)[] }[];
+    };
+
+export type TemplateOutline = {
+  kind: TemplateKind;
+  fileName: string;
+  uploadedAt: Date | null;
+  isDefault: boolean;
+  hasPrevious: boolean;
+  previousUploadedAt: Date | null;
+  blocks: TemplateBlock[];
+};
+
 export type TemplateSummary = {
   kind: TemplateKind;
   fileName: string;

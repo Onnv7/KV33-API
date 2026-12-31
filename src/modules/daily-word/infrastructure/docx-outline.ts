@@ -18,6 +18,22 @@ import {
 import { blockedReason } from './docx-text-patch';
 import { childrenOf, copyElement, type XmlElement } from './word-xml';
 
+export function cellTexts(row: XmlElement) {
+  return childrenOf(row, 'w:tc').map((cell) =>
+    childrenOf(cell, 'w:p').map(markerText).join('\n'),
+  );
+}
+
+export function cellLocks(row: XmlElement) {
+  return childrenOf(row, 'w:tc').map(
+    (cell) =>
+      childrenOf(cell, 'w:p')
+        .filter((paragraph) => markerText(paragraph))
+        .map(blockedReason)
+        .find(Boolean) ?? null,
+  );
+}
+
 export function extractOutline(
   document: XmlElement,
   report: EvaluatedReport,
@@ -51,22 +67,6 @@ export function extractOutline(
     }
     if (offset < text.length) segments.push({ text: text.slice(offset) });
     return segments;
-  }
-
-  function cellTexts(row: XmlElement) {
-    return childrenOf(row, 'w:tc').map((cell) =>
-      childrenOf(cell, 'w:p').map(markerText).join('\n'),
-    );
-  }
-
-  function cellLocks(row: XmlElement) {
-    return childrenOf(row, 'w:tc').map(
-      (cell) =>
-        childrenOf(cell, 'w:p')
-          .filter((paragraph) => markerText(paragraph))
-          .map(blockedReason)
-          .find(Boolean) ?? null,
-    );
   }
 
   function templateRow(

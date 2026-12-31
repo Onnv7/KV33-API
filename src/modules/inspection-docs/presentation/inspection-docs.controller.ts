@@ -21,7 +21,12 @@ import type { UserContextType } from '../../../shared/auth-context/auth-context.
 import { ResponseMessage } from '../../../shared/http/constants/response.constant';
 import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.decorator';
 import { InspectionDocsService } from '../application/inspection-docs-service';
-import { maxTemplateSize } from '../domain/inspection-docs';
+import { TextEditsRequest } from '../../daily-word/presentation/daily-word.swagger';
+import { textEdits } from '../../daily-word/presentation/text-edits.request';
+import {
+  InspectionDocsError,
+  maxTemplateSize,
+} from '../domain/inspection-docs';
 import { InspectionDocsExceptionFilter } from './inspection-docs-exception.filter';
 import {
   generateCommand,
@@ -34,6 +39,7 @@ import {
   ApiTemplateKind,
   DefaultsResponse,
   GenerateRequest,
+  TemplateOutlineResponse,
   TemplateResponse,
   wordMime,
   zipMime,
@@ -148,6 +154,54 @@ export class InspectionDocsController {
     return {
       message: ResponseMessage.UPDATE,
       data: await this.docs.reset(templateKind(kind)),
+    };
+  }
+
+  @Get('templates/:kind/outline')
+  @ApiTemplateKind()
+  @ApiConfigApp({
+    summary: 'Xem chữ của mẫu đăng ký kiểm tra để sửa',
+    roles: adminRoles,
+    dataType: TemplateOutlineResponse,
+  })
+  async outline(@Param('kind') kind: string) {
+    return {
+      message: ResponseMessage.GET,
+      data: await this.docs.outline(templateKind(kind)),
+    };
+  }
+
+  @Put('templates/:kind/text')
+  @ApiTemplateKind()
+  @ApiBody({ type: TextEditsRequest })
+  @ApiConfigApp({
+    summary: 'Sửa chữ trong mẫu đăng ký kiểm tra',
+    roles: adminRoles,
+    dataType: TemplateOutlineResponse,
+  })
+  async editText(@Param('kind') kind: string, @Body() body: unknown) {
+    const target = templateKind(kind);
+    return {
+      message: ResponseMessage.UPDATE,
+      data: await this.docs.editText(
+        target,
+        textEdits(body, (message) => new InspectionDocsError(message)),
+      ),
+    };
+  }
+
+  @Post('templates/:kind/restore')
+  @HttpCode(HttpStatus.OK)
+  @ApiTemplateKind()
+  @ApiConfigApp({
+    summary: 'Khôi phục bản trước của mẫu đăng ký kiểm tra',
+    roles: adminRoles,
+    dataType: TemplateOutlineResponse,
+  })
+  async restore(@Param('kind') kind: string) {
+    return {
+      message: ResponseMessage.UPDATE,
+      data: await this.docs.restore(templateKind(kind)),
     };
   }
 

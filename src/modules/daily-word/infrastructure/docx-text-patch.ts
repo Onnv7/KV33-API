@@ -11,6 +11,8 @@ import {
 const changedMessage = 'Mẫu đã thay đổi, tải lại trang.';
 const breaks = new Set(['w:tab', 'w:br', 'w:cr']);
 
+export type TextEditFailure = (message: string) => Error;
+
 function textRuns(paragraph: XmlElement) {
   return descendants(paragraph, 'w:r', 'w:p').flatMap((run) =>
     childrenOf(run, 'w:t').map((node) => ({ run, node })),
@@ -102,10 +104,14 @@ export function patchParagraph(paragraph: XmlElement, next: string): void {
   });
 }
 
-function editParagraph(paragraph: XmlElement, text: string) {
+function editParagraph(
+  paragraph: XmlElement,
+  text: string,
+  fail: TextEditFailure,
+) {
   if (markerText(paragraph) === text) return;
   const reason = blockedReason(paragraph);
-  if (reason) throw new DailyWordError(reason);
+  if (reason) throw fail(reason);
   patchParagraph(paragraph, text);
 }
 
@@ -115,36 +121,40 @@ function pathKey({ path }: TextEdit) {
     : `c:${path.body}:${path.row}:${path.cell}`;
 }
 
+export function bodyBlocks(documentXml: XmlElement): XmlElement[] | null {
+  const [root] = childrenOf(documentXml, 'w:document');
+  const [body] = root ? childrenOf(root, 'w:body') : [];
+  return body
+    ? body.children.filter(
+        (child): child is XmlElement => typeof child !== 'string',
+      )
+    : null;
+}
+
 export function applyTextEdits(
   documentXml: XmlElement,
   edits: readonly TextEdit[],
+  fail: TextEditFailure = (message) => new DailyWordError(message),
 ): void {
-  const [root] = childrenOf(documentXml, 'w:document');
-  const [body] = root ? childrenOf(root, 'w:body') : [];
-  if (!body) throw new DailyWordError(changedMessage);
-  const blocks = body.children.filter(
-    (child): child is XmlElement => typeof child !== 'string',
-  );
+  const blocks = bodyBlocks(documentXml);
+  if (!blocks) throw fail(changedMessage);
   const seen = new Set<string>();
 
   for (const edit of edits) {
     const key = pathKey(edit);
-    if (seen.has(key))
-      throw new DailyWordError('Mỗi chỗ chỉ được sửa một lần.');
+    if (seen.has(key)) throw fail('Mỗi chỗ chỉ được sửa một lần.');
     seen.add(key);
 
     const { path, expected, text } = edit;
     const block = blocks[path.body];
     if (path.kind === 'paragraph') {
       if (block?.name !== 'w:p' || markerText(block) !== expected)
-        throw new DailyWordError(changedMessage);
+        throw fail(changedMessage);
       if (text === expected) continue;
       if (text.includes('\n')) {
-        throw new DailyWordError(
-          'Không thêm dòng mới trong đoạn văn; hãy sửa trong Word.',
-        );
+        throw fail('Không thêm dòng mới trong đoạn văn; hãy sửa trong Word.');
       }
-      editParagraph(block, text);
+      editParagraph(block, text, fail);
       continue;
     }
 
@@ -153,16 +163,14 @@ export function applyTextEdits(
     const cell = row ? childrenOf(row, 'w:tc')[path.cell] : undefined;
     const paragraphs = cell ? childrenOf(cell, 'w:p') : [];
     if (!cell || paragraphs.map(markerText).join('\n') !== expected)
-      throw new DailyWordError(changedMessage);
+      throw fail(changedMessage);
     if (text === expected) continue;
     const lines = text.split('\n');
     if (lines.length !== paragraphs.length) {
-      throw new DailyWordError(
-        'Không thêm hoặc bớt dòng trong ô; hãy sửa trong Word.',
-      );
+      throw fail('Không thêm hoặc bớt dòng trong ô; hãy sửa trong Word.');
     }
     paragraphs.forEach((paragraph, index) =>
-      editParagraph(paragraph, lines[index]),
+      editParagraph(paragraph, lines[index], fail),
     );
   }
 }

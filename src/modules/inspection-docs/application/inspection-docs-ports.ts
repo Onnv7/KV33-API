@@ -3,9 +3,13 @@ import type {
   FacilityRow,
   FieldValues,
   Officer,
+  PreviousTemplate,
+  PreviousTemplateInfo,
   StoredTemplate,
+  TemplateBlock,
   TemplateKind,
 } from '../domain/inspection-docs';
+import type { TextEdit } from '../../daily-word/domain/daily-word';
 
 export type Actor = { id: string; role: Role | null };
 
@@ -16,9 +20,12 @@ export interface SettingsStore {
     Record<TemplateKind, Omit<StoredTemplate, 'file'> | null>
   >;
   template(kind: TemplateKind): Promise<StoredTemplate | null>;
+  previous(kind: TemplateKind): Promise<PreviousTemplate | null>;
+  previousInfo(kind: TemplateKind): Promise<PreviousTemplateInfo | null>;
   saveTemplate(
     kind: TemplateKind,
     template: StoredTemplate | null,
+    previous: StoredTemplate | null,
   ): Promise<void>;
 }
 
@@ -39,4 +46,6 @@ export interface RegistrationDocuments {
     rows?: FacilityRow[],
   ): Promise<Buffer>;
   archive(files: { name: string; file: Buffer }[]): Promise<Buffer>;
+  outline(file: Buffer): Promise<TemplateBlock[]>;
+  editText(file: Buffer, edits: readonly TextEdit[]): Promise<Buffer>;
 }

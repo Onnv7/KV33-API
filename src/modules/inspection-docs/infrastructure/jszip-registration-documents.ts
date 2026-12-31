@@ -7,6 +7,10 @@ import {
   checkRegistrationTemplate,
   fillRegistrationDocument,
 } from './registration-document';
+import {
+  editRegistrationTemplate,
+  registrationTemplateOutline,
+} from './registration-template-text';
 
 export function bundledTemplatePath(kind: TemplateKind) {
   return resolve(
@@ -27,6 +31,10 @@ export class JszipRegistrationDocuments implements RegistrationDocuments {
   }
 
   fill = fillRegistrationDocument;
+
+  outline = registrationTemplateOutline;
+
+  editText = editRegistrationTemplate;
 
   archive(files: { name: string; file: Buffer }[]) {
     const zip = new JSZip();

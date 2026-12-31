@@ -74,6 +74,7 @@ describe('inspection docs HTTP', () => {
   let role: Role | null;
   let values: Record<string, Partial<FieldValues>>;
   let stored: Partial<Record<TemplateKind, StoredTemplate>>;
+  let previous: Partial<Record<TemplateKind, StoredTemplate | null>>;
   const scopeCalls: { actor: Actor; officerId: string; ids: string[] }[] = [];
 
   const settings: SettingsStore = {
@@ -89,9 +90,20 @@ describe('inspection docs HTTP', () => {
         quyet_dinh: stored.quyet_dinh ?? null,
       }),
     template: (kind) => Promise.resolve(stored[kind] ?? null),
-    saveTemplate: (kind, template) => {
+    previous: (kind) =>
+      Promise.resolve(
+        kind in previous ? { template: previous[kind] ?? null } : null,
+      ),
+    previousInfo: (kind) =>
+      Promise.resolve(
+        kind in previous
+          ? { uploadedAt: previous[kind]?.uploadedAt ?? null }
+          : null,
+      ),
+    saveTemplate: (kind, template, replaced) => {
       if (template) stored[kind] = template;
       else delete stored[kind];
+      previous[kind] = replaced;
       return Promise.resolve();
     },
   };
@@ -151,6 +163,7 @@ describe('inspection docs HTTP', () => {
     role = Role.INSPECTION_OFFICER;
     values = {};
     stored = {};
+    previous = {};
     scopeCalls.length = 0;
   });
 
@@ -325,6 +338,9 @@ describe('inspection docs HTTP', () => {
     ['put', 'templates/thong_bao'],
     ['post', 'templates/thong_bao/reset'],
     ['get', 'templates/thong_bao/file'],
+    ['get', 'templates/thong_bao/outline'],
+    ['put', 'templates/thong_bao/text'],
+    ['post', 'templates/thong_bao/restore'],
   ] as const)('limits %s %s to admins', async (method, path) => {
     await request(app.getHttpServer())
       [method]('/api/inspection-docs/' + path)
@@ -397,6 +413,288 @@ describe('inspection docs HTTP', () => {
       .attach('file', file, name)
       .expect(400);
     expect((response.body as Body).error.subErrorCode).toBe(800);
+  });
+
+  describe('template text', () => {
+    type Block =
+      | {
+          kind: 'paragraph';
+          path: { kind: 'paragraph'; body: number };
+          text: string;
+          locked: string | null;
+        }
+      | {
+          kind: 'table';
+          body: number;
+          rows: { row: number; texts: string[]; locked: (string | null)[] }[];
+        };
+    type Outline = {
+      kind: TemplateKind;
+      fileName: string;
+      uploadedAt: string | null;
+      isDefault: boolean;
+      hasPrevious: boolean;
+      previousUploadedAt: string | null;
+      blocks: Block[];
+    };
+
+    const base = '/api/inspection-docs/templates/danh_sach';
+
+    async function outline() {
+      const response = await request(app.getHttpServer())
+        .get(base + '/outline')
+        .expect(200);
+      return (response.body as { data: Outline }).data;
+    }
+
+    async function customTemplate(body: string) {
+      const zip = new JSZip();
+      zip.file(
+        'word/document.xml',
+        `<w:document xmlns:w="w"><w:body>${body}</w:body></w:document>`,
+      );
+      return zip.generateAsync({ type: 'nodebuffer' });
+    }
+
+    function paragraphs(view: Outline) {
+      return view.blocks.filter(
+        (block): block is Extract<Block, { kind: 'paragraph' }> =>
+          block.kind === 'paragraph',
+      );
+    }
+
+    beforeEach(() => {
+      role = Role.ADMIN;
+    });
+
+    it('shows the raw text of the bundled template', async () => {
+      const view = await outline();
+      expect(view).toMatchObject({
+        kind: 'danh_sach',
+        fileName: 'danh-sach.docx',
+        uploadedAt: null,
+        isDefault: true,
+        hasPrevious: false,
+        previousUploadedAt: null,
+      });
+      expect(paragraphs(view).some(({ text }) => text.includes('{{'))).toBe(
+        true,
+      );
+      expect(view.blocks).toContainEqual(
+        expect.objectContaining({
+          kind: 'table',
+          rows: expect.arrayContaining([
+            expect.objectContaining({
+              texts: [
+                '',
+                '{{ten_co_so}}',
+                '{{dia_chi}}',
+                expect.any(String),
+                '',
+              ],
+            }),
+          ]) as unknown,
+        }),
+      );
+    });
+
+    it('stores an edited default as an uploaded template and restores it', async () => {
+      const before = await outline();
+      const target = paragraphs(before).find(
+        ({ text, locked }) => !locked && text.includes('{{'),
+      );
+      if (!target) throw new Error('No editable paragraph');
+      const text = target.text + ' sửa';
+
+      const saved = await request(app.getHttpServer())
+        .put(base + '/text')
+        .send({ edits: [{ path: target.path, expected: target.text, text }] })
+        .expect(200);
+      const after = (saved.body as { data: Outline }).data;
+      expect(after).toMatchObject({
+        fileName: 'danh-sach.docx',
+        uploadedAt: '2026-12-30T03:00:00.000Z',
+        isDefault: false,
+        hasPrevious: true,
+        previousUploadedAt: null,
+      });
+      expect(paragraphs(after)).toContainEqual({ ...target, text });
+      expect(previous.danh_sach).toBeNull();
+      expect(await documentText(stored.danh_sach?.file)).toContain(text);
+
+      const restored = await request(app.getHttpServer())
+        .post(base + '/restore')
+        .expect(200);
+      const back = (restored.body as { data: Outline }).data;
+      expect(back).toMatchObject({
+        isDefault: true,
+        hasPrevious: true,
+        previousUploadedAt: '2026-12-30T03:00:00.000Z',
+      });
+      expect(paragraphs(back)).toContainEqual(target);
+
+      await request(app.getHttpServer())
+        .post(base + '/restore')
+        .expect(200);
+      expect(paragraphs(await outline())).toContainEqual({ ...target, text });
+    });
+
+    it('rejects a stale edit', async () => {
+      const [target] = paragraphs(await outline());
+      const response = await request(app.getHttpServer())
+        .put(base + '/text')
+        .send({
+          edits: [{ path: target.path, expected: 'cũ', text: 'mới' }],
+        })
+        .expect(400);
+      expect((response.body as Body).error).toMatchObject({
+        errorMessage: 'Mẫu đã thay đổi, tải lại trang.',
+        subErrorCode: 800,
+      });
+      expect(stored.danh_sach).toBeUndefined();
+    });
+
+    it.each([{}, { edits: [] }, { edits: [{ path: {}, text: 'x' }] }])(
+      'rejects an invalid edit body %#',
+      async (body) => {
+        const response = await request(app.getHttpServer())
+          .put(base + '/text')
+          .send(body)
+          .expect(400);
+        expect((response.body as Body).error.subErrorCode).toBe(800);
+      },
+    );
+
+    it('refuses to restore without a previous file', async () => {
+      const response = await request(app.getHttpServer())
+        .post(base + '/restore')
+        .expect(400);
+      expect((response.body as Body).error).toMatchObject({
+        errorMessage: 'Chưa có bản trước để khôi phục.',
+        subErrorCode: 800,
+      });
+    });
+
+    it('keeps the replaced file on upload and reset', async () => {
+      const first = await customTemplate(
+        '<w:p><w:r><w:t>Bản một</w:t></w:r></w:p>',
+      );
+      const second = await customTemplate(
+        '<w:p><w:r><w:t>Bản hai</w:t></w:r></w:p>',
+      );
+      await request(app.getHttpServer())
+        .put(base)
+        .attach('file', first, 'mot.docx')
+        .expect(200);
+      expect(previous.danh_sach).toBeNull();
+      await request(app.getHttpServer())
+        .put(base)
+        .attach('file', second, 'hai.docx')
+        .expect(200);
+      expect(previous.danh_sach?.fileName).toBe('mot.docx');
+      await request(app.getHttpServer())
+        .post(base + '/reset')
+        .expect(200);
+      expect(previous.danh_sach?.fileName).toBe('hai.docx');
+
+      const restored = await request(app.getHttpServer())
+        .post(base + '/restore')
+        .expect(200);
+      expect((restored.body as { data: Outline }).data).toMatchObject({
+        fileName: 'hai.docx',
+        isDefault: false,
+        blocks: [
+          {
+            kind: 'paragraph',
+            path: { kind: 'paragraph', body: 0 },
+            text: 'Bản hai',
+            locked: null,
+          },
+        ],
+      });
+    });
+
+    it('locks paragraphs with tabs and empty cells', async () => {
+      stored.danh_sach = {
+        file: await customTemplate(
+          '<w:p><w:r><w:t>A</w:t><w:tab/><w:t>B</w:t></w:r></w:p>' +
+            '<w:tbl><w:tr><w:tc><w:p/></w:tc><w:tc><w:p><w:r><w:t>{{ten_co_so}}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>',
+        ),
+        fileName: 'khoa.docx',
+        uploadedAt: new Date('2026-12-29T00:00:00Z'),
+      };
+      const view = await outline();
+      expect(view.blocks).toEqual([
+        {
+          kind: 'paragraph',
+          path: { kind: 'paragraph', body: 0 },
+          text: 'AB',
+          locked: expect.stringContaining('tab') as string,
+        },
+        {
+          kind: 'table',
+          body: 1,
+          rows: [
+            {
+              row: 0,
+              texts: ['', '{{ten_co_so}}'],
+              locked: [expect.stringContaining('không có chữ'), null],
+            },
+          ],
+        },
+      ]);
+
+      const response = await request(app.getHttpServer())
+        .put(base + '/text')
+        .send({
+          edits: [
+            {
+              path: { kind: 'paragraph', body: 0 },
+              expected: 'AB',
+              text: 'AC',
+            },
+          ],
+        })
+        .expect(400);
+      expect((response.body as Body).error.errorMessage).toContain('tab');
+      expect(previous.danh_sach).toBeUndefined();
+    });
+
+    it('edits a table cell', async () => {
+      stored.danh_sach = {
+        file: await customTemplate(
+          '<w:tbl><w:tr><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Tên cơ sở</w:t></w:r></w:p></w:tc></w:tr></w:tbl>',
+        ),
+        fileName: 'bang.docx',
+        uploadedAt: new Date('2026-12-29T00:00:00Z'),
+      };
+      const saved = await request(app.getHttpServer())
+        .put(base + '/text')
+        .send({
+          edits: [
+            {
+              path: { kind: 'cell', body: 0, row: 0, cell: 0 },
+              expected: 'Tên cơ sở',
+              text: 'Tên {{ten_co_so}}',
+            },
+          ],
+        })
+        .expect(200);
+      expect((saved.body as { data: Outline }).data.blocks).toEqual([
+        {
+          kind: 'table',
+          body: 0,
+          rows: [{ row: 0, texts: ['Tên {{ten_co_so}}'], locked: [null] }],
+        },
+      ]);
+      expect(previous.danh_sach?.fileName).toBe('bang.docx');
+      const xml = await (
+        await JSZip.loadAsync(stored.danh_sach.file)
+      )
+        .file('word/document.xml')
+        .async('string');
+      expect(xml).toContain('<w:b/>');
+    });
   });
 
   it('rejects an unknown template kind', async () => {

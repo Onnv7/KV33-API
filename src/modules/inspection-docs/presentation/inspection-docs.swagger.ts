@@ -7,6 +7,7 @@ import {
   maxInspections,
   templateKinds,
   type FieldValues,
+  type TemplateBlock,
   type TemplateKind,
 } from '../domain/inspection-docs';
 
@@ -56,6 +57,59 @@ export class TemplateResponse {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   uploadedAt: Date | null;
   @ApiProperty() isDefault: boolean;
+}
+
+const nullableText = { type: 'string' as const, nullable: true };
+
+const templateBlock = {
+  oneOf: [
+    {
+      type: 'object' as const,
+      required: ['kind', 'path', 'text', 'locked'],
+      properties: {
+        kind: { type: 'string' as const, enum: ['paragraph'] },
+        path: {
+          type: 'object' as const,
+          properties: {
+            kind: { type: 'string' as const, enum: ['paragraph'] },
+            body: { type: 'integer' as const },
+          },
+        },
+        text: { type: 'string' as const },
+        locked: nullableText,
+      },
+    },
+    {
+      type: 'object' as const,
+      required: ['kind', 'body', 'rows'],
+      properties: {
+        kind: { type: 'string' as const, enum: ['table'] },
+        body: { type: 'integer' as const },
+        rows: {
+          type: 'array' as const,
+          items: {
+            type: 'object' as const,
+            properties: {
+              row: { type: 'integer' as const },
+              texts: {
+                type: 'array' as const,
+                items: { type: 'string' as const },
+              },
+              locked: { type: 'array' as const, items: nullableText },
+            },
+          },
+        },
+      },
+    },
+  ],
+};
+
+export class TemplateOutlineResponse extends TemplateResponse {
+  @ApiProperty() hasPrevious: boolean;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  previousUploadedAt: Date | null;
+  @ApiProperty({ type: 'array', items: templateBlock })
+  blocks: TemplateBlock[];
 }
 
 export function ApiTemplateKind() {

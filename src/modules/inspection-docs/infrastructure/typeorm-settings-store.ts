@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { InspectionDocsOfficerValuesEntity } from '../../../database/entities/inspection-docs-officer-values.entity';
+import { InspectionDocsPreviousTemplateEntity } from '../../../database/entities/inspection-docs-previous-template.entity';
 import { InspectionDocsSettingsEntity } from '../../../database/entities/inspection-docs-settings.entity';
 import type { SettingsStore } from '../application/inspection-docs-ports';
 import {
@@ -39,10 +40,6 @@ export class TypeOrmSettingsStore implements SettingsStore {
 
   private get repository() {
     return this.database.getRepository(InspectionDocsSettingsEntity);
-  }
-
-  private async upsert(change: Partial<InspectionDocsSettingsEntity>) {
-    await this.repository.upsert({ id, ...change }, ['id']);
   }
 
   private get officerValues() {
@@ -96,12 +93,50 @@ export class TypeOrmSettingsStore implements SettingsStore {
       : null;
   }
 
-  saveTemplate(kind: TemplateKind, template: StoredTemplate | null) {
+  async previous(kind: TemplateKind) {
+    const row = await this.database
+      .getRepository(InspectionDocsPreviousTemplateEntity)
+      .findOneBy({ kind });
+    if (!row) return null;
+    const { file, fileName, uploadedAt } = row;
+    return {
+      template:
+        file && fileName && uploadedAt ? { file, fileName, uploadedAt } : null,
+    };
+  }
+
+  async previousInfo(kind: TemplateKind) {
+    const row = await this.database
+      .getRepository(InspectionDocsPreviousTemplateEntity)
+      .findOne({ where: { kind }, select: { kind: true, uploadedAt: true } });
+    return row ? { uploadedAt: row.uploadedAt } : null;
+  }
+
+  saveTemplate(
+    kind: TemplateKind,
+    template: StoredTemplate | null,
+    previous: StoredTemplate | null,
+  ) {
     const { file, name, at } = columns[kind];
-    return this.upsert({
-      [file]: template?.file ?? null,
-      [name]: template?.fileName ?? null,
-      [at]: template?.uploadedAt ?? null,
+    return this.database.transaction(async (manager) => {
+      await manager.getRepository(InspectionDocsSettingsEntity).upsert(
+        {
+          id,
+          [file]: template?.file ?? null,
+          [name]: template?.fileName ?? null,
+          [at]: template?.uploadedAt ?? null,
+        },
+        ['id'],
+      );
+      await manager.getRepository(InspectionDocsPreviousTemplateEntity).upsert(
+        {
+          kind,
+          file: previous?.file ?? null,
+          fileName: previous?.fileName ?? null,
+          uploadedAt: previous?.uploadedAt ?? null,
+        },
+        ['kind'],
+      );
     });
   }
 }

@@ -10,9 +10,12 @@ import {
   rememberedValues,
   templateKinds,
   type GenerateCommand,
+  type StoredTemplate,
   type TemplateKind,
+  type TemplateOutline,
   type TemplateSummary,
 } from '../domain/inspection-docs';
+import type { TextEdit } from '../../daily-word/domain/daily-word';
 import { Role } from '../../../shared/domain/enums';
 import type {
   Actor,
@@ -102,7 +105,7 @@ export class InspectionDocsService {
     if (!fileName.trim() || fileName.length > 255)
       throw new InspectionDocsError('Tên tệp mẫu không hợp lệ.');
     await this.documents.check(file);
-    await this.settings.saveTemplate(kind, {
+    await this.replaceTemplate(kind, {
       file,
       fileName,
       uploadedAt: this.now(),
@@ -111,8 +114,55 @@ export class InspectionDocsService {
   }
 
   async reset(kind: TemplateKind) {
-    await this.settings.saveTemplate(kind, null);
+    await this.replaceTemplate(kind, null);
     return this.templates();
+  }
+
+  private async replaceTemplate(
+    kind: TemplateKind,
+    next: StoredTemplate | null,
+  ) {
+    const current = await this.settings.template(kind);
+    if (!current && !next) return;
+    await this.settings.saveTemplate(kind, next, current);
+  }
+
+  async outline(kind: TemplateKind): Promise<TemplateOutline> {
+    const [stored, previous] = await Promise.all([
+      this.settings.template(kind),
+      this.settings.previousInfo(kind),
+    ]);
+    const file = stored?.file ?? (await this.documents.bundled(kind));
+    return {
+      kind,
+      fileName: stored?.fileName ?? bundledFileNames[kind],
+      uploadedAt: stored?.uploadedAt ?? null,
+      isDefault: !stored,
+      hasPrevious: !!previous,
+      previousUploadedAt: previous?.uploadedAt ?? null,
+      blocks: await this.documents.outline(file),
+    };
+  }
+
+  async editText(kind: TemplateKind, edits: readonly TextEdit[]) {
+    const { file, fileName } = await this.templateFile(kind);
+    const edited = await this.documents.editText(file, edits);
+    if (edits.some(({ text, expected }) => text !== expected))
+      await this.replaceTemplate(kind, {
+        file: edited,
+        fileName,
+        uploadedAt: this.now(),
+      });
+    return this.outline(kind);
+  }
+
+  async restore(kind: TemplateKind) {
+    const previous = await this.settings.previous(kind);
+    if (!previous)
+      throw new InspectionDocsError('Chưa có bản trước để khôi phục.');
+    const current = await this.settings.template(kind);
+    await this.settings.saveTemplate(kind, previous.template, current);
+    return this.outline(kind);
   }
 
   async templateFile(kind: TemplateKind) {

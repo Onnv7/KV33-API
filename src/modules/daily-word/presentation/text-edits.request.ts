@@ -24,7 +24,9 @@ function textPath(value: unknown): TextPath | null {
   return null;
 }
 
-function textEdit(value: unknown): TextEdit {
+type Failure = (message: string) => Error;
+
+function textEdit(value: unknown, fail: Failure): TextEdit {
   const path = isRecord(value) ? textPath(value.path) : null;
   if (
     !path ||
@@ -32,21 +34,22 @@ function textEdit(value: unknown): TextEdit {
     typeof value.expected !== 'string' ||
     typeof value.text !== 'string'
   ) {
-    throw new DailyWordError('Nội dung sửa mẫu Word không hợp lệ.');
+    throw fail('Nội dung sửa mẫu Word không hợp lệ.');
   }
   return { path, expected: value.expected, text: value.text };
 }
 
-export function textEdits(value: unknown): TextEdit[] {
+export function textEdits(
+  value: unknown,
+  fail: Failure = (message) => new DailyWordError(message),
+): TextEdit[] {
   const edits = isRecord(value) ? value.edits : undefined;
   if (
     !Array.isArray(edits) ||
     edits.length < 1 ||
     edits.length > maxTextEdits
   ) {
-    throw new DailyWordError(
-      `Mỗi lần lưu cần từ 1 đến ${maxTextEdits} chỗ sửa.`,
-    );
+    throw fail(`Mỗi lần lưu cần từ 1 đến ${maxTextEdits} chỗ sửa.`);
   }
-  return edits.map(textEdit);
+  return edits.map((edit) => textEdit(edit, fail));
 }

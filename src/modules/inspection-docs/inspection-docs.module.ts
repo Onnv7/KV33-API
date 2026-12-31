@@ -3,6 +3,7 @@ import { HttpAdapterHost } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { json } from 'express';
 import { InspectionDocsOfficerValuesEntity } from '../../database/entities/inspection-docs-officer-values.entity';
+import { InspectionDocsPreviousTemplateEntity } from '../../database/entities/inspection-docs-previous-template.entity';
 import { InspectionDocsSettingsEntity } from '../../database/entities/inspection-docs-settings.entity';
 import { InspectionService } from '../inspection/application/inspection-service';
 import { InspectionModule } from '../inspection/inspection.module';
@@ -18,6 +19,7 @@ import { InspectionDocsController } from './presentation/inspection-docs.control
     TypeOrmModule.forFeature([
       InspectionDocsSettingsEntity,
       InspectionDocsOfficerValuesEntity,
+      InspectionDocsPreviousTemplateEntity,
     ]),
     InspectionModule,
   ],
