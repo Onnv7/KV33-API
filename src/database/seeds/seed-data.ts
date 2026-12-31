@@ -18,6 +18,8 @@ export interface SeedAccount {
   role: Role;
   firstName: string;
   lastName: string;
+  rank?: string;
+  phoneNumber?: string;
 }
 export type SeedFacility = Omit<
   FacilityInput,

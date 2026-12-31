@@ -3,10 +3,12 @@ import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsEmail,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 function emptyAsNull({ value }: { value: unknown }) {
@@ -42,10 +44,11 @@ export class UpdateProfileDto {
     example: 'Đại úy',
   })
   @Transform(trimmedOrNull)
-  @IsOptional()
-  @IsString()
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString({ message: 'Cấp bậc là bắt buộc' })
+  @IsNotEmpty({ message: 'Cấp bậc là bắt buộc' })
   @MaxLength(50)
-  rank?: string | null;
+  rank?: string;
 
   @ApiPropertyOptional({
     type: String,

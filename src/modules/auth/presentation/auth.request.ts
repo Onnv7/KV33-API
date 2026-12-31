@@ -4,7 +4,9 @@ import {
   IsString,
   Length,
   Matches,
+  MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { UpdateAccountDto } from '../../account/presentation/account.request';
 
@@ -14,6 +16,13 @@ export class CreateAccountDto extends UpdateAccountDto {
   @Length(4, 50)
   @Matches(/^[a-zA-Z0-9._]+$/)
   username: string;
+
+  @ApiProperty({ example: 'Đại úy', maxLength: 50 })
+  @ValidateIf(() => true)
+  @IsString({ message: 'Cấp bậc là bắt buộc' })
+  @IsNotEmpty({ message: 'Cấp bậc là bắt buộc' })
+  @MaxLength(50)
+  rank: string = undefined;
 }
 
 export class LoginAccountDto {

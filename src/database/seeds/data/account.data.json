@@ -7,6 +7,7 @@
     "lastName": "Nguyễn Văn",
     "birthDate": "2002-12-06",
     "phoneNumber": "0123456789",
-    "email": "example@example.com"
+    "email": "example@example.com",
+    "rank": "Thượng tá"
   }
 ]

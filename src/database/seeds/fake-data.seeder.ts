@@ -158,6 +158,8 @@ export class FakeDataProvider implements OnApplicationBootstrap {
       const profileEntity = {
         firstName: account.firstName,
         lastName: account.lastName,
+        rank: account.rank ?? null,
+        phoneNumber: account.phoneNumber ?? null,
       };
 
       await this.accountRepository.save({

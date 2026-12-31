@@ -7,7 +7,8 @@
     "lastName": "Lương Quốc",
     "birthDate": "1990-04-15",
     "phoneNumber": "0987654321",
-    "email": "thanh.mai@example.com"
+    "email": "thanh.mai@example.com",
+    "rank": "Đại úy"
   },
   {
     "username": "ltc123123",
@@ -17,7 +18,8 @@
     "lastName": "Lê Thế",
     "birthDate": "1988-08-22",
     "phoneNumber": "0912345678",
-    "email": "hung.pham@example.com"
+    "email": "hung.pham@example.com",
+    "rank": "Thượng úy"
   },
   {
     "username": "nvt123123",
@@ -27,7 +29,8 @@
     "lastName": "Nguyễn Văn",
     "birthDate": "1995-11-03",
     "phoneNumber": "0905123456",
-    "email": "dung.le@example.com"
+    "email": "dung.le@example.com",
+    "rank": "Trung tá"
   },
   {
     "username": "pdt123123",
@@ -37,7 +40,8 @@
     "lastName": "Phạm Duy",
     "birthDate": "1997-01-19",
     "phoneNumber": "0934567890",
-    "email": "hai.tran@example.com"
+    "email": "hai.tran@example.com",
+    "rank": "Thiếu tá"
   },
   {
     "username": "vqm1993",
@@ -47,7 +51,8 @@
     "lastName": "Vũ Quang",
     "birthDate": "1993-06-30",
     "phoneNumber": "0978123456",
-    "email": "minh.vu@example.com"
+    "email": "minh.vu@example.com",
+    "rank": "Trung úy"
   },
   {
     "username": "hth2000",
@@ -57,7 +62,8 @@
     "lastName": "Hoàng Thị",
     "birthDate": "2000-09-12",
     "phoneNumber": "0967890123",
-    "email": "huong.hoang@example.com"
+    "email": "huong.hoang@example.com",
+    "rank": "Thiếu úy"
   },
   {
     "username": "dhk1991",
@@ -67,7 +73,8 @@
     "lastName": "Đỗ Hoàng",
     "birthDate": "1991-03-25",
     "phoneNumber": "0923456789",
-    "email": "khanh.do@example.com"
+    "email": "khanh.do@example.com",
+    "rank": "Thiếu tá"
   },
   {
     "username": "nvb1998",
@@ -77,7 +84,8 @@
     "lastName": "Nguyễn Văn",
     "birthDate": "1998-07-08",
     "phoneNumber": "0945678901",
-    "email": "binh.nguyen@example.com"
+    "email": "binh.nguyen@example.com",
+    "rank": "Đại úy"
   },
   {
     "username": "ntm2001",
@@ -87,7 +95,8 @@
     "lastName": "Nguyễn Thị",
     "birthDate": "2001-02-14",
     "phoneNumber": "0981122334",
-    "email": "mai.nguyen@example.com"
+    "email": "mai.nguyen@example.com",
+    "rank": "Thượng úy"
   },
   {
     "username": "dtm1985",
@@ -97,7 +106,8 @@
     "lastName": "Đặng Tiến",
     "birthDate": "1985-10-10",
     "phoneNumber": "0918877665",
-    "email": "manh.dang@example.com"
+    "email": "manh.dang@example.com",
+    "rank": "Trung tá"
   },
   {
     "username": "pda1999",
@@ -107,7 +117,8 @@
     "lastName": "Phan Đức",
     "birthDate": "1999-05-18",
     "phoneNumber": "0933221100",
-    "email": "anh.phan@example.com"
+    "email": "anh.phan@example.com",
+    "rank": "Trung úy"
   },
   {
     "username": "bth1996",
@@ -117,7 +128,8 @@
     "lastName": "Bùi Thị",
     "birthDate": "1996-12-01",
     "phoneNumber": "0909090909",
-    "email": "ha.bui@example.com"
+    "email": "ha.bui@example.com",
+    "rank": "Thiếu úy"
   },
   {
     "username": "vtt2003",
@@ -127,7 +139,8 @@
     "lastName": "Võ Thanh",
     "birthDate": "2003-08-05",
     "phoneNumber": "0977112233",
-    "email": "tu.vo@example.com"
+    "email": "tu.vo@example.com",
+    "rank": "Đại úy"
   },
   {
     "username": "ltt1994",
@@ -137,7 +150,8 @@
     "lastName": "Lương Thu",
     "birthDate": "1994-04-20",
     "phoneNumber": "0966554433",
-    "email": "thao.luong@example.com"
+    "email": "thao.luong@example.com",
+    "rank": "Thượng úy"
   },
   {
     "username": "nva1987",
@@ -147,6 +161,7 @@
     "lastName": "Nguyễn Việt",
     "birthDate": "1987-09-09",
     "phoneNumber": "0911223344",
-    "email": "anh.nguyen@example.com"
+    "email": "anh.nguyen@example.com",
+    "rank": "Trung tá"
   }
 ]

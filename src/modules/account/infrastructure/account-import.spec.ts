@@ -8,12 +8,17 @@ const row = {
   username: 'new.user',
   firstName: 'An',
   lastName: 'Nguyen',
+  rank: 'Đại úy',
   role: Role.ADMIN,
 };
 
 it('validates new and partial existing accounts using account rules', () => {
   expect(validateImportRow(row, true)).toBeUndefined();
   expect(validateImportRow({ username: 'existing' }, false)).toBeUndefined();
+  expect(validateImportRow({ ...row, rank: undefined }, true)).toContain(
+    'Cấp bậc là bắt buộc',
+  );
+  expect(validateImportRow({ ...row, rank: '' }, true)).toBeTruthy();
   expect(
     validateImportRow({ ...row, role: 'invalid' as Role }, true),
   ).toBeTruthy();

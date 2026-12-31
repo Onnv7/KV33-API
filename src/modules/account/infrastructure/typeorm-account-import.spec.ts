@@ -61,6 +61,7 @@ it('creates active accounts requiring a password change and preserves existing s
       [
         {
           username: 'new.user',
+          rank: 'Đại úy',
           firstName: 'An',
           lastName: 'Nguyen',
           role: Role.LEADER,
