@@ -158,6 +158,10 @@ export function documentValues(values: FieldValues, rows: FacilityRow[]) {
     ...values,
     so_co_so: values.so_co_so.trim() || String(rows.length),
     so_ban: values.so_ban.trim() || String(rows.length),
+    ke_hoach_noi_dung: values.ke_hoach
+      .trim()
+      .replace(/^căn cứ\s+/i, '')
+      .replace(/[;.]\s*$/, ''),
   };
 }
 

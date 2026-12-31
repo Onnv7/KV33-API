@@ -126,7 +126,7 @@ describe('fillRegistrationDocument', () => {
     }
     const rowKeys = ['ten_co_so', 'dia_chi', 'thoi_gian_kiem_tra', 'ghi_chu'];
     expect([...found].filter((key) => !rowKeys.includes(key)).sort()).toEqual(
-      [...fieldKeys].sort(),
+      [...fieldKeys, 'ke_hoach_noi_dung'].sort(),
     );
   });
 
@@ -258,18 +258,23 @@ it('keeps the document number and signing day blank for handwriting', async () =
   }
 });
 
-it('prints the whole plan sentence from one field in the notice and decision', async () => {
+it('uses the plan paragraph whole in the decision and its content in the notice', async () => {
   const plan =
-    'Kế hoạch số 9/KH-PC07 ngày 2 tháng 1 năm 2027 của Phòng X năm 2027';
-  for (const kind of ['thong_bao', 'quyet_dinh'] as const) {
-    const template = await readFile(bundledTemplatePath(kind));
-    const filled = await fillRegistrationDocument(template, {
-      ...emptyValues(),
-      ke_hoach: plan,
-    });
+    'Căn cứ Kế hoạch số 9/KH-PC07 ngày 2 tháng 1 năm 2027 của Phòng X năm 2027;';
+  const values = documentValues({ ...emptyValues(), ke_hoach: plan }, []);
+  const text = async (kind: 'thong_bao' | 'quyet_dinh') => {
+    const filled = await fillRegistrationDocument(
+      await readFile(bundledTemplatePath(kind)),
+      values,
+    );
     const [main] = await partsOf(filled);
-    expect(visibleText(parseXml(main))).toContain(plan);
-  }
+    return visibleText(parseXml(main));
+  };
+  expect(await text('quyet_dinh')).toContain(plan);
+  expect(await text('quyet_dinh')).not.toContain('Căn cứ Căn cứ');
+  expect(await text('thong_bao')).toContain(
+    'Thực hiện Kế hoạch số 9/KH-PC07 ngày 2 tháng 1 năm 2027 của Phòng X năm 2027.',
+  );
 });
 
 it('defaults the copy count to the number of facilities', () => {
