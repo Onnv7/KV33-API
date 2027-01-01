@@ -2,6 +2,8 @@ import { DataSource, getMetadataArgsStorage } from 'typeorm';
 import { FacilityEntity } from '../../../database/entities/facility.entity';
 import type { TableColumn } from '../../table-column/domain/table-column';
 import {
+  countAppendixColumn,
+  countApprovalColumn,
   countChoiceColumn,
   countOfficerColumn,
   countWardColumn,
@@ -91,9 +93,9 @@ it('counts each option and empty values of a choice column in scope', async () =
   expect(parameters).toEqual(['a', 'b', false, 'batch', 'account']);
 });
 
-it('compares boolean columns with JSON true and false', async () => {
+it('counts boolean columns as Có when true and Không otherwise', async () => {
   const { baseQuery, sql } = await setup([
-    [{ choice0: '3', choice1: '1', emptyCount: '0' }],
+    [{ yesCount: '3', totalCount: '4' }],
   ]);
   const result = await countChoiceColumn(baseQuery(), {
     ...column,
@@ -106,7 +108,61 @@ it('compares boolean columns with JSON true and false', async () => {
   ]);
   const [{ text }] = sql();
   expect(text).toContain("CAST('true' AS JSON)");
-  expect(text).toContain("CAST('false' AS JSON)");
+  expect(text).not.toContain("CAST('false' AS JSON)");
+});
+
+const appendix: TableColumn = {
+  ...column,
+  id: 'appendix',
+  role: 'appendix',
+  type: 'MULTI_DROPLIST',
+  options: [
+    { id: 'APPENDIX_3', label: 'Phụ lục III', hidden: false },
+    { id: 'APPENDIX_7', label: 'Phụ lục VII', hidden: false },
+    { id: 'OLD', label: 'Cũ', hidden: true },
+  ],
+};
+
+it('counts each appendix as in or out of scope over all facilities', async () => {
+  const { baseQuery } = await setup([
+    [{ totalCount: '10', appendix0: '4', appendix1: '9', appendix2: '0' }],
+  ]);
+  const result = await countAppendixColumn(baseQuery(), appendix);
+  expect(result).toEqual([
+    {
+      id: 'appendix:APPENDIX_3',
+      label: 'Phụ lục III (thuộc diện thẩm duyệt, nghiệm thu)',
+      rows: [
+        { name: 'Thuộc diện', count: 4 },
+        { name: 'Không thuộc diện', count: 6 },
+      ],
+    },
+    {
+      id: 'appendix:APPENDIX_7',
+      label: 'Phụ lục VII (thuộc diện bảo hiểm cháy, nổ bắt buộc)',
+      rows: [
+        { name: 'Thuộc diện', count: 9 },
+        { name: 'Không thuộc diện', count: 1 },
+      ],
+    },
+  ]);
+});
+
+it('counts empty approval outside Phụ lục III as not in scope', async () => {
+  const { baseQuery, sql } = await setup([
+    [{ emptyCount: '2', outsideCount: '7', choice0: '1', choice1: '0' }],
+  ]);
+  const result = await countApprovalColumn(
+    baseQuery(),
+    { ...column, role: 'approval', type: 'SELECT' },
+    appendix,
+  );
+  expect(result.rows).toEqual([
+    { name: 'A', count: 1 },
+    { name: 'Chưa nhập', count: 2 },
+    { name: 'Không thuộc diện thẩm duyệt, nghiệm thu', count: 7 },
+  ]);
+  expect(sql()[0].parameters).toContain('APPENDIX_3');
 });
 
 it('groups wards by trimmed name and keeps hidden wards with facilities', async () => {

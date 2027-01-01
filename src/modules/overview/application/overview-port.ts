@@ -1,4 +1,5 @@
 import type { OverviewSchedule } from '../domain/overview';
+import type { DayCount, ManagedStatusCount } from '../domain/overview-officers';
 
 export type OverviewScope = {
   accountId?: string;
@@ -6,22 +7,17 @@ export type OverviewScope = {
   from: string;
   to: string;
 };
+export type OverviewRange = { accountId?: string; from: string; to: string };
 export interface OverviewStore {
   openBatch(): Promise<{ id: string; name: string } | null>;
   officers(accountId?: string): Promise<{ id: string; name: string }[]>;
-  managed(
-    batchId: string,
-    accountId?: string,
-  ): Promise<{ accountId: string; count: number }[]>;
+  managed(batchId: string, accountId?: string): Promise<ManagedStatusCount[]>;
   schedules(scope: OverviewScope): Promise<OverviewSchedule[]>;
-  reportedDays(
-    scope: OverviewScope,
-  ): Promise<{ accountId: string; day: string; count: number }[]>;
+  reportedDays(scope: OverviewScope): Promise<DayCount[]>;
+  registeredDays(range: OverviewRange): Promise<DayCount[]>;
+  penaltyDays(range: OverviewRange): Promise<DayCount[]>;
   figuresAccounts(day: string, accountId?: string): Promise<string[]>;
   outreach(
-    scope: OverviewScope,
-  ): Promise<{ accountId: string; today: number; month: number }[]>;
-  penalties(
     scope: OverviewScope,
   ): Promise<{ accountId: string; today: number; month: number }[]>;
   automation(

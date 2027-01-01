@@ -6,7 +6,7 @@ import { filterAnyOf } from './multi-value-filter';
 type Query = SelectQueryBuilder<InspectionEntity>;
 
 export const officerName =
-  "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), officer.username)";
+  "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.lastName, profile.firstName)), ''), officer.username)";
 
 export function inspectionVisitQuery(
   manager: EntityManager,

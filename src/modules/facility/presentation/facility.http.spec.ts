@@ -101,7 +101,7 @@ const detail = {
   ...created,
   facilityRecordStatus: 'NEW',
 
-  managementOfficer: 'Test Officer',
+  managementOfficer: 'Officer Test',
   managementOfficerId: account.id,
   canDelete: true,
   customValues: null,
@@ -549,7 +549,7 @@ describe('Facility HTTP contract', () => {
     facilities.findAllByAccount.mockResolvedValue([[facilityEntity()], 5]);
     const response = await api().get(accountPath).query(query);
     expect(response.status).toBe(200);
-    const lastUpdate = { by: 'Test Officer', at: '2026-12-01T00:00:00.000Z' };
+    const lastUpdate = { by: 'Officer Test', at: '2026-12-01T00:00:00.000Z' };
     expect(response.body).toEqual(
       success(
         'Get successfully',

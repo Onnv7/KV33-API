@@ -21,6 +21,7 @@ import {
   withReportedDay,
 } from '../../report/infrastructure/inspection-visit-query';
 import type {
+  OverviewRange,
   OverviewScope,
   OverviewStore,
 } from '../application/overview-port';
@@ -58,7 +59,7 @@ export class TypeOrmOverviewStore implements OverviewStore {
       .leftJoin('account.profile', 'profile')
       .select('account.id', 'id')
       .addSelect(
-        "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), account.username)",
+        "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.lastName, profile.firstName)), ''), account.username)",
         'name',
       )
       .where('account.status = :status', { status: AccountStatus.ACTIVE })
@@ -75,16 +76,16 @@ export class TypeOrmOverviewStore implements OverviewStore {
     const query = this.dataSource
       .createQueryBuilder(ManagementHistoryEntity, 'history')
       .select('history.account', 'accountId')
+      .addSelect('history.facilityRecordStatus', 'status')
       .addSelect('COUNT(*)', 'count')
       .where('history.batch = :batchId', { batchId })
-      .andWhere('history.facilityRecordStatus != :status', {
-        status: FacilityRecordStatus.ENDED,
-      })
-      .groupBy('history.account');
+      .groupBy('history.account')
+      .addGroupBy('history.facilityRecordStatus');
     if (accountId !== undefined)
       query.andWhere('history.account = :accountId', { accountId });
     const rows = await query.getRawMany<{
       accountId: string;
+      status: FacilityRecordStatus;
       count: string | number;
     }>();
     return rows.map((row) => ({ ...row, count: Number(row.count) }));
@@ -105,7 +106,7 @@ export class TypeOrmOverviewStore implements OverviewStore {
       .select('inspection.id', 'id')
       .addSelect('account.id', 'accountId')
       .addSelect(
-        "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName)), ''), account.username)",
+        "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', profile.lastName, profile.firstName)), ''), account.username)",
         'officerName',
       )
       .addSelect('facility.name', 'facilityName')
@@ -156,12 +157,7 @@ export class TypeOrmOverviewStore implements OverviewStore {
       query.andWhere('inspection.account = :accountId', {
         accountId: scope.accountId,
       });
-    const rows = await query.getRawMany<{
-      accountId: string;
-      day: string;
-      count: string | number;
-    }>();
-    return rows.map((row) => ({ ...row, count: Number(row.count) }));
+    return numericDays(await query.getRawMany<RawDayCount>());
   }
 
   async figuresAccounts(day: string, accountId?: string) {
@@ -199,27 +195,40 @@ export class TypeOrmOverviewStore implements OverviewStore {
     return (await query.getRawMany<ActivityCounts>()).map(numericActivity);
   }
 
-  async penalties(scope: OverviewScope) {
+  async registeredDays({ accountId, from, to }: OverviewRange) {
+    const day = formattedDay('schedule.date');
+    const query = this.dataSource
+      .createQueryBuilder(InspectionEntity, 'inspection')
+      .innerJoin(
+        'inspection.inspectionRescheduleList',
+        'schedule',
+        latestSchedule,
+      )
+      .select('inspection.account', 'accountId')
+      .addSelect(day, 'day')
+      .addSelect('COUNT(DISTINCT inspection.id)', 'count')
+      .where('DATE(schedule.date) BETWEEN :from AND :to', { from, to })
+      .groupBy('inspection.account')
+      .addGroupBy(day);
+    if (accountId !== undefined)
+      query.andWhere('inspection.account = :accountId', { accountId });
+    return numericDays(await query.getRawMany<RawDayCount>());
+  }
+
+  async penaltyDays({ accountId, from, to }: OverviewRange) {
     const query = withReportedDay(
       this.dataSource.createQueryBuilder(InspectionEntity, 'inspection'),
     )
       .innerJoin(PenaltyEntity, 'penalty', 'penalty.id = inspection.penalty')
       .select('inspection.account', 'accountId')
-      .addSelect(
-        `SUM(CASE WHEN ${penaltyDay} = :today THEN 1 ELSE 0 END)`,
-        'today',
-      )
-      .addSelect('COUNT(*)', 'month')
-      .where(`${penaltyDay} BETWEEN :monthStart AND :today`, {
-        monthStart: `${scope.today.slice(0, 7)}-01`,
-        today: scope.today,
-      })
-      .groupBy('inspection.account');
-    if (scope.accountId !== undefined)
-      query.andWhere('inspection.account = :accountId', {
-        accountId: scope.accountId,
-      });
-    return (await query.getRawMany<ActivityCounts>()).map(numericActivity);
+      .addSelect(formattedDay(penaltyDay), 'day')
+      .addSelect('COUNT(*)', 'count')
+      .where(`${penaltyDay} BETWEEN :from AND :to`, { from, to })
+      .groupBy('inspection.account')
+      .addGroupBy(formattedDay(penaltyDay));
+    if (accountId !== undefined)
+      query.andWhere('inspection.account = :accountId', { accountId });
+    return numericDays(await query.getRawMany<RawDayCount>());
   }
 
   async automation(day: string) {
@@ -236,6 +245,12 @@ export class TypeOrmOverviewStore implements OverviewStore {
       };
     });
   }
+}
+
+type RawDayCount = { accountId: string; day: string; count: string | number };
+
+function numericDays(rows: RawDayCount[]) {
+  return rows.map((row) => ({ ...row, count: Number(row.count) }));
 }
 
 function numericActivity(row: ActivityCounts) {

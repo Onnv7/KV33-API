@@ -55,8 +55,9 @@ describe('Overview read queries', () => {
     await store.reportedDays(scope);
     await store.figuresAccounts(scope.today, scope.accountId);
     await store.outreach(scope);
-    await store.penalties(scope);
-    expect(queries).toHaveLength(7);
+    await store.penaltyDays(scope);
+    await store.registeredDays(scope);
+    expect(queries).toHaveLength(8);
     for (const query of queries) {
       expect(query.parameters).toContain(scope.accountId);
       expect(query.sql).not.toContain(scope.accountId);
@@ -67,12 +68,10 @@ describe('Overview read queries', () => {
       'INSPECTION_OFFICER_ROLE',
       scope.accountId,
     ]);
-    expect(queries[1].parameters).toEqual([
-      'open-batch',
-      'ENDED',
-      scope.accountId,
-    ]);
-    expect(queries[1].sql).toContain('`history`.`facility_record_status` != ?');
+    expect(queries[1].parameters).toEqual(['open-batch', scope.accountId]);
+    expect(queries[1].sql).toContain(
+      'GROUP BY `history`.`account_id`, `history`.`facility_record_status`',
+    );
     expect(queries[1].sql).toContain('`history`.`batch_id` = ?');
   });
 
@@ -95,7 +94,7 @@ describe('Overview read queries', () => {
   it('bounds reports by today and activity counts by the current month', async () => {
     await store.reportedDays(scope);
     await store.outreach(scope);
-    await store.penalties(scope);
+    await store.penaltyDays({ ...scope, to: scope.today });
     expect(queries[0].parameters).toContain(scope.from);
     for (const query of queries) {
       expect(query.parameters).toContain(scope.today);
@@ -103,7 +102,7 @@ describe('Overview read queries', () => {
     }
     expect(queries[0].sql).toContain('DATE_FORMAT');
     expect(queries[1].parameters).not.toContain(scope.from);
-    expect(queries[2].parameters).not.toContain(scope.from);
+    expect(queries[2].parameters).toContain(scope.from);
     expect(queries[2].sql).toContain(
       '`penalty`.`id` = `inspection`.`penalty_id`',
     );

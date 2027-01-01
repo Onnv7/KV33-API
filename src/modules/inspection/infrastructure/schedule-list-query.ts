@@ -44,7 +44,7 @@ export async function applyScheduleFilters(
 }
 
 const builtinSorts: Record<string, string> = {
-  officer: "TRIM(CONCAT_WS(' ', profile.firstName, profile.lastName))",
+  officer: "TRIM(CONCAT_WS(' ', profile.lastName, profile.firstName))",
   inspectionType: 'type.name',
   note: 'inspection.registrationNote',
 };

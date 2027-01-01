@@ -7,6 +7,13 @@ import {
   overviewDay,
   type OverviewView,
 } from '../domain/overview';
+import {
+  buildOfficerStats,
+  officerPeriods,
+  officerRange,
+  type DayRange,
+  type OfficerStatsView,
+} from '../domain/overview-officers';
 import type { OverviewScope, OverviewStore } from './overview-port';
 
 export class OverviewService {
@@ -38,7 +45,7 @@ export class OverviewService {
       reportedDays,
       figuresAccounts,
       outreach,
-      penalties,
+      penaltyDays,
       automation,
       storage,
     ] = await Promise.all([
@@ -49,7 +56,7 @@ export class OverviewService {
       this.store.reportedDays(scope),
       this.store.figuresAccounts(today, accountId),
       this.store.outreach(scope),
-      this.store.penalties(scope),
+      this.store.penaltyDays({ accountId, from: scope.from, to: today }),
       actor.role === Role.ADMIN ? this.store.automation(today) : undefined,
       actor.role === Role.ADMIN ? this.plans.usage() : undefined,
     ]);
@@ -65,11 +72,42 @@ export class OverviewService {
         reportedDays,
         figuresAccounts,
         outreach,
-        penalties,
+        penaltyDays,
         automation,
         storage,
       },
       { id: actor.id, role: actor.role },
     );
+  }
+
+  async officerStats(
+    actor: Actor,
+    day?: string,
+    span?: DayRange,
+  ): Promise<OfficerStatsView> {
+    if (actor.role === null) throw new Error('An overview role is required');
+    const selected = day ?? this.today();
+    const accountId =
+      actor.role === Role.INSPECTION_OFFICER ? actor.id : undefined;
+    const range = {
+      accountId,
+      ...officerRange(officerPeriods(selected, span)),
+    };
+    const [batch, officers, registered, penalties] = await Promise.all([
+      this.store.openBatch(),
+      this.store.officers(accountId),
+      this.store.registeredDays(range),
+      this.store.penaltyDays(range),
+    ]);
+    const managed = batch ? await this.store.managed(batch.id, accountId) : [];
+    return buildOfficerStats({
+      day: selected,
+      range: span,
+      batch,
+      officers,
+      managed,
+      registered,
+      penalties,
+    });
   }
 }

@@ -52,7 +52,8 @@ describe('Overview HTTP contract', () => {
       ),
     figuresAccounts: () => Promise.resolve([]),
     outreach: () => Promise.resolve([]),
-    penalties: () => Promise.resolve([]),
+    registeredDays: () => Promise.resolve([]),
+    penaltyDays: () => Promise.resolve([]),
     automation: () => Promise.resolve([]),
   };
 
@@ -130,6 +131,7 @@ describe('Overview HTTP contract', () => {
         expect(payload.data.officer.trend[29]).toEqual({
           day: '2027-01-01',
           reported: 1,
+          penalties: 0,
         });
       });
   });

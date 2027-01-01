@@ -11,7 +11,8 @@ function setup(today = '2027-01-01') {
     reportedDays: jest.fn().mockResolvedValue([]),
     figuresAccounts: jest.fn().mockResolvedValue([]),
     outreach: jest.fn().mockResolvedValue([]),
-    penalties: jest.fn().mockResolvedValue([]),
+    registeredDays: jest.fn().mockResolvedValue([]),
+    penaltyDays: jest.fn().mockResolvedValue([]),
     automation: jest.fn().mockResolvedValue([]),
   } satisfies OverviewStore;
   const reports = { window: jest.fn().mockResolvedValue({ isOpen: true }) };
@@ -36,13 +37,13 @@ describe('OverviewService', () => {
     expect(store.officers).toHaveBeenCalledWith('one');
     expect(store.managed).toHaveBeenCalledWith('batch', 'one');
     expect(store.figuresAccounts).toHaveBeenCalledWith('2027-01-01', 'one');
-    for (const method of [
-      'schedules',
-      'reportedDays',
-      'outreach',
-      'penalties',
-    ] as const)
+    for (const method of ['schedules', 'reportedDays', 'outreach'] as const)
       expect(store[method]).toHaveBeenCalledWith(scope);
+    expect(store.penaltyDays).toHaveBeenCalledWith({
+      accountId: 'one',
+      from: '2026-12-03',
+      to: '2027-01-01',
+    });
     expect(reports.window).toHaveBeenCalledTimes(1);
     expect(view.reportWindow).toEqual({ isOpen: true });
     expect(view.team).toBeUndefined();
@@ -86,5 +87,27 @@ describe('OverviewService', () => {
       from: '2027-01-01',
       to: '2027-02-07',
     });
+  });
+});
+
+describe('OverviewService.officerStats', () => {
+  it('reads the week and month range of the chosen day for the own officer', async () => {
+    const { store, service } = setup();
+    const view = await service.officerStats(
+      { id: 'one', role: Role.INSPECTION_OFFICER },
+      '2027-01-15',
+    );
+    const range = { accountId: 'one', from: '2027-01-01', to: '2027-01-31' };
+    expect(store.registeredDays).toHaveBeenCalledWith(range);
+    expect(store.penaltyDays).toHaveBeenCalledWith(range);
+    expect(store.managed).toHaveBeenCalledWith('batch', 'one');
+    expect(view.day).toBe('2027-01-15');
+  });
+
+  it('defaults to today and reads every officer for leaders', async () => {
+    const { store, service } = setup();
+    const view = await service.officerStats({ id: 'l', role: Role.LEADER });
+    expect(store.officers).toHaveBeenCalledWith(undefined);
+    expect(view.day).toBe('2027-01-01');
   });
 });

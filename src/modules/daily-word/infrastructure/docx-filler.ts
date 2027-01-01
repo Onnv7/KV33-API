@@ -21,6 +21,7 @@ import {
   type XmlElement,
   type XmlNode,
 } from './word-xml';
+import { fillEmptyHeadings, splitLineBreaks } from './docx-outline-levels';
 
 function redRun(
   run: XmlElement,
@@ -201,6 +202,12 @@ export function setCell(cell: XmlElement, value: string, red: boolean) {
   const run = firstRun ?? element('w:r', []);
   const properties = childrenOf(run, 'w:rPr')[0];
   for (const paragraph of paragraphs) {
+    if (value) {
+      for (const paragraphProperties of childrenOf(paragraph, 'w:pPr'))
+        paragraphProperties.children = paragraphProperties.children.filter(
+          (node) => typeof node === 'string' || node.name !== 'w:numPr',
+        );
+    }
     for (const existing of descendants(paragraph, 'w:r')) {
       existing.children = existing.children.filter(
         (node) =>
@@ -220,7 +227,8 @@ export function setCell(cell: XmlElement, value: string, red: boolean) {
 }
 
 export function appendNote(document: XmlElement, note: string) {
-  const [body] = childrenOf(childrenOf(document, 'w:document')[0], 'w:body');
+  const [root] = childrenOf(document, 'w:document');
+  const [body] = root ? childrenOf(root, 'w:body') : [];
   if (!body) return;
   const fonts = childrenOf(body, 'w:p')
     .flatMap((paragraph) => childrenOf(paragraph, 'w:r'))
@@ -280,14 +288,26 @@ export function fillDocument(
       )
     )
       return [];
+    const hadPlaceholder = markerText(paragraph).search(placeholder) !== -1;
     replaceText(
       paragraph,
       placeholder,
       ([, key]) => valueOf(key).text,
       settings.red,
     );
+    if (inBody && !inTable && hadPlaceholder && !markerText(paragraph).trim())
+      return [];
     visit(paragraph, inBody, inTable);
-    return [paragraph];
+    return splitLineBreaks(paragraph);
+  }
+
+  function styledRun(run: XmlElement, value: string) {
+    const properties = childrenOf(run, 'w:rPr')[0];
+    if (settings.red) return redRun(run, properties, value);
+    return {
+      ...run,
+      children: [...(properties ? [properties] : []), ...wordValue(value)],
+    };
   }
 
   function fillTable(table: XmlElement, inBody: boolean): XmlElement[] {
@@ -347,4 +367,15 @@ export function fillDocument(
   }
 
   visit(document, false, false);
+  const [root] = childrenOf(document, 'w:document');
+  const [body] = root ? childrenOf(root, 'w:body') : [];
+  if (!body) return;
+  const blocks = body.children.filter(
+    (child): child is XmlElement =>
+      typeof child !== 'string' && child.name !== 'w:sectPr',
+  );
+  const removed = fillEmptyHeadings(blocks, styledRun);
+  body.children = body.children.filter(
+    (child) => typeof child === 'string' || !removed.has(child),
+  );
 }

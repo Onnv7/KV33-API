@@ -72,7 +72,7 @@ export function accountOf(account: AccountEntity): Account {
   return {
     id: account.id,
     name:
-      [account.profile?.firstName, account.profile?.lastName]
+      [account.profile?.lastName, account.profile?.firstName]
         .filter(Boolean)
         .join(' ')
         .trim() || account.username,

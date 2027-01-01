@@ -9,6 +9,7 @@ import { convertFacilityClassification } from './convert-facility-classification
 import { convertFacilityColumns } from './convert-facility-columns';
 import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
 import { convertFacilityStatus } from './convert-facility-status';
+import { mergeDissolvedStatus } from './merge-dissolved-status';
 import { createFacilityGroups } from './create-facility-groups';
 import { createWards } from './create-wards';
 import { createScheduleSourceColumns } from './create-schedule-source-columns';
@@ -29,6 +30,7 @@ jest.mock('./convert-facility-columns');
 jest.mock('./convert-facility-classification');
 jest.mock('./prepare-inspection-facility-status');
 jest.mock('./convert-facility-status');
+jest.mock('./merge-dissolved-status');
 jest.mock('./create-facility-groups');
 jest.mock('./split-facility-builtins');
 jest.mock('./split-facility-appendix');
@@ -59,6 +61,7 @@ it('converts facility columns after synchronization and report columns', async (
     convertFacilityColumns,
     convertFacilityClassification,
     convertFacilityStatus,
+    mergeDissolvedStatus,
     createFacilityGroups,
     splitFacilityBuiltins,
     splitFacilityAppendix,

@@ -29,7 +29,7 @@ const facilitySortExpressions: Record<FacilitySortField, string> = {
   streetName: 'facility.streetName',
   neighborhood: 'facility.neighborhood',
   managementOfficer:
-    "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', historyAccountProfile.firstName, historyAccountProfile.lastName)), ''), historyAccount.username)",
+    "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', historyAccountProfile.lastName, historyAccountProfile.firstName)), ''), historyAccount.username)",
   status: 'managementHistory.facilityRecordStatus',
   field: 'field.name',
   industry: 'industry.name',

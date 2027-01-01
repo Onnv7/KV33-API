@@ -256,7 +256,7 @@ describe('Inspection HTTP contract', () => {
           data: {
             facilityList: [
               {
-                lastUpdate: { by: 'An Test', at: row.updatedAt.toISOString() },
+                lastUpdate: { by: 'Test An', at: row.updatedAt.toISOString() },
               },
               { lastUpdate: { by: null, at: row.updatedAt.toISOString() } },
             ],
@@ -780,7 +780,7 @@ describe('Inspection HTTP contract', () => {
     expect(response.body).toMatchObject({
       data: {
         total: counts,
-        officers: [{ accountId: 'u', officerName: 'Officer Test', ...counts }],
+        officers: [{ accountId: 'u', officerName: 'Test Officer', ...counts }],
       },
     });
   });
@@ -800,7 +800,7 @@ describe('Inspection HTTP contract', () => {
         .get(path + '/officers')
         .expect(200);
       expect(response.body).toMatchObject({
-        data: [{ id: 'v', fullName: 'V Test' }],
+        data: [{ id: 'v', fullName: 'Test V' }],
       });
       repository.getScheduleStatistics.mockResolvedValue([]);
       await http()

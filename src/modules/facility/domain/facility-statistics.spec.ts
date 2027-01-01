@@ -73,6 +73,32 @@ describe('statisticsSources', () => {
     ]);
   });
 
+  it('splits the appendix column and scopes approval to Phụ lục III', () => {
+    const appendix = column({
+      id: 'appendix',
+      type: 'MULTI_DROPLIST',
+      role: 'appendix',
+      options: [
+        { id: 'APPENDIX_3', label: 'Phụ lục III', hidden: false },
+        { id: 'APPENDIX_7', label: 'Phụ lục VII', hidden: false },
+      ],
+    });
+    const approval = column({
+      id: 'approval',
+      type: 'SELECT',
+      role: 'approval',
+    });
+    expect(
+      statisticsSources([appendix, approval]).map(({ kind, column }) => [
+        kind,
+        column.id,
+      ]),
+    ).toEqual([
+      ['appendix', 'appendix'],
+      ['approval', 'approval'],
+    ]);
+  });
+
   it('skips hidden columns and columns backed by a facility source key', () => {
     expect(
       statisticsSources([

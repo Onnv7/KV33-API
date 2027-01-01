@@ -47,7 +47,7 @@ const facility: SharedFacility = {
     },
     {
       batch: { id: 'batch' },
-      account: { profile: { firstName: 'Lê', lastName: 'An' } },
+      account: { profile: { firstName: 'An', lastName: 'Lê' } },
       facilityRecordStatus: FacilityRecordStatus.ACTIVE,
     },
   ],

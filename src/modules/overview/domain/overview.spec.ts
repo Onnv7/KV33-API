@@ -1,4 +1,4 @@
-import { Role } from '../../../shared/domain/enums';
+import { FacilityRecordStatus, Role } from '../../../shared/domain/enums';
 import {
   buildOverview,
   type OverviewInput,
@@ -34,8 +34,10 @@ function input(): OverviewInput {
       { id: 'two', name: 'Two' },
     ],
     managed: [
-      { accountId: 'one', count: 3 },
-      { accountId: 'two', count: 8 },
+      { accountId: 'one', status: FacilityRecordStatus.ACTIVE, count: 2 },
+      { accountId: 'one', status: FacilityRecordStatus.NEW, count: 1 },
+      { accountId: 'one', status: FacilityRecordStatus.ENDED, count: 5 },
+      { accountId: 'two', status: FacilityRecordStatus.ACTIVE, count: 8 },
     ],
     schedules: [
       schedule('due'),
@@ -46,7 +48,7 @@ function input(): OverviewInput {
     reportedDays: [],
     figuresAccounts: [],
     outreach: [],
-    penalties: [],
+    penaltyDays: [],
   };
 }
 
@@ -109,8 +111,8 @@ describe('buildOverview', () => {
     ];
     const trend = buildOverview(data, actor).officer.trend;
     expect(trend).toHaveLength(30);
-    expect(trend[0]).toEqual({ day: '2026-12-03', reported: 0 });
-    expect(trend[29]).toEqual({ day: today, reported: 2 });
+    expect(trend[0]).toEqual({ day: '2026-12-03', reported: 0, penalties: 0 });
+    expect(trend[29]).toEqual({ day: today, reported: 2, penalties: 0 });
     trend
       .slice(1)
       .forEach((point, index) =>
@@ -182,7 +184,11 @@ describe('buildOverview', () => {
       { accountId: 'one', day: '2027-01-02', count: 8 },
     ];
     data.outreach = [{ accountId: 'one', today: 1, month: 4 }];
-    data.penalties = [{ accountId: 'one', today: 2, month: 5 }];
+    data.penaltyDays = [
+      { accountId: 'one', day: today, count: 2 },
+      { accountId: 'two', day: '2027-01-01', count: 3 },
+      { accountId: 'two', day: '2026-12-31', count: 7 },
+    ];
     expect(
       buildOverview(data, { id: 'leader', role: Role.LEADER }).team?.month,
     ).toEqual({ inspected: 5, outreach: 4, penalties: 5 });

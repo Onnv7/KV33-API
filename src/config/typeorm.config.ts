@@ -9,6 +9,7 @@ import { convertFacilityClassification } from './convert-facility-classification
 import { convertFacilityColumns } from './convert-facility-columns';
 import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
 import { convertFacilityStatus } from './convert-facility-status';
+import { mergeDissolvedStatus } from './merge-dissolved-status';
 import { createFacilityGroups } from './create-facility-groups';
 import { createWards } from './create-wards';
 import { splitFacilityAppendix } from './split-facility-appendix';
@@ -65,6 +66,7 @@ export const typeOrmConfigAsync: TypeOrmModuleAsyncOptions = {
     await convertFacilityColumns(dataSource);
     await convertFacilityClassification(dataSource);
     await convertFacilityStatus(dataSource);
+    await mergeDissolvedStatus(dataSource);
     await createFacilityGroups(dataSource);
     await splitFacilityBuiltins(dataSource);
     await splitFacilityAppendix(dataSource);

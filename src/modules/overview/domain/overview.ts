@@ -1,5 +1,10 @@
-import { InspectionStatus, Role } from '../../../shared/domain/enums';
+import {
+  FacilityRecordStatus,
+  InspectionStatus,
+  Role,
+} from '../../../shared/domain/enums';
 import { getInspectionStatus } from '../../inspection/domain/inspection-schedule';
+import type { DayCount, ManagedStatusCount } from './overview-officers';
 
 export type OverviewSchedule = {
   id: string;
@@ -17,12 +22,12 @@ export type OverviewInput = {
   batch: { id: string; name: string } | null;
   reportWindow: unknown;
   officers: { id: string; name: string }[];
-  managed: { accountId: string; count: number }[];
+  managed: ManagedStatusCount[];
   schedules: OverviewSchedule[];
-  reportedDays: { accountId: string; day: string; count: number }[];
+  reportedDays: DayCount[];
   figuresAccounts: string[];
   outreach: { accountId: string; today: number; month: number }[];
-  penalties: { accountId: string; today: number; month: number }[];
+  penaltyDays: DayCount[];
   automation?: { type: string; status: string; at: string | null }[];
   storage?: unknown;
 };
@@ -32,7 +37,7 @@ export type OfficerCounts = {
   overdue: number;
   upcoming7: number;
 };
-export type TrendPoint = { day: string; reported: number };
+export type TrendPoint = { day: string; reported: number; penalties: number };
 export type OverviewView = {
   today: string;
   batch: OverviewInput['batch'];
@@ -91,13 +96,20 @@ export function buildOverview(
   const reports = input.reportedDays.filter(
     (row) => !own || row.accountId === actor.id,
   );
+  const penaltyDays = input.penaltyDays.filter(
+    (row) => !own || row.accountId === actor.id,
+  );
+  const total = (rows: DayCount[], from: string, to = from) =>
+    rows
+      .filter((row) => row.day >= from && row.day <= to)
+      .reduce((sum, row) => sum + row.count, 0);
+  const monthStart = `${today.slice(0, 7)}-01`;
   const trend = Array.from({ length: 30 }, (_, index) => {
     const day = overviewDay(today, index - 29);
     return {
       day,
-      reported: reports
-        .filter((row) => row.day === day)
-        .reduce((sum, row) => sum + row.count, 0),
+      reported: total(reports, day),
+      penalties: total(penaltyDays, day),
     };
   });
   const counts = (accountId: string): OfficerCounts => {
@@ -105,7 +117,11 @@ export function buildOverview(
     return {
       managed: batch
         ? input.managed
-            .filter((row) => row.accountId === accountId)
+            .filter(
+              (row) =>
+                row.accountId === accountId &&
+                row.status !== FacilityRecordStatus.ENDED,
+            )
             .reduce((sum, row) => sum + row.count, 0)
         : 0,
       dueToday: rows.filter((row) => row.inspectionDay === today).length,
@@ -154,9 +170,7 @@ export function buildOverview(
         outreach: input.outreach
           .filter((row) => row.accountId === actor.id)
           .reduce((sum, row) => sum + row.today, 0),
-        penalties: input.penalties
-          .filter((row) => row.accountId === actor.id)
-          .reduce((sum, row) => sum + row.today, 0),
+        penalties: total(penaltyDays, today),
       },
       trend,
     };
@@ -180,13 +194,9 @@ export function buildOverview(
         };
       }),
       month: {
-        inspected: reports
-          .filter(
-            (row) => row.day >= `${today.slice(0, 7)}-01` && row.day <= today,
-          )
-          .reduce((sum, row) => sum + row.count, 0),
+        inspected: total(reports, monthStart, today),
         outreach: input.outreach.reduce((sum, row) => sum + row.month, 0),
-        penalties: input.penalties.reduce((sum, row) => sum + row.month, 0),
+        penalties: total(penaltyDays, monthStart, today),
       },
       trend,
     };

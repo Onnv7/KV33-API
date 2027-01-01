@@ -66,7 +66,7 @@ it('recognizes all default keys and the bundled legacy marker', async () => {
   expect(markers.tables).toEqual(['kiem_tra']);
 });
 
-it('merges split runs, escapes XML, inserts breaks and preserves run formatting in red', async () => {
+it('merges split runs, escapes XML, splits lines into paragraphs and preserves run formatting in red', async () => {
   const file = await fixture(
     (xml) =>
       xml.replace(
@@ -85,11 +85,13 @@ it('merges split runs, escapes XML, inserts breaks and preserves run formatting 
   const paragraph = descendants(parseXml(xml), 'w:p').find((entry) =>
     visibleText(entry).startsWith('Before'),
   );
-  expect(visibleText(paragraph)).toBe('Before A & <B>C after');
+  expect(visibleText(paragraph)).toBe('Before A & <B>');
   expect(xmlOf(paragraph)).toContain(
-    '<w:rPr><w:b/><w:color w:val="FF0000"/><w:sz w:val="26"/></w:rPr><w:t xml:space="preserve">A &amp; &lt;B&gt;</w:t><w:br/>',
+    '<w:rPr><w:b/><w:color w:val="FF0000"/><w:sz w:val="26"/></w:rPr><w:t xml:space="preserve">A &amp; &lt;B&gt;</w:t>',
   );
-  expect(xmlOf(paragraph)).toContain('<w:i/>');
+  expect(xml).not.toContain('<w:br/>');
+  expect(xml).toContain('C</w:t>');
+  expect(xml).toContain('<w:i/>');
   expect(xml).not.toContain('Drop both');
   expect(xml).toContain('Keep text');
   expect(result.warnings).toContain('Chưa cấu hình khóa “missing”.');
@@ -168,4 +170,57 @@ it('appends the generated figures note before the section properties', async () 
   const section = elements.findIndex((child) => child.name === 'w:sectPr');
 
   expect(visibleText(elements[section - 1])).toBe(note);
+});
+
+async function renderBody(body: string, report = values()) {
+  const file = await fixture((xml) =>
+    xml.replace(/<w:body>[^]*?(<w:sectPr)/, '<w:body>' + body + '$1'),
+  );
+  const result = await adapter.render(file, report, options);
+  const zip = await JSZip.loadAsync(result.file);
+  const xml = parseXml(await zip.file(documentPath).async('string'));
+  const [root] = childrenOf(xml, 'w:document');
+  const [documentBody] = childrenOf(root, 'w:body');
+  return childrenOf(documentBody, 'w:p').map(visibleText);
+}
+
+const line = (text: string) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`;
+
+it('writes Không under a heading whose lines all have no data', async () => {
+  const lines = await renderBody(
+    [
+      line('d. Xây dựng:'),
+      line('- Hướng dẫn {{zero}} cơ sở.'),
+      line('e. Kiểm tra:'),
+      line('- Kiểm tra {{so_hd}} cơ sở.'),
+      line('- Phối hợp:'),
+      line('  + Sở A: {{zero}} cơ sở.'),
+      line('  + Sở B: {{otherZero}} cơ sở.'),
+      line('f. Phối hợp riêng:'),
+      line('- Nhóm:'),
+      line('  + Sở C: {{zero}} cơ sở.'),
+      line('{{empty}}'),
+      line('g. Khác: Không.'),
+    ].join(''),
+  );
+  expect(lines).toEqual([
+    'd. Xây dựng: Không.',
+    'e. Kiểm tra:',
+    '- Kiểm tra 09 cơ sở.',
+    '- Phối hợp: Không.',
+    'f. Phối hợp riêng: Không.',
+    'g. Khác: Không.',
+  ]);
+});
+
+it('replaces list numbering in the STT cell with the row number', async () => {
+  const file = await fixture((xml) => xml);
+  const { file: rendered } = await adapter.render(file, values(), options);
+  const zip = await JSZip.loadAsync(rendered);
+  const xml = await zip.file(documentPath).async('string');
+  const table = descendants(parseXml(xml), 'w:tbl').find((node) =>
+    visibleText(node).includes('Cơ sở & A'),
+  );
+  const [, row] = childrenOf(table, 'w:tr');
+  expect(xmlOf(childrenOf(row, 'w:tc')[0])).not.toContain('<w:numPr>');
 });

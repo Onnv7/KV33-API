@@ -4,6 +4,7 @@ import {
   type ColumnOption,
   type TableColumn,
 } from '../../table-column/domain/table-column';
+import { isAppendix, isApproval } from './facility-classification';
 
 type Count = number | string | null;
 export const emptyValueLabel = 'Chưa nhập';
@@ -20,7 +21,24 @@ export type StatisticsCount = { id: string | null; count: Count };
 export type StatisticsSource =
   | { kind: 'ward'; column: TableColumn }
   | { kind: 'officer'; column: TableColumn }
-  | { kind: 'choice'; column: TableColumn };
+  | { kind: 'choice'; column: TableColumn }
+  | { kind: 'appendix'; column: TableColumn }
+  | { kind: 'approval'; column: TableColumn; appendix: TableColumn };
+
+export const approvalAppendix = 'APPENDIX_3';
+export const outsideApprovalLabel = 'Không thuộc diện thẩm duyệt, nghiệm thu';
+export const inAppendixLabel = 'Thuộc diện';
+export const outsideAppendixLabel = 'Không thuộc diện';
+
+const appendixScopes: Record<string, string> = {
+  APPENDIX_3: 'thẩm duyệt, nghiệm thu',
+  APPENDIX_7: 'bảo hiểm cháy, nổ bắt buộc',
+};
+
+export function appendixOptionLabel(option: StatisticsOption) {
+  const scope = appendixScopes[option.id];
+  return scope ? `${option.label} (thuộc diện ${scope})` : option.label;
+}
 
 export interface FacilityStatisticsCounts {
   totalFacilities: { total: Count };
@@ -46,6 +64,13 @@ export function statisticsSources(columns: TableColumn[]): StatisticsSource[] {
       return [];
     }
     if (column.sourceKey != null || column.type == null) return [];
+    if (isAppendix(column)) return [{ kind: 'appendix', column }];
+    const appendix = columns.find(isAppendix);
+    const approvalScoped = appendix?.options.some(
+      ({ id, hidden }) => id === approvalAppendix && !hidden,
+    );
+    if (isApproval(column) && appendix && approvalScoped)
+      return [{ kind: 'approval', column, appendix }];
     return column.type === 'BOOLEAN' || hasOptions(column.type)
       ? [{ kind: 'choice', column }]
       : [];

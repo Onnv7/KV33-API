@@ -92,6 +92,9 @@ class OverviewTrendResponse implements TrendPoint {
 
   @ApiProperty()
   reported: number;
+
+  @ApiProperty()
+  penalties: number;
 }
 
 class OverviewOfficerResponse {
@@ -198,5 +201,75 @@ export class OverviewResponse implements OverviewView {
 export const overviewSwagger = {
   summary: 'Get today overview for the current role',
   dataType: OverviewResponse,
+  roles: [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER],
+};
+
+class OfficerPeriodResponse {
+  @ApiProperty()
+  day: number;
+
+  @ApiProperty()
+  week: number;
+
+  @ApiProperty()
+  month: number;
+
+  @ApiProperty({ description: 'Custom from/to range, or the day itself' })
+  range: number;
+}
+
+class OfficerManagedResponse {
+  @ApiProperty()
+  active: number;
+
+  @ApiProperty()
+  new: number;
+
+  @ApiProperty()
+  ended: number;
+}
+
+class OfficerStatsRowResponse {
+  @ApiProperty()
+  accountId: string;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty({ type: OfficerManagedResponse })
+  managed: OfficerManagedResponse;
+
+  @ApiProperty({ type: OfficerPeriodResponse })
+  registered: OfficerPeriodResponse;
+
+  @ApiProperty({ type: OfficerPeriodResponse })
+  penalties: OfficerPeriodResponse;
+}
+
+class OfficerStatsResponse {
+  @ApiProperty({ format: 'date' })
+  day: string;
+
+  @ApiProperty({
+    type: OverviewBatchResponse,
+    nullable: true,
+    description: 'Open batch the managed counts come from',
+  })
+  batch: OverviewBatchResponse | null;
+
+  @ApiProperty({
+    description:
+      'Inclusive from/to days of the day, week (Monday to Sunday), month and custom range periods',
+  })
+  periods: Record<string, { from: string; to: string }>;
+
+  @ApiProperty({ type: [OfficerStatsRowResponse] })
+  officers: OfficerStatsRowResponse[];
+}
+
+export const officerStatsSwagger = {
+  summary:
+    'Get managed facilities, registered inspections and penalties per officer for the day, week and month of a day',
+  dataType: OfficerStatsResponse,
   roles: [Role.ADMIN, Role.LEADER, Role.DEPUTY, Role.INSPECTION_OFFICER],
 };

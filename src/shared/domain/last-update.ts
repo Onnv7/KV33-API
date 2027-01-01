@@ -6,7 +6,7 @@ type Editor = { profile?: { firstName: string; lastName: string } };
 export function fullName(account?: Editor | null) {
   const profile = account?.profile;
   return profile
-    ? [profile.firstName, profile.lastName].join(' ').trim() || null
+    ? [profile.lastName, profile.firstName].join(' ').trim() || null
     : null;
 }
 

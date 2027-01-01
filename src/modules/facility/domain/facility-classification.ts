@@ -3,19 +3,22 @@ import type {
   TableColumn,
 } from '../../table-column/domain/table-column';
 
-function appendixRule(columns: TableColumn[]) {
-  const appendix = columns.find(
-    (column) =>
-      column.role === 'appendix' &&
-      !column.hidden &&
-      column.type === 'MULTI_DROPLIST',
+export function isAppendix(column: TableColumn) {
+  return (
+    column.role === 'appendix' &&
+    !column.hidden &&
+    column.type === 'MULTI_DROPLIST'
   );
+}
+
+function appendixRule(columns: TableColumn[]) {
+  const appendix = columns.find(isAppendix);
   const available = (id: string) =>
     appendix?.options.some((option) => option.id === id && !option.hidden);
   return { appendix, available };
 }
 
-function isApproval(column: TableColumn) {
+export function isApproval(column: TableColumn) {
   return (
     column.role === 'approval' && !column.hidden && column.type === 'SELECT'
   );
