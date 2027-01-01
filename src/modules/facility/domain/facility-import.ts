@@ -1,3 +1,4 @@
+import type { FacilityChanges } from '../application/facility-port';
 import { normalizeBuiltinValues } from '../../table-column/domain/builtin-columns';
 import { mergeCustomValues } from '../../table-column/domain/merge-custom-values';
 import {
@@ -37,6 +38,33 @@ export type FacilityImportCatalogs = {
   existingPc07Codes: string[];
   existingCommandCenterCodes: string[];
   existingCustomValues: Record<string, CustomValue>[];
+  currentFacilities?: CurrentFacility[];
+};
+
+export type CurrentFacility = {
+  id: string;
+  name: string;
+  pc07RecordCode: string | null;
+  commandCenterCode: string | null;
+  streetName: string | null;
+  neighborhood: string | null;
+  ward: string | null;
+  industryId: string | null;
+  customValues: Record<string, CustomValue> | null;
+  histories: {
+    batchId: string;
+    accountId: string | null;
+    username: string | null;
+    createdAt: Date;
+  }[];
+};
+
+export type FacilityImportMatch = {
+  row: number;
+  username: string;
+  current: CurrentFacility;
+  item: FacilityImportItem;
+  columnIds: string[];
 };
 
 export type FacilityImportItem = {
@@ -184,9 +212,20 @@ function readCustomCell(
 export function parseFacilityImport(
   rows: ImportCell[][],
   catalogs: FacilityImportCatalogs,
-): { items: FacilityImportItem[]; errors: FacilityImportError[] } {
+): {
+  items: FacilityImportItem[];
+  matches: FacilityImportMatch[];
+  errors: FacilityImportError[];
+} {
   const { fixed, custom, errors } = matchHeaders(rows, catalogs.columns);
-  if (errors.length) return { items: [], errors };
+  if (errors.length) return { items: [], matches: [], errors };
+  const currentByCode = new Map(
+    (catalogs.currentFacilities ?? []).flatMap((facility) =>
+      facility.pc07RecordCode
+        ? [[normalizeImportText(facility.pc07RecordCode), facility] as const]
+        : [],
+    ),
+  );
 
   const officers = new Map(
     catalogs.officers.map((officer) => [
@@ -229,6 +268,7 @@ export function parseFacilityImport(
   );
 
   const items: FacilityImportItem[] = [];
+  const matches: FacilityImportMatch[] = [];
   rows.slice(1).forEach((cells, index) => {
     if (!cells.some((cell) => cellText(cell))) return;
     const row = index + 2;
@@ -240,10 +280,12 @@ export function parseFacilityImport(
       taken: ReturnType<typeof takenCodes>,
       label: string,
       value: string,
+      own?: CustomValue,
     ) => {
       if (!value) return;
       const code = normalizeImportText(value);
-      if (taken.database.has(code))
+      const isOwn = own != null && normalizeImportText(String(own)) === code;
+      if (!isOwn && taken.database.has(code))
         fail(`${label} đã có trong cơ sở dữ liệu`, value);
       const first = taken.file.get(code);
       if (first) fail(`${label} bị trùng trong tệp`, `${value}, dòng ${first}`);
@@ -292,11 +334,20 @@ export function parseFacilityImport(
         );
       }
     }
-    unique(pc07Codes, 'Mã hồ sơ PC07', builtin.pc07RecordCode);
+    const current = currentByCode.get(
+      normalizeImportText(builtin.pc07RecordCode),
+    );
+    unique(
+      pc07Codes,
+      'Mã hồ sơ PC07',
+      builtin.pc07RecordCode,
+      current?.pc07RecordCode,
+    );
     unique(
       commandCenterCodes,
       'Mã trung tâm chỉ huy',
       builtin.commandCenterCode,
+      current?.commandCenterCode,
     );
 
     const customValues: CustomValueChanges = {};
@@ -334,11 +385,16 @@ export function parseFacilityImport(
       }
       const taken = uniqueValues.get(column.id);
       if (taken && value != null)
-        unique(taken, `Giá trị cột "${column.label}"`, String(value));
+        unique(
+          taken,
+          `Giá trị cột "${column.label}"`,
+          String(value),
+          current?.customValues?.[column.id],
+        );
     }
 
     if (errors.length > before) return;
-    items.push({
+    const item: FacilityImportItem = {
       name: builtin.name,
       pc07RecordCode: builtin.pc07RecordCode || null,
       commandCenter: { code: builtin.commandCenterCode || null },
@@ -348,11 +404,163 @@ export function parseFacilityImport(
       industryId,
       accountId,
       customValues,
-    });
+    };
+    if (current)
+      matches.push({
+        row,
+        username,
+        current,
+        item,
+        columnIds: [...custom.keys()],
+      });
+    else items.push(item);
   });
-  if (!errors.length && !items.length)
+  if (!errors.length && !items.length && !matches.length)
     errors.push({ row: 2, message: 'Tệp không có dòng dữ liệu nào' });
-  return { items, errors };
+  return { items, matches, errors };
+}
+
+const builtinLabels = {
+  name: 'Tên cơ sở',
+  pc07RecordCode: 'Mã hồ sơ PC07',
+  commandCenterCode: 'Mã trung tâm chỉ huy',
+  streetName: 'Tên đường',
+  neighborhood: 'Khu phố',
+  ward: 'Phường',
+  industryId: 'Ngành nghề',
+};
+
+export type FacilityImportFieldChange = {
+  label: string;
+  from: CustomValue | null;
+  to: CustomValue | null;
+};
+
+function comparable(value: CustomValue | null | undefined) {
+  if (value == null || value === false) return '';
+  if (Array.isArray(value))
+    return value.length ? JSON.stringify([...value].sort()) : '';
+  return String(value).normalize('NFC').trim();
+}
+
+export function planFacilityUpdates(
+  matches: FacilityImportMatch[],
+  columns: TableColumn[],
+  batchId: string,
+) {
+  const updates: {
+    row: number;
+    facilityId: string;
+    changes: FacilityChanges;
+    fields: FacilityImportFieldChange[];
+  }[] = [];
+  const errors: FacilityImportError[] = [];
+  const keptBlanks = new Map<string, number>();
+  let unchanged = 0;
+  const keep = (label: string) =>
+    keptBlanks.set(label, (keptBlanks.get(label) ?? 0) + 1);
+
+  for (const { row, username, current, item, columnIds } of matches) {
+    const [history] = current.histories
+      .filter((entry) => entry.batchId === batchId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    if (!history) {
+      errors.push({
+        row,
+        message: 'Cơ sở không thuộc đợt đang mở',
+        value: item.pc07RecordCode ?? undefined,
+      });
+      continue;
+    }
+    if (history.accountId !== item.accountId) {
+      errors.push({
+        row,
+        message:
+          'Cán bộ trong tệp khác cán bộ đang quản lý (chưa hỗ trợ đổi cán bộ)',
+        value: `${username}, đang quản lý: ${history.username ?? 'chưa có'}`,
+      });
+      continue;
+    }
+
+    const changes: FacilityChanges = {};
+    const fields: FacilityImportFieldChange[] = [];
+    const parsed = {
+      ...item,
+      commandCenterCode: item.commandCenter.code,
+    };
+    for (const [key, label] of Object.entries(builtinLabels) as [
+      keyof typeof builtinLabels,
+      string,
+    ][]) {
+      const from = current[key];
+      const to = parsed[key];
+      if (comparable(from) === comparable(to)) continue;
+      if (!comparable(to)) {
+        keep(label);
+        continue;
+      }
+      if (key === 'commandCenterCode') changes.commandCenter = { code: to };
+      else changes[key] = to;
+      fields.push({ label, from, to });
+    }
+
+    const incoming = facilityCustomValues(columns, item.customValues);
+    const customChanges: CustomValueChanges = {};
+    for (const [id, value] of Object.entries(incoming))
+      if (comparable(current.customValues?.[id]) !== comparable(value))
+        customChanges[id] = value;
+    for (const column of columns)
+      if (
+        columnIds.includes(column.id) &&
+        !(column.id in incoming) &&
+        comparable(current.customValues?.[column.id])
+      )
+        keep(column.label);
+
+    if (fields.length || Object.keys(customChanges).length) {
+      let next: Record<string, CustomValue> | null;
+      try {
+        next = classificationRules.finalize(
+          columns,
+          mergeCustomValues(
+            columns,
+            current.customValues,
+            customChanges,
+            (column, values) =>
+              classificationRules.isOptional(columns, column, values),
+          ),
+        );
+      } catch (error) {
+        if (!(error instanceof TableColumnError)) throw error;
+        errors.push({
+          row,
+          message:
+            error.reason === 'required-value'
+              ? `Thiếu giá trị cột "${error.label}"`
+              : `Giá trị không hợp lệ ở cột "${error.label}"`,
+        });
+        continue;
+      }
+      for (const column of columns) {
+        const from = current.customValues?.[column.id];
+        const to = next?.[column.id];
+        if (comparable(from) !== comparable(to))
+          fields.push({
+            label: column.label,
+            from: from ?? null,
+            to: to ?? null,
+          });
+      }
+    }
+
+    if (!fields.length) {
+      unchanged += 1;
+      continue;
+    }
+    if (Object.keys(customChanges).length) changes.customValues = customChanges;
+    updates.push({ row, facilityId: current.id, changes, fields });
+  }
+  return { updates, unchanged, keptBlanks, errors };
 }
 
 export function summarizeImportErrors(

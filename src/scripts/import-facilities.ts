@@ -19,9 +19,11 @@ import {
   updateFailureMessage,
 } from '../modules/facility/application/facility-service';
 import {
+  type CurrentFacility,
   facilityImportSheet,
   type ImportCell,
   parseFacilityImport,
+  planFacilityUpdates,
   summarizeImportErrors,
 } from '../modules/facility/domain/facility-import';
 import { facilityFields } from '../modules/facility/infrastructure/apply-builtin-fields';
@@ -34,13 +36,14 @@ import { AuthContextProvider } from '../shared/auth-context/auth-context.provide
 import { AccountStatus, BatchStatus, Role } from '../shared/domain/enums';
 
 const usage =
-  'Cách dùng: <tệp.xlsx> [--batch "<tên đợt>"] [--dry-run] [--all-errors]';
+  'Cách dùng: <tệp.xlsx> [--batch "<tên đợt>"] [--update] [--dry-run] [--all-errors]';
 
 function readArguments() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       batch: { type: 'string' },
+      update: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       'all-errors': { type: 'boolean' },
     },
@@ -49,6 +52,7 @@ function readArguments() {
   return {
     path: positionals[0],
     batchName: values.batch,
+    update: Boolean(values.update || process.env.npm_config_update === 'true'),
     dryRun: Boolean(
       values['dry-run'] || process.env.npm_config_dry_run === 'true',
     ),
@@ -162,6 +166,37 @@ async function loadCatalogs(dataSource: DataSource) {
   };
 }
 
+async function loadCurrentFacilities(
+  dataSource: DataSource,
+): Promise<CurrentFacility[]> {
+  const facilities = await dataSource.getRepository(FacilityEntity).find({
+    where: { isDeleted: false },
+    relations: {
+      commandCenter: true,
+      industry: true,
+      managementHistoryList: { batch: true, account: true },
+    },
+    relationLoadStrategy: 'query',
+  });
+  return facilities.map((facility) => ({
+    id: facility.id,
+    name: facility.name,
+    pc07RecordCode: facility.pc07RecordCode,
+    commandCenterCode: facility.commandCenter?.code ?? null,
+    streetName: facility.streetName,
+    neighborhood: facility.neighborhood,
+    ward: facility.ward,
+    industryId: facility.industry?.id ?? null,
+    customValues: facility.customValues,
+    histories: facility.managementHistoryList.map((history) => ({
+      batchId: history.batch?.id,
+      accountId: history.account?.id ?? null,
+      username: history.account?.username ?? null,
+      createdAt: history.createdAt,
+    })),
+  }));
+}
+
 function facilityService(
   dataSource: DataSource,
   admin: Awaited<ReturnType<typeof findAdmin>>,
@@ -182,6 +217,50 @@ function facilityService(
   );
 }
 
+function printPlan(
+  createCount: number,
+  { updates, unchanged, keptBlanks }: ReturnType<typeof planFacilityUpdates>,
+) {
+  console.log(`Tạo mới: ${createCount}`);
+  console.log(`Cập nhật: ${updates.length}`);
+  const counts = new Map<string, number>();
+  for (const { fields } of updates)
+    for (const { label } of fields)
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+  for (const [label, count] of counts) console.log(`- ${label}: ${count}`);
+  console.log(`Không đổi: ${unchanged}`);
+  if (keptBlanks.size) {
+    console.log('Ô trống trong tệp, giữ nguyên giá trị hiện tại:');
+    for (const [label, count] of keptBlanks)
+      console.log(`- ${label}: ${count}`);
+  }
+}
+
+async function saveUpdates(
+  service: FacilityService,
+  admin: Awaited<ReturnType<typeof findAdmin>>,
+  batchId: string,
+  updates: ReturnType<typeof planFacilityUpdates>['updates'],
+) {
+  const failures: string[] = [];
+  for (const { row, facilityId, changes } of updates) {
+    try {
+      const { failed } = await service.batchUpdateFacilities(admin, batchId, [
+        { facilityId, changes },
+      ]);
+      for (const { message } of failed)
+        failures.push(`Dòng ${row}: ${message}`);
+    } catch (error) {
+      failures.push(`Dòng ${row}: ${failureMessage(error)}`);
+    }
+  }
+  console.log(
+    `Đã cập nhật ${updates.length - failures.length} cơ sở, lỗi ${failures.length} cơ sở.`,
+  );
+  for (const failure of failures) console.error(failure);
+  if (failures.length) process.exitCode = 1;
+}
+
 async function run(
   dataSource: DataSource,
   options: ReturnType<typeof readArguments>,
@@ -190,9 +269,20 @@ async function run(
   const admin = await findAdmin(dataSource);
   const batch = await findBatch(dataSource, options.batchName);
   const catalogs = await loadCatalogs(dataSource);
-  const { items, errors } = parseFacilityImport(rows, catalogs);
+  const parsed = parseFacilityImport(rows, {
+    ...catalogs,
+    ...(options.update && {
+      currentFacilities: await loadCurrentFacilities(dataSource),
+    }),
+  });
+  const plan = planFacilityUpdates(parsed.matches, catalogs.columns, batch.id);
+  const { items } = parsed;
+  const errors = [...parsed.errors, ...plan.errors].sort(
+    (a, b) => a.row - b.row,
+  );
   console.log(`Cơ sở dữ liệu: ${String(dataSource.options.database)}`);
   console.log(`Đợt: ${batch.name}`);
+  if (options.update) printPlan(items.length, plan);
 
   if (errors.length) {
     const failedRows = new Set(errors.map((error) => error.row)).size;
@@ -208,17 +298,22 @@ async function run(
     return;
   }
 
-  if (!options.dryRun)
-    await facilityService(dataSource, admin).createFacilityList(admin, {
+  const service = options.dryRun
+    ? undefined
+    : facilityService(dataSource, admin);
+  if (service && items.length)
+    await service.createFacilityList(admin, {
       batchId: batch.id,
       facilityList: items,
     });
 
   console.log(
     options.dryRun
-      ? `Kiểm tra đạt: ${items.length} cơ sở hợp lệ, chưa ghi dữ liệu (dry run).`
+      ? `Kiểm tra đạt: ${items.length + parsed.matches.length} cơ sở hợp lệ, chưa ghi dữ liệu (dry run).`
       : `Đã tạo ${items.length} cơ sở.`,
   );
+  if (service && options.update)
+    await saveUpdates(service, admin, batch.id, plan.updates);
   const usernames = new Map(
     catalogs.officers.map((officer) => [officer.id, officer.username]),
   );
