@@ -9,6 +9,7 @@ import { AccountError, type AccountFailure } from '../application/account-port';
 
 const errorResponses: Record<AccountFailure, ErrorData> = {
   missing: ErrorResponseData.USER_NOT_FOUND,
+  usernameTaken: ErrorResponseData.USERNAME_EXISTED,
   selfAdminChange: ErrorResponseData.ADMIN_SELF_CHANGE_FORBIDDEN,
   primaryAdminProtected: ErrorResponseData.PRIMARY_ADMIN_PROTECTED,
   lastActiveAdmin: ErrorResponseData.LAST_ACTIVE_ADMIN_REQUIRED,

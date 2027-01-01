@@ -9,6 +9,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Length,
   Matches,
   MaxLength,
   Min,
@@ -61,6 +62,15 @@ export class UpdateAccountDto extends UpdateProfileDto {
   @ApiProperty({ enum: Role, example: Role.INSPECTION_OFFICER })
   @IsEnum(Role)
   role: Role;
+}
+
+export class EditAccountDto extends UpdateAccountDto {
+  @ApiPropertyOptional({ example: 'nva6112002', minLength: 4, maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @Length(4, 50)
+  @Matches(/^[a-zA-Z0-9._]+$/)
+  username?: string;
 }
 
 export class UpdateAccountStatusDto {

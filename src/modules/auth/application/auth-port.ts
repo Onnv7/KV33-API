@@ -1,6 +1,6 @@
 import type { Role, AccountStatus } from '../../../shared/domain/enums';
 import type { AccountDetails } from '../../account/application/account-port';
-import type { PayloadToken } from '../domain/token-payload';
+import type { PayloadToken, RefreshPayload } from '../domain/token-payload';
 
 export type AuthFailure =
   | 'USERNAME_EXISTED'
@@ -21,6 +21,10 @@ export class AuthError extends Error {
 export interface LoginAccount {
   username: string;
   password: string;
+}
+
+export interface LoginRequest extends LoginAccount {
+  rememberMe?: boolean;
 }
 
 export interface ChangePassword {
@@ -66,6 +70,9 @@ export interface Passwords {
 
 export interface Tokens {
   generateAccessToken(payload: PayloadToken): string;
-  generateRefreshToken(payload: PayloadToken): string;
-  verifyRefreshToken(token: string): PayloadToken;
+  generateRefreshToken(
+    payload: PayloadToken,
+    rememberSeconds: number | null,
+  ): string;
+  verifyRefreshToken(token: string): RefreshPayload;
 }

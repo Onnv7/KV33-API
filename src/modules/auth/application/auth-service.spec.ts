@@ -2,6 +2,11 @@ import { AccountStatus, Role } from '../../../shared/domain/enums';
 import { PRIMARY_ADMIN_USERNAME } from '../../account/domain/primary-admin';
 import type { User } from './auth-port';
 import { AuthService } from './auth-service';
+import {
+  REMEMBER_LOGIN_SECONDS,
+  type PayloadToken,
+  type RefreshPayload,
+} from '../domain/token-payload';
 
 const account: User = {
   id: 'u1',
@@ -28,13 +33,16 @@ function setup(currentId: () => string | undefined = () => account.id) {
     isDefault: jest.fn().mockReturnValue(false),
   };
   const tokens = {
-    verifyRefreshToken: jest.fn(() => ({
+    verifyRefreshToken: jest.fn((): RefreshPayload => ({
       username: 'old',
       id: account.id,
       role: Role.ADMIN,
+      exp: Math.floor(Date.now() / 1000) + 60,
     })),
     generateAccessToken: jest.fn(() => 'access'),
-    generateRefreshToken: jest.fn(() => 'refresh'),
+    generateRefreshToken: jest.fn<string, [PayloadToken, number | null]>(
+      () => 'refresh',
+    ),
   };
   const service = new AuthService(store, passwords, tokens, currentId);
   return { service, store, passwords, tokens };
@@ -46,12 +54,30 @@ describe('AuthService.refreshToken', () => {
     await expect(service.refreshToken('token')).resolves.toEqual({
       accessToken: 'access',
       refreshToken: 'refresh',
+      refreshMaxAgeSeconds: null,
     });
     expect(tokens.generateAccessToken).toHaveBeenCalledWith({
       id: account.id,
       username: account.username,
       role: Role.INSPECTION_OFFICER,
     });
+  });
+
+  it('keeps a remembered login ending thirty days after sign-in', async () => {
+    const { service, tokens } = setup();
+    const now = Math.floor(Date.now() / 1000);
+    tokens.verifyRefreshToken.mockReturnValue({
+      id: account.id,
+      username: account.username,
+      role: Role.INSPECTION_OFFICER,
+      remember: true,
+      exp: now + 1000,
+    });
+    const result = await service.refreshToken('token');
+    const [, seconds] = tokens.generateRefreshToken.mock.calls[0];
+    expect(seconds).toBeGreaterThan(990);
+    expect(seconds).toBeLessThanOrEqual(1000);
+    expect(result.refreshMaxAgeSeconds).toBe(seconds);
   });
 
   it('rejects a locked account and issues no tokens', async () => {
@@ -100,6 +126,29 @@ describe('AuthService.loginAccount', () => {
       reason: 'ACCOUNT_INACTIVE',
     });
     expect(passwords.compare).not.toHaveBeenCalled();
+  });
+
+  it('issues a thirty-day refresh token when asked to remember the login', async () => {
+    const { service, tokens } = setup();
+    const result = await service.loginAccount({
+      ...credentials,
+      rememberMe: true,
+    });
+    expect(tokens.generateRefreshToken).toHaveBeenCalledWith(
+      expect.objectContaining({ id: account.id }),
+      REMEMBER_LOGIN_SECONDS,
+    );
+    expect(result.refreshMaxAgeSeconds).toBe(REMEMBER_LOGIN_SECONDS);
+  });
+
+  it('issues a session refresh token without remember', async () => {
+    const { service, tokens } = setup();
+    const result = await service.loginAccount(credentials);
+    expect(tokens.generateRefreshToken).toHaveBeenCalledWith(
+      expect.objectContaining({ id: account.id }),
+      null,
+    );
+    expect(result.refreshMaxAgeSeconds).toBeNull();
   });
 
   it('rejects an incorrect password and issues no tokens', async () => {

@@ -6,7 +6,8 @@ import type {
   RoleOrStatusChange,
 } from '../domain/account-rules';
 
-export type AccountFailure = 'missing' | AdminProtectionFailure;
+export type AccountFailure =
+  'missing' | 'usernameTaken' | AdminProtectionFailure;
 
 export class AccountError extends Error {
   constructor(readonly reason: AccountFailure) {
@@ -42,7 +43,12 @@ export interface AccountDetails extends ProfileUpdate {
   role: Role;
 }
 
+export interface AccountEdit extends AccountDetails {
+  username?: string;
+}
+
 export interface AccountChange extends RoleOrStatusChange {
+  username?: string;
   profile?: Omit<AccountDetails, 'role'>;
 }
 

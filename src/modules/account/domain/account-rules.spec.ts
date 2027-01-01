@@ -1,5 +1,9 @@
 import { AccountStatus, Role } from '../../../shared/domain/enums';
-import { checkAdminPasswordReset, checkAdminProtection } from './account-rules';
+import {
+  checkAdminPasswordReset,
+  checkAdminProtection,
+  checkUsernameChange,
+} from './account-rules';
 import { PRIMARY_ADMIN_USERNAME } from './primary-admin';
 
 const admin = {
@@ -102,5 +106,22 @@ describe('checkAdminProtection', () => {
     expect(
       checkAdminProtection(admin.id, primary, { role: Role.ADMIN }, 0),
     ).toBeNull();
+  });
+});
+
+describe('checkUsernameChange', () => {
+  it('allows renaming an ordinary account', () => {
+    expect(checkUsernameChange(admin, 'new.name')).toBeNull();
+  });
+
+  it('protects the primary administrator username', () => {
+    expect(checkUsernameChange(primary, 'other')).toBe('primaryAdminProtected');
+    expect(checkUsernameChange(primary, PRIMARY_ADMIN_USERNAME)).toBeNull();
+  });
+
+  it('keeps the primary administrator username from being taken', () => {
+    expect(
+      checkUsernameChange(admin, PRIMARY_ADMIN_USERNAME.toUpperCase()),
+    ).toBe('usernameTaken');
   });
 });

@@ -50,7 +50,13 @@ function after(
   return {
     ...fixed(type, '00:00'),
     runOnFailure: false,
-    timing: { mode: 'after', parentId, delayMinutes },
+    timing: {
+      mode: 'after',
+      parentId,
+      delayMinutes,
+      weekdays: allWeekdays,
+      notBefore: null,
+    },
     ...extra,
   };
 }

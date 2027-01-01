@@ -153,7 +153,13 @@ async function seedNodes(
     chainId: null,
     enabled: recipients.length > 0,
     runOnFailure: false,
-    timing: { mode: 'after', parentId: daily.id, delayMinutes: 0 },
+    timing: {
+      mode: 'after',
+      parentId: daily.id,
+      delayMinutes: 0,
+      weekdays: allWeekdays,
+      notBefore: null,
+    },
     config: {
       roles: [],
       accountIds: recipients.map((recipient) => recipient.accountId),

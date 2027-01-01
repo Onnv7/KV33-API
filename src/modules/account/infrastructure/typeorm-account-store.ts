@@ -1,6 +1,6 @@
 import { validateImportRow } from './account-import-validation';
 import { Injectable } from '@nestjs/common';
-import { type EntityManager } from 'typeorm';
+import { Not, QueryFailedError, type EntityManager } from 'typeorm';
 import { AccountEntity } from '../../../database/entities/account.entity';
 import {
   AccountImportError,
@@ -18,7 +18,10 @@ import {
   type AccountFilters,
   type AccountStore,
 } from '../application/account-port';
-import { checkAdminProtection } from '../domain/account-rules';
+import {
+  checkAdminProtection,
+  checkUsernameChange,
+} from '../domain/account-rules';
 import { AccountRepository } from './account.repository';
 
 @Injectable()
@@ -209,6 +212,23 @@ export class TypeOrmAccountStore implements AccountStore {
   }
 
   async change(actorId: string, id: string, change: AccountChange) {
+    try {
+      await this.applyChange(actorId, id, change);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === 'ER_DUP_ENTRY'
+      )
+        throw new AccountError('usernameTaken');
+      throw error;
+    }
+  }
+
+  private async applyChange(
+    actorId: string,
+    id: string,
+    change: AccountChange,
+  ) {
     await this.accounts.manager.transaction(
       'READ COMMITTED',
       async (manager) => {
@@ -248,6 +268,19 @@ export class TypeOrmAccountStore implements AccountStore {
         );
         if (failure) throw new AccountError(failure);
 
+        const username =
+          change.username === undefined || change.username === target.username
+            ? undefined
+            : change.username;
+        if (username !== undefined) {
+          const usernameFailure = checkUsernameChange(target, username);
+          if (usernameFailure) throw new AccountError(usernameFailure);
+          const taken = await accounts.exists({
+            where: { username, id: Not(target.id) },
+          });
+          if (taken) throw new AccountError('usernameTaken');
+        }
+
         const profiles = manager.getRepository(ProfileEntity);
         let newProfile: ProfileEntity | undefined;
         if (change.profile) {
@@ -268,11 +301,12 @@ export class TypeOrmAccountStore implements AccountStore {
             ? undefined
             : await manager.findOneByOrFail(RoleEntity, { name: change.role });
 
-        if (change.status !== undefined || role || newProfile) {
+        if (change.status !== undefined || role || newProfile || username) {
           await accounts.update(target.id, {
             status: change.status,
             role,
             profile: newProfile,
+            username,
           });
         }
       },

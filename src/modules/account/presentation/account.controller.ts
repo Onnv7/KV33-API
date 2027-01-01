@@ -23,8 +23,8 @@ import {
 } from './account.exception.filter';
 import {
   AccountListQueryDto,
+  EditAccountDto,
   ImportAccountRequestDto,
-  UpdateAccountDto,
   UpdateAccountStatusDto,
 } from './account.request';
 import {
@@ -102,7 +102,7 @@ export class AccountController extends AppController {
   @Patch('/:accountId')
   async updateAccount(
     @Param('accountId') accountId: string,
-    @Body() body: UpdateAccountDto,
+    @Body() body: EditAccountDto,
   ): Promise<ResponseAPI<void>> {
     await this.accountService.updateAccount(
       this.authContext.getAuthContext().user.id,

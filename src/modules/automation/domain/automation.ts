@@ -12,7 +12,13 @@ export type NodeType = (typeof nodeTypes)[number];
 
 export type Timing =
   | { mode: 'fixed'; time: string; weekdays: number[] }
-  | { mode: 'after'; parentId: string; delayMinutes: number };
+  | {
+      mode: 'after';
+      parentId: string;
+      delayMinutes: number;
+      weekdays: number[];
+      notBefore: string | null;
+    };
 
 export type RecipientConfig = { roles: Role[]; accountIds: string[] };
 
@@ -234,22 +240,44 @@ function strings(value: unknown, label: string) {
   return [...new Set(value as string[])];
 }
 
+function parseWeekdays(weekdays: unknown, label: string) {
+  if (
+    !Array.isArray(weekdays) ||
+    weekdays.length === 0 ||
+    weekdays.some((day) => !allWeekdays.includes(day as number))
+  )
+    invalid(`Thẻ "${label}" cần chọn ít nhất một ngày trong tuần.`);
+  return [...new Set(weekdays as number[])].sort((a, b) => a - b);
+}
+
+export function withWeekdays(timing: Timing): Timing {
+  return timing.mode === 'after'
+    ? {
+        ...timing,
+        weekdays: Array.isArray(timing.weekdays)
+          ? timing.weekdays
+          : allWeekdays,
+        notBefore: timing.notBefore ?? null,
+      }
+    : timing;
+}
+
+function parseNotBefore(value: unknown, label: string) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !timePattern.test(value))
+    invalid(`Thẻ "${label}" có giờ "không chạy trước" không hợp lệ.`);
+  return value;
+}
+
 function parseTiming(value: unknown, label: string): Timing {
   if (!isRecord(value)) invalid(`Thẻ "${label}" thiếu cách hẹn giờ.`);
   if (value.mode === 'fixed') {
     if (typeof value.time !== 'string' || !timePattern.test(value.time))
       invalid(`Thẻ "${label}" có giờ chạy không hợp lệ.`);
-    const weekdays = value.weekdays;
-    if (
-      !Array.isArray(weekdays) ||
-      weekdays.length === 0 ||
-      weekdays.some((day) => !allWeekdays.includes(day as number))
-    )
-      invalid(`Thẻ "${label}" cần chọn ít nhất một ngày trong tuần.`);
     return {
       mode: 'fixed',
       time: value.time,
-      weekdays: [...new Set(weekdays as number[])].sort((a, b) => a - b),
+      weekdays: parseWeekdays(value.weekdays, label),
     };
   }
   if (value.mode === 'after') {
@@ -268,6 +296,11 @@ function parseTiming(value: unknown, label: string): Timing {
       mode: 'after',
       parentId: value.parentId,
       delayMinutes: delay as number,
+      weekdays:
+        value.weekdays === undefined
+          ? allWeekdays
+          : parseWeekdays(value.weekdays, label),
+      notBefore: parseNotBefore(value.notBefore, label),
     };
   }
   invalid(`Thẻ "${label}" thiếu cách hẹn giờ.`);
@@ -469,17 +502,22 @@ export function validateGraph(
   };
 }
 
+function sameDays(left: number[], right: number[]) {
+  return (
+    left.length === right.length &&
+    left.every((day, index) => day === right[index])
+  );
+}
+
 function sameTiming(left: Timing, right: Timing) {
   if (left.mode === 'fixed' && right.mode === 'fixed')
-    return (
-      left.time === right.time &&
-      left.weekdays.length === right.weekdays.length &&
-      left.weekdays.every((day, index) => day === right.weekdays[index])
-    );
+    return left.time === right.time && sameDays(left.weekdays, right.weekdays);
   if (left.mode === 'after' && right.mode === 'after')
     return (
       left.parentId === right.parentId &&
-      left.delayMinutes === right.delayMinutes
+      left.delayMinutes === right.delayMinutes &&
+      left.notBefore === right.notBefore &&
+      sameDays(left.weekdays, right.weekdays)
     );
   return false;
 }
@@ -558,6 +596,16 @@ export function parentRun(
   return parent ? runOf(runs, parent.type, day) : undefined;
 }
 
+function runsOn(timing: Timing, day: string) {
+  return timing.weekdays.includes(weekdayOf(day));
+}
+
+function notBefore(timing: Timing & { mode: 'after' }, day: string, at: Date) {
+  if (!timing.notBefore) return at;
+  const earliest = vietnamDateTime(day, timing.notBefore);
+  return at > earliest ? at : earliest;
+}
+
 function fixedAt(timing: Timing & { mode: 'fixed' }, day: string) {
   return timing.weekdays.includes(weekdayOf(day))
     ? vietnamDateTime(day, timing.time)
@@ -571,9 +619,14 @@ export function dueAt(
   runs: AutomationRun[],
 ): Date | null {
   if (node.timing.mode === 'fixed') return fixedAt(node.timing, day);
+  if (!runsOn(node.timing, day)) return null;
   const finishedAt = parentRun(node, day, nodesById, runs)?.finishedAt;
   return finishedAt
-    ? addMinutes(new Date(finishedAt), node.timing.delayMinutes)
+    ? notBefore(
+        node.timing,
+        day,
+        addMinutes(new Date(finishedAt), node.timing.delayMinutes),
+      )
     : null;
 }
 
@@ -585,13 +638,20 @@ export function expectedAt(
   visited = new Set<string>(),
 ): Date | null {
   if (node.timing.mode === 'fixed') return fixedAt(node.timing, day);
+  if (!runsOn(node.timing, day)) return null;
   const due = dueAt(node, day, nodesById, runs);
   if (due) return due;
   const parent = nodesById.get(node.timing.parentId);
   if (!parent || visited.has(node.id)) return null;
   visited.add(node.id);
   const parentAt = expectedAt(parent, day, nodesById, runs, visited);
-  return parentAt ? addMinutes(parentAt, node.timing.delayMinutes) : null;
+  return parentAt
+    ? notBefore(
+        node.timing,
+        day,
+        addMinutes(parentAt, node.timing.delayMinutes),
+      )
+    : null;
 }
 
 export function decide(

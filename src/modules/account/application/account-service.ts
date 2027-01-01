@@ -7,7 +7,7 @@ import {
 import type { AccountStatus } from '../../../shared/domain/enums';
 import {
   AccountError,
-  type AccountDetails,
+  type AccountEdit,
   type AccountFilters,
   type AccountRecord,
   type AccountStore,
@@ -91,9 +91,9 @@ export class AccountService {
   async updateAccount(
     actorId: string,
     id: string,
-    { role, ...profile }: AccountDetails,
+    { role, username, ...profile }: AccountEdit,
   ) {
-    await this.store.change(actorId, id, { role, profile });
+    await this.store.change(actorId, id, { role, username, profile });
   }
 
   async updateAccountStatus(

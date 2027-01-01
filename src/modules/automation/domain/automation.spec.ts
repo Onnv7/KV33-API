@@ -37,9 +37,11 @@ const after = (
   type: AutomationNode['type'],
   parentId: string,
   delayMinutes = 0,
+  weekdays = allWeekdays,
+  notBefore: string | null = null,
 ): AutomationNode => ({
   ...fixed(id, type, '00:00'),
-  timing: { mode: 'after', parentId, delayMinutes },
+  timing: { mode: 'after', parentId, delayMinutes, weekdays, notBefore },
 });
 
 const run = (
@@ -307,7 +309,27 @@ describe('validateGraph', () => {
         ...nodes.slice(0, 4),
         {
           ...zalo('word'),
-          timing: { mode: 'after', parentId: 'word', delayMinutes: 721 },
+          timing: {
+            mode: 'after',
+            parentId: 'word',
+            delayMinutes: 721,
+            weekdays: allWeekdays,
+          },
+        },
+      ]),
+    ],
+    [
+      'a chained card without weekdays',
+      withNodes([
+        ...nodes.slice(0, 4),
+        {
+          ...zalo('word'),
+          timing: {
+            mode: 'after',
+            parentId: 'word',
+            delayMinutes: 0,
+            weekdays: [],
+          },
         },
       ]),
     ],
@@ -347,6 +369,15 @@ describe('validateGraph', () => {
 
 describe('timingChanged', () => {
   const record = { ...base[0], timingChangedAt: new Date() };
+
+  it('is true when the weekdays of a chained card change', () => {
+    const card = after('a', 'figures_random', 'p');
+    const previous = { ...card, timingChangedAt: new Date() };
+    expect(
+      timingChanged(previous, after('a', 'figures_random', 'p', 0, [1, 2])),
+    ).toBe(true);
+    expect(timingChanged(previous, card)).toBe(false);
+  });
 
   it('is true for a new card and a change of time or enabled', () => {
     expect(timingChanged(undefined, base[0])).toBe(true);
@@ -388,9 +419,56 @@ describe('dueAt', () => {
       ]),
     ).toBeNull();
   });
+
+  it('skips a chained card on weekdays it does not run', () => {
+    const parent = fixed('p', 'report_lock', '17:00');
+    const child = after('c', 'figures_random', 'p', 0, [1, 2, 3, 4, 5, 6]);
+    const sunday = vietnamDateTime('2026-12-27', '17:00').toISOString();
+    const monday = vietnamDateTime('2026-12-28', '17:00').toISOString();
+    expect(
+      dueAt(child, '2026-12-27', byId([parent, child]), [
+        run('report_lock', 'ok', sunday, '2026-12-27'),
+      ]),
+    ).toBeNull();
+    expect(
+      dueAt(child, '2026-12-28', byId([parent, child]), [
+        run('report_lock', 'ok', monday),
+      ]),
+    ).toEqual(vietnamDateTime('2026-12-28', '17:00'));
+  });
 });
 
 describe('expectedAt', () => {
+  it('waits for the not-before time after the parent finishes', () => {
+    const nodes = [
+      fixed('p', 'report_lock', '17:00'),
+      after('a', 'figures_random', 'p', 5, allWeekdays, '17:30'),
+    ];
+    expect(expectedAt(nodes[1], '2026-12-28', byId(nodes), [])).toEqual(
+      vietnamDateTime('2026-12-28', '17:30'),
+    );
+    const late = vietnamDateTime('2026-12-28', '17:40').toISOString();
+    expect(
+      dueAt(nodes[1], '2026-12-28', byId(nodes), [
+        run('report_lock', 'ok', late),
+      ]),
+    ).toEqual(vietnamDateTime('2026-12-28', '17:45'));
+    const early = vietnamDateTime('2026-12-28', '17:01').toISOString();
+    expect(
+      dueAt(nodes[1], '2026-12-28', byId(nodes), [
+        run('report_lock', 'ok', early),
+      ]),
+    ).toEqual(vietnamDateTime('2026-12-28', '17:30'));
+  });
+
+  it('is null for a chained card on a day it does not run', () => {
+    const nodes = [
+      fixed('p', 'report_lock', '17:00'),
+      after('a', 'figures_random', 'p', 0, [1, 2, 3, 4, 5, 6]),
+    ];
+    expect(expectedAt(nodes[1], '2026-12-27', byId(nodes), [])).toBeNull();
+  });
+
   it('chains the delays when the parent has not finished', () => {
     const nodes = [
       fixed('p', 'figures_random', '17:00'),

@@ -2,7 +2,6 @@ import { SwaggerSummary } from './auth.swagger';
 import { UseFilters } from '@nestjs/common';
 import { AuthExceptionFilter } from './auth.exception.filter';
 import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../application/auth-service';
 import {
   ChangePasswordDto,
@@ -21,17 +20,13 @@ import {
 import { Role } from '../../../shared/domain/enums';
 import { SwaggerConstant } from '../../../shared/http/constants/swagger.constant';
 import type { Response } from 'express';
-import { JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV } from '../../../config/env.constant';
 import { Cookie } from '../../../shared/http/decorators/cookie.decorator';
 
 @ApiTags('AUTH')
 @UseFilters(AuthExceptionFilter)
 @Controller('auth')
 export class AuthController extends AppController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly configService: ConfigService,
-  ) {
+  constructor(private readonly authService: AuthService) {
     super();
   }
 
@@ -53,17 +48,12 @@ export class AuthController extends AppController {
     @Body() body: LoginAccountDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ResponseAPI<LoginAccountResponseData>> {
-    const { refreshToken: refreshTokenData, ...data } =
-      await this.authService.loginAccount(body);
-    res.cookie('refreshToken', refreshTokenData, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge:
-        Number(
-          this.configService.get(JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV),
-        ) * 1000,
-    });
+    const {
+      refreshToken: refreshTokenData,
+      refreshMaxAgeSeconds,
+      ...data
+    } = await this.authService.loginAccount(body);
+    setRefreshCookie(res, refreshTokenData, refreshMaxAgeSeconds);
     return { message: ResponseMessage.GET, data };
   }
 
@@ -103,17 +93,25 @@ export class AuthController extends AppController {
     @Cookie('refreshToken') refreshToken: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ResponseAPI<RefreshTokenResponseData>> {
-    const { refreshToken: refreshTokenData, ...data } =
-      await this.authService.refreshToken(refreshToken);
-    res.cookie('refreshToken', refreshTokenData, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge:
-        Number(
-          this.configService.get(JWT_REFRESH_TOKEN_EXPIRE_IN_SECONDS_ENV),
-        ) * 1000,
-    });
+    const {
+      refreshToken: refreshTokenData,
+      refreshMaxAgeSeconds,
+      ...data
+    } = await this.authService.refreshToken(refreshToken);
+    setRefreshCookie(res, refreshTokenData, refreshMaxAgeSeconds);
     return { message: ResponseMessage.GET, data };
   }
+}
+
+function setRefreshCookie(
+  res: Response,
+  token: string,
+  maxAgeSeconds: number | null,
+) {
+  res.cookie('refreshToken', token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    ...(maxAgeSeconds === null ? {} : { maxAge: maxAgeSeconds * 1000 }),
+  });
 }

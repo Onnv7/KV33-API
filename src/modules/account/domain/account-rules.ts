@@ -45,6 +45,20 @@ export function checkAdminProtection(
   return null;
 }
 
+export function checkUsernameChange(
+  target: Pick<AccountChangeTarget, 'username'>,
+  username: string,
+): 'primaryAdminProtected' | 'usernameTaken' | null {
+  if (username === target.username) return null;
+  if (isPrimaryAdmin(target.username)) return 'primaryAdminProtected';
+  if (isPrimaryAdmin(username)) return 'usernameTaken';
+  return null;
+}
+
+function isPrimaryAdmin(username: string) {
+  return username.toLowerCase() === PRIMARY_ADMIN_USERNAME.toLowerCase();
+}
+
 export function checkAdminPasswordReset(
   actorId: string,
   target: Pick<AccountChangeTarget, 'id' | 'username'>,

@@ -7,6 +7,7 @@ import { AutomationRunEntity } from '../../../database/entities/automation-run.e
 import type { AutomationStore } from '../application/automation-port';
 import {
   nodeTypes,
+  withWeekdays,
   type AutomationChain,
   type AutomationRun,
   type InfoCardPlacement,
@@ -44,7 +45,7 @@ function toRecord(entity: AutomationNodeEntity): NodeRecord {
     chainId: entity.chainId,
     enabled: entity.enabled,
     runOnFailure: entity.runOnFailure,
-    timing: entity.timing,
+    timing: withWeekdays(entity.timing),
     config: entity.config,
     x: entity.x,
     y: entity.y,

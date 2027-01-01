@@ -246,11 +246,23 @@ describe('automation HTTP', () => {
     card(id(3), 'figures_random', '17:00', { chainId }),
     card(id(4), 'daily_word', '07:00', {
       chainId,
-      timing: { mode: 'after', parentId: id(3), delayMinutes: 0 },
+      timing: {
+        mode: 'after',
+        parentId: id(3),
+        delayMinutes: 0,
+        weekdays: allWeekdays,
+        notBefore: null,
+      },
     }),
     card(id(5), 'zalo_word_link', '07:00', {
       chainId,
-      timing: { mode: 'after', parentId: id(4), delayMinutes: 5 },
+      timing: {
+        mode: 'after',
+        parentId: id(4),
+        delayMinutes: 5,
+        weekdays: allWeekdays,
+        notBefore: null,
+      },
       config: { roles: [Role.LEADER], accountIds: ['account-1'] },
     }),
   ];

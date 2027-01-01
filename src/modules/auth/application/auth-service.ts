@@ -3,13 +3,16 @@ import {
   type AuthStore,
   type Passwords,
   type Tokens,
-  type LoginAccount,
+  type LoginRequest,
   type CreateAccount,
   type ChangePassword,
 } from './auth-port';
 import { AccountStatus } from '../../../shared/domain/enums';
 import { checkAdminPasswordReset } from '../../account/domain/account-rules';
-import type { PayloadToken } from '../domain/token-payload';
+import {
+  REMEMBER_LOGIN_SECONDS,
+  type PayloadToken,
+} from '../domain/token-payload';
 
 export class AuthService {
   constructor(
@@ -42,7 +45,7 @@ export class AuthService {
     });
   }
 
-  async loginAccount(body: LoginAccount) {
+  async loginAccount(body: LoginRequest) {
     const accountEntity = await this.store.login(body.username);
 
     if (!accountEntity) {
@@ -65,15 +68,14 @@ export class AuthService {
       role: accountEntity.role?.name ?? null,
     };
 
-    const dataResponse = {
-      accessToken:
-        this.tokenAuthProvider.generateAccessToken(accessTokenPayload),
+    return {
       accountId: accountEntity.id,
       mustChangePassword: accountEntity.mustChangePassword,
-      refreshToken:
-        this.tokenAuthProvider.generateRefreshToken(accessTokenPayload),
+      ...this.issueTokens(
+        accessTokenPayload,
+        body.rememberMe ? REMEMBER_LOGIN_SECONDS : null,
+      ),
     };
-    return dataResponse;
   }
 
   async changePassword(body: ChangePassword) {
@@ -130,12 +132,19 @@ export class AuthService {
 
   async refreshToken(refreshToken: string) {
     let accountId: string;
+    let rememberSeconds: number | null;
     try {
-      accountId = this.tokenAuthProvider.verifyRefreshToken(refreshToken).id;
+      const verified = this.tokenAuthProvider.verifyRefreshToken(refreshToken);
+      accountId = verified.id;
+      rememberSeconds = verified.remember
+        ? verified.exp - Math.floor(Date.now() / 1000)
+        : null;
     } catch {
       throw new AuthError('UNAUTHORIZED');
     }
     if (typeof accountId !== 'string' || !accountId)
+      throw new AuthError('UNAUTHORIZED');
+    if (rememberSeconds !== null && !(rememberSeconds > 0))
       throw new AuthError('UNAUTHORIZED');
 
     const account = await this.store.byId(accountId);
@@ -147,12 +156,17 @@ export class AuthService {
       username: account.username,
       role: account.role?.name ?? null,
     };
-    const dataResponse = {
-      accessToken:
-        this.tokenAuthProvider.generateAccessToken(accessTokenPayload),
-      refreshToken:
-        this.tokenAuthProvider.generateRefreshToken(accessTokenPayload),
+    return this.issueTokens(accessTokenPayload, rememberSeconds);
+  }
+
+  private issueTokens(payload: PayloadToken, rememberSeconds: number | null) {
+    return {
+      accessToken: this.tokenAuthProvider.generateAccessToken(payload),
+      refreshToken: this.tokenAuthProvider.generateRefreshToken(
+        payload,
+        rememberSeconds,
+      ),
+      refreshMaxAgeSeconds: rememberSeconds,
     };
-    return dataResponse;
   }
 }
