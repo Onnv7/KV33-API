@@ -81,6 +81,7 @@ import { NotifyLogEntity } from './database/entities/notify-log.entity';
 import { NotifyReminderEntity } from './database/entities/notify-reminder.entity';
 import { NotifyTemplateEntity } from './database/entities/notify-template.entity';
 import { ReportModule } from './modules/report/report.module';
+import { OverviewModule } from './modules/overview/overview.module';
 import { CoordinatingAgencyEntity } from './database/entities/coordinating-agency.entity';
 import { ReportWindowEntity } from './database/entities/report-window.entity';
 import { AutomationChainEntity } from './database/entities/automation-chain.entity';
@@ -105,6 +106,7 @@ const childModuleList = [
   InspectionModule,
   InspectionDocsModule,
   ReportModule,
+  OverviewModule,
   PenaltyModule,
   OutreachModule,
   FiguresModule,
