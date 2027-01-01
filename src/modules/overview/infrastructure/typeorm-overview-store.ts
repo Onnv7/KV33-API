@@ -77,8 +77,8 @@ export class TypeOrmOverviewStore implements OverviewStore {
       .select('history.account', 'accountId')
       .addSelect('COUNT(*)', 'count')
       .where('history.batch = :batchId', { batchId })
-      .andWhere('history.facilityRecordStatus = :status', {
-        status: FacilityRecordStatus.ACTIVE,
+      .andWhere('history.facilityRecordStatus != :status', {
+        status: FacilityRecordStatus.ENDED,
       })
       .groupBy('history.account');
     if (accountId !== undefined)

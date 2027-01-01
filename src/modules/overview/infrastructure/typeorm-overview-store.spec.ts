@@ -69,9 +69,10 @@ describe('Overview read queries', () => {
     ]);
     expect(queries[1].parameters).toEqual([
       'open-batch',
-      'ACTIVE',
+      'ENDED',
       scope.accountId,
     ]);
+    expect(queries[1].sql).toContain('`history`.`facility_record_status` != ?');
     expect(queries[1].sql).toContain('`history`.`batch_id` = ?');
   });
 
