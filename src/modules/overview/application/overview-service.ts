@@ -9,8 +9,6 @@ import {
 } from '../domain/overview';
 import {
   buildOfficerStats,
-  officerPeriods,
-  officerRange,
   type DayRange,
   type OfficerStatsView,
 } from '../domain/overview-officers';
@@ -80,33 +78,26 @@ export class OverviewService {
     );
   }
 
-  async officerStats(
-    actor: Actor,
-    day?: string,
-    span?: DayRange,
-  ): Promise<OfficerStatsView> {
+  async officerStats(actor: Actor, span?: DayRange): Promise<OfficerStatsView> {
     if (actor.role === null) throw new Error('An overview role is required');
-    const selected = day ?? this.today();
+    const today = this.today();
+    const range = span ?? { from: today, to: today };
     const accountId =
       actor.role === Role.INSPECTION_OFFICER ? actor.id : undefined;
-    const range = {
-      accountId,
-      ...officerRange(officerPeriods(selected, span)),
-    };
-    const [batch, officers, registered, penalties] = await Promise.all([
+    const scope = { accountId, ...range };
+    const [batch, officers, inspected, penalties] = await Promise.all([
       this.store.openBatch(),
       this.store.officers(accountId),
-      this.store.registeredDays(range),
-      this.store.penaltyDays(range),
+      this.store.inspectedDays(scope),
+      this.store.penaltyDays(scope),
     ]);
     const managed = batch ? await this.store.managed(batch.id, accountId) : [];
     return buildOfficerStats({
-      day: selected,
-      range: span,
+      range,
       batch,
       officers,
       managed,
-      registered,
+      inspected,
       penalties,
     });
   }

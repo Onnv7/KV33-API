@@ -34,12 +34,21 @@ class DayVisitsResponse {
   sums: Record<string, number>;
 }
 
+export class FacilityChangeResponse {
+  @ApiProperty() label: string;
+  @ApiProperty({ description: 'Value saved with the report' }) reported: string;
+  @ApiProperty({ description: 'Value in the facility list now' })
+  current: string;
+}
+
 class ReportFacilityResponse {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiProperty() address: string;
   @ApiProperty({ type: String, nullable: true }) ward: string | null;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
+  @ApiPropertyOptional({ type: [FacilityChangeResponse] })
+  changes?: FacilityChangeResponse[];
 }
 
 class PendingReportResponse {

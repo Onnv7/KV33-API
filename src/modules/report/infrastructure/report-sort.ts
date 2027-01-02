@@ -8,7 +8,8 @@ import {
 } from './facility-source-values';
 
 export const reportSortExpressions = {
-  facility: 'facility.name',
+  facility:
+    "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.facilitySnapshot, '$.name')), facility.name)",
   officer: 'officerName',
   type: 'type.name',
   'report-dates': 'i.reportedAt',
@@ -77,7 +78,7 @@ export function applyReportTextFilters(
     const sourceColumn = facilityColumn ?? linkedFacilityColumn;
     const expression =
       id === 'facility'
-        ? 'facility.name'
+        ? reportSortExpressions.facility
         : reportColumn?.sourceKey && isSourceKey(reportColumn.sourceKey)
           ? facilitySourceExpression(query, reportColumn.sourceKey)
           : sourceColumn

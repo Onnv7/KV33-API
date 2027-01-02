@@ -52,7 +52,7 @@ describe('Overview HTTP contract', () => {
       ),
     figuresAccounts: () => Promise.resolve([]),
     outreach: () => Promise.resolve([]),
-    registeredDays: () => Promise.resolve([]),
+    inspectedDays: () => Promise.resolve([]),
     penaltyDays: () => Promise.resolve([]),
     automation: () => Promise.resolve([]),
   };

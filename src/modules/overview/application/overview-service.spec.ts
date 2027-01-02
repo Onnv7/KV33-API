@@ -11,7 +11,7 @@ function setup(today = '2027-01-01') {
     reportedDays: jest.fn().mockResolvedValue([]),
     figuresAccounts: jest.fn().mockResolvedValue([]),
     outreach: jest.fn().mockResolvedValue([]),
-    registeredDays: jest.fn().mockResolvedValue([]),
+    inspectedDays: jest.fn().mockResolvedValue([]),
     penaltyDays: jest.fn().mockResolvedValue([]),
     automation: jest.fn().mockResolvedValue([]),
   } satisfies OverviewStore;
@@ -91,23 +91,23 @@ describe('OverviewService', () => {
 });
 
 describe('OverviewService.officerStats', () => {
-  it('reads the week and month range of the chosen day for the own officer', async () => {
+  it('reads reported activity in the chosen range for the own officer', async () => {
     const { store, service } = setup();
     const view = await service.officerStats(
       { id: 'one', role: Role.INSPECTION_OFFICER },
-      '2027-01-15',
+      { from: '2027-01-01', to: '2027-01-31' },
     );
     const range = { accountId: 'one', from: '2027-01-01', to: '2027-01-31' };
-    expect(store.registeredDays).toHaveBeenCalledWith(range);
+    expect(store.inspectedDays).toHaveBeenCalledWith(range);
     expect(store.penaltyDays).toHaveBeenCalledWith(range);
     expect(store.managed).toHaveBeenCalledWith('batch', 'one');
-    expect(view.day).toBe('2027-01-15');
+    expect(view.from).toBe('2027-01-01');
   });
 
   it('defaults to today and reads every officer for leaders', async () => {
     const { store, service } = setup();
     const view = await service.officerStats({ id: 'l', role: Role.LEADER });
     expect(store.officers).toHaveBeenCalledWith(undefined);
-    expect(view.day).toBe('2027-01-01');
+    expect(view).toMatchObject({ from: '2027-01-01', to: '2027-01-01' });
   });
 });

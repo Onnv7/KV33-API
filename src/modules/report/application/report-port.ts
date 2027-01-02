@@ -1,3 +1,4 @@
+import type { ReportedFacility } from '../domain/reported-facility';
 import type { SumColumn } from '../../table-column/domain/sum-columns';
 import type { PenaltyInput } from '../../penalty/domain/penalty-rules';
 import type {
@@ -21,6 +22,8 @@ export type CatalogItem = { id: string; name: string };
 
 export type ReportFields = {
   facilityStatus?: string;
+  appendix2?: string | null;
+  updateFacility?: boolean;
   insuranceRequired: boolean;
   note?: string | null;
   penalty?: PenaltyInput;
@@ -78,13 +81,7 @@ export type StoredSchedule = {
   id: string;
   officerId: string;
   officerName: string;
-  facility: {
-    id: string;
-    name: string;
-    address: string;
-    ward: string | null;
-    pc07RecordCode: string | null;
-  };
+  facility: ReportedFacility;
   facilityValues: CustomValues | null;
   facilityStatus: { id: string; label: string } | null;
   type: CatalogItem;

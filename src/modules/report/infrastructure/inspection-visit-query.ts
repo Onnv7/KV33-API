@@ -22,7 +22,7 @@ export function inspectionVisitQuery(
   filterAnyOf(query, 'officer.id', officerId, 'officerId');
   if (keyword) {
     query.andWhere(
-      `(LOCATE(:keyword, facility.name) > 0 OR LOCATE(:keyword, facility.pc07RecordCode) > 0 OR LOCATE(:keyword, ${officerName}) > 0)`,
+      `(LOCATE(:keyword, facility.name) > 0 OR LOCATE(:keyword, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.facilitySnapshot, '$.name')), '')) > 0 OR LOCATE(:keyword, facility.pc07RecordCode) > 0 OR LOCATE(:keyword, ${officerName}) > 0)`,
       { keyword },
     );
   }

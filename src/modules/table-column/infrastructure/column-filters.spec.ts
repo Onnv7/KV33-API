@@ -6,7 +6,9 @@ import { applyColumnFilters as reportFilters } from '../../report/infrastructure
 import type { TableColumn } from '../domain/table-column';
 import {
   applyColumnFilters,
+  columnValue,
   withColumnFacets,
+  withRecordedFacility,
   visibleValues,
 } from './column-filters';
 
@@ -192,4 +194,33 @@ it('limits facility values to visible columns of every type and parses raw JSON'
   ).toEqual({ [column.id]: ['APPENDIX_3'], text: 'Visible' });
   expect(visibleValues({ hidden: 1 }, columns)).toBeNull();
   expect(visibleValues(null, columns)).toBeNull();
+});
+
+describe('withRecordedFacility', () => {
+  it('reads the facility values saved with the report and its recorded group', () => {
+    const appendix2 = {
+      id: 'g',
+      role: 'appendix2',
+      type: 'SELECT',
+    } as unknown as TableColumn;
+    const other = {
+      id: 'o',
+      role: null,
+      type: 'SELECT',
+    } as unknown as TableColumn;
+    const { columnFacets } = withRecordedFacility({
+      columnFacets: [
+        { table: 'facility' as const, column: appendix2 },
+        { table: 'facility' as const, column: other },
+      ],
+    });
+    const values =
+      "CASE WHEN i.facilitySnapshot IS NULL THEN facility.customValues ELSE JSON_EXTRACT(i.facilitySnapshot, '$.values') END";
+    expect(columnValue(columnFacets[0])).toBe(
+      `COALESCE(i.appendix2, JSON_UNQUOTE(JSON_EXTRACT(${values}, '$."g"')))`,
+    );
+    expect(columnValue(columnFacets[1])).toBe(
+      `JSON_UNQUOTE(JSON_EXTRACT(${values}, '$."o"'))`,
+    );
+  });
 });

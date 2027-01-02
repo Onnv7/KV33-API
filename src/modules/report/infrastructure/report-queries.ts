@@ -1,10 +1,11 @@
 import {
+  appendix2Column,
   facilityStatusColumn,
   recordedFacilityStatus,
 } from '../../table-column/domain/facility-status';
 import {
   visibleColumns,
-  visibleValues,
+  withRecordedFacility,
 } from '../../table-column/infrastructure/column-filters';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { filterAnyOf, filterYesNo } from './multi-value-filter';
@@ -33,10 +34,12 @@ import {
   withColumnFacets,
   type ResolvedFilters,
 } from './column-facets';
+import { addFacilitySourceSelects } from './facility-source-values';
 import {
-  addFacilitySourceSelects,
-  withFacilitySourceValues,
-} from './facility-source-values';
+  facilityAddressSql,
+  reportedFacility,
+  type FacilityReportSnapshot,
+} from './facility-report-snapshot';
 import { applyFacetFilters, selectFacets } from './facets';
 import { applyReportTextFilters, reportSortExpression } from './report-sort';
 import {
@@ -71,10 +74,13 @@ type RawSchedule = Omit<
 > &
   Omit<StoredSchedule['facility'], 'id'> & {
     facilityStatus: string | null;
+    appendix2: string | null;
     typeId: string;
     typeName: string;
     facilityId: string;
     postponed: number;
+    facilityValues: StoredSchedule['facilityValues'] | string | null;
+    facilitySnapshot: FacilityReportSnapshot | string | null;
   };
 type RawReport = RawSchedule &
   Omit<
@@ -97,12 +103,20 @@ type RawReport = RawSchedule &
     editorLastName: string | null;
   };
 
+function withRecordedGroup(
+  values: StoredSchedule['facilityValues'],
+  columns: TableColumn[],
+  recorded: string | null,
+) {
+  const column = appendix2Column(columns);
+  if (!column || recorded === null) return values;
+  return { ...(values ?? {}), [column.id]: recorded };
+}
+
 function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
+  const { facility, facilityValues } = reportedFacility(row, columns);
   return {
-    facilityValues: withFacilitySourceValues(
-      row,
-      visibleValues(row.facilityValues, columns),
-    ),
+    facilityValues: withRecordedGroup(facilityValues, columns, row.appendix2),
     facilityStatus: recordedFacilityStatus(columns, row.facilityStatus),
     id: row.id,
     officerId: row.officerId,
@@ -110,13 +124,7 @@ function scheduleOf(row: RawSchedule, columns: TableColumn[]): StoredSchedule {
     type: { id: row.typeId, name: row.typeName },
     scheduledOn: row.scheduledOn,
     postponed: rawFlag(row.postponed),
-    facility: {
-      id: row.facilityId,
-      name: row.name,
-      address: row.address,
-      ward: row.ward,
-      pc07RecordCode: row.pc07RecordCode,
-    },
+    facility,
   };
 }
 
@@ -192,19 +200,18 @@ function selectSchedule(query: Query) {
     .innerJoin('i.type', 'type')
     .addSelect('i.id', 'id')
     .addSelect('i.facilityStatus', 'facilityStatus')
+    .addSelect('i.appendix2', 'appendix2')
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
     .addSelect("DATE_FORMAT(schedule.latest, '%Y-%m-%d')", 'scheduledOn')
     .addSelect(postponed, 'postponed')
     .addSelect('facility.id', 'facilityId')
     .addSelect('facility.name', 'name')
-    .addSelect(
-      "CONCAT_WS(', ', NULLIF(TRIM(facility.streetName), ''), NULLIF(TRIM(facility.neighborhood), ''), NULLIF(TRIM(facility.ward), ''))",
-      'address',
-    )
+    .addSelect(facilityAddressSql(), 'address')
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
-    .addSelect('facility.customValues', 'facilityValues');
+    .addSelect('facility.customValues', 'facilityValues')
+    .addSelect('i.facilitySnapshot', 'facilitySnapshot');
 }
 
 const reportTables: ColumnTable[] = ['report', 'facility'];
@@ -246,7 +253,9 @@ export async function queryPending(
   query: PendingQuery,
   today: string,
 ) {
-  const filters = await withColumnFacets(manager, reportTables, query);
+  const filters = withRecordedFacility(
+    await withColumnFacets(manager, reportTables, query),
+  );
   const rows = inRange(
     selectSchedule(base(manager, filters)),
     scheduledDay,
@@ -326,7 +335,9 @@ export async function queryReports(
   manager: EntityManager,
   query: ReportListQuery,
 ) {
-  const filters = await withColumnFacets(manager, reportTables, query);
+  const filters = withRecordedFacility(
+    await withColumnFacets(manager, reportTables, query),
+  );
   const rows = selectSchedule(reported(base(manager, filters), filters))
     .leftJoin('i.penalty', 'penalty')
     .leftJoin('i.editedBy', 'editor')
@@ -483,7 +494,9 @@ export async function queryReportGroups(
   query: SummaryQuery,
   today: string,
 ) {
-  const filters = await withColumnFacets(manager, reportTables, query);
+  const filters = withRecordedFacility(
+    await withColumnFacets(manager, reportTables, query),
+  );
   const columns = await findSumColumns(manager, 'report');
   const insurance = filters.columnFacets.find(
     ({ table, column }) =>

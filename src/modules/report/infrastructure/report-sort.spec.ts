@@ -10,7 +10,9 @@ const customColumn = {
 
 describe('report sorting and text filters', () => {
   it('accepts built in sort fields and rejects values outside the whitelist', () => {
-    expect(reportSortExpression('facility', [], [])).toBe('facility.name');
+    expect(reportSortExpression('facility', [], [])).toBe(
+      "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.facilitySnapshot, '$.name')), facility.name)",
+    );
     expect(reportSortExpression('report-dates', [], [])).toBe('i.reportedAt');
     expect(reportSortExpression('inject', [], [])).toBeUndefined();
     expect(

@@ -14,7 +14,12 @@ import { customColumn } from './apply-custom-values';
 import { columnPath } from './column-rows';
 import { columnRows } from './table-column-lock';
 
-export type ColumnFacet = { table: ColumnTable; column: TableColumn };
+export type ColumnFacet = {
+  table: ColumnTable;
+  column: TableColumn;
+  recorded?: string;
+  snapshot?: string;
+};
 export type ResolvedFilters<T extends { columns?: string[] }> = T & {
   columnFacets: ColumnFacet[];
 };
@@ -70,8 +75,33 @@ export async function withColumnFacets<T extends { columns?: string[] }>(
   return { ...filters, columnFacets };
 }
 
-export function columnValue({ table, column }: ColumnFacet) {
-  return `JSON_UNQUOTE(JSON_EXTRACT(${storedValues(table)}, '${columnPath(column)}'))`;
+export function columnValue({
+  table,
+  column,
+  recorded,
+  snapshot,
+}: ColumnFacet) {
+  const values = snapshot
+    ? `CASE WHEN ${snapshot} IS NULL THEN ${storedValues(table)} ELSE JSON_EXTRACT(${snapshot}, '$.values') END`
+    : storedValues(table);
+  const stored = `JSON_UNQUOTE(JSON_EXTRACT(${values}, '${columnPath(column)}'))`;
+  return recorded ? `COALESCE(${recorded}, ${stored})` : stored;
+}
+
+export function withRecordedFacility<T extends { columnFacets: ColumnFacet[] }>(
+  filters: T,
+  inspection = 'i',
+): T {
+  return {
+    ...filters,
+    columnFacets: filters.columnFacets.map((facet) => {
+      if (facet.table !== 'facility') return facet;
+      const snapshot = `${inspection}.facilitySnapshot`;
+      return facet.column.role === 'appendix2' && facet.column.type === 'SELECT'
+        ? { ...facet, snapshot, recorded: `${inspection}.appendix2` }
+        : { ...facet, snapshot };
+    }),
+  };
 }
 
 export function applyColumnFilters<Entity extends ObjectLiteral>(

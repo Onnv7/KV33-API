@@ -12,7 +12,10 @@ import { ApiConfigApp } from '../../../shared/http/decorators/response-swagger.d
 import type { ResponseAPI } from '../../../shared/http/response.model';
 import { OverviewService } from '../application/overview-service';
 import type { OverviewView } from '../domain/overview';
-import type { OfficerStatsView } from '../domain/overview-officers';
+import {
+  isValidRange,
+  type OfficerStatsView,
+} from '../domain/overview-officers';
 import { OfficerStatsRequest } from './overview.request';
 import { officerStatsSwagger, overviewSwagger } from './overview.swagger';
 
@@ -36,19 +39,16 @@ export class OverviewController {
   @Get('officers')
   async officers(
     @Req() { user }: { user: UserContextType },
-    @Query() { day, from, to }: OfficerStatsRequest,
+    @Query() { from, to }: OfficerStatsRequest,
   ): Promise<ResponseAPI<OfficerStatsView>> {
     const span = from && to ? { from, to } : undefined;
-    if (span) {
-      const days = (Date.parse(span.to) - Date.parse(span.from)) / 86_400_000;
-      if (days < 0 || days > 366)
-        throw new BadRequestException(
-          'Khoảng ngày không hợp lệ (tối đa 367 ngày, từ ngày không sau đến ngày).',
-        );
-    }
+    if (span && !isValidRange(span))
+      throw new BadRequestException(
+        'Khoảng ngày không hợp lệ (tối đa 367 ngày, từ ngày không sau đến ngày).',
+      );
     return {
       message: ResponseMessage.GET,
-      data: await this.overview.officerStats(user, day, span),
+      data: await this.overview.officerStats(user, span),
     };
   }
 }

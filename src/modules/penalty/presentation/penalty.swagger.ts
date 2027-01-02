@@ -10,6 +10,7 @@ import {
   facetSchema,
 } from '../../report/presentation/facet.swagger';
 import {
+  FacilityChangeResponse,
   PaginationResponse,
   ReportLastUpdateResponse,
 } from '../../report/presentation/report.response';
@@ -27,6 +28,8 @@ class PenaltyFacilityResponse {
   @ApiProperty() address: string;
   @ApiProperty({ type: String, nullable: true }) ward: string | null;
   @ApiProperty({ type: String, nullable: true }) pc07RecordCode: string | null;
+  @ApiPropertyOptional({ type: [FacilityChangeResponse] })
+  changes?: FacilityChangeResponse[];
 }
 
 class PenaltyResponse {

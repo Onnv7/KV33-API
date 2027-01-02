@@ -29,6 +29,33 @@ export const ErrorResponseData = {
     subErrorCode: 804,
     subErrorMessage: 'Vui lòng đổi mật khẩu trước khi tiếp tục.',
   },
+  FACILITY_TRANSFER_INVALID: {
+    errorCode: ErrorCode.DATA_SEND_INVALID,
+    errorMessage: 'Thông tin điều chuyển cơ sở không hợp lệ.',
+    subErrorCode: 810,
+    subErrorMessage:
+      'Cơ sở phải thuộc đợt đang mở và cán bộ nhận phải là cán bộ kiểm tra khác đang hoạt động.',
+  },
+  FACILITY_TRANSFER_NOT_FOUND: {
+    errorCode: ErrorCode.NOT_FOUND,
+    errorMessage: 'Không tìm thấy yêu cầu điều chuyển.',
+    subErrorCode: 811,
+    subErrorMessage: 'Không tìm thấy yêu cầu điều chuyển.',
+  },
+  FACILITY_TRANSFER_FORBIDDEN: {
+    errorCode: ErrorCode.FORBIDDEN,
+    errorMessage: 'Bạn không có quyền với yêu cầu điều chuyển này.',
+    subErrorCode: 812,
+    subErrorMessage:
+      'Chỉ chuyển được cơ sở mình quản lý; chỉ cán bộ nhận hoặc quản trị viên được duyệt.',
+  },
+  FACILITY_TRANSFER_CONFLICT: {
+    errorCode: ErrorCode.FLOW_INCORRECT,
+    errorMessage: 'Yêu cầu điều chuyển không còn hợp lệ.',
+    subErrorCode: 813,
+    subErrorMessage:
+      'Yêu cầu đã được xử lý, cơ sở đã đổi người quản lý, đang có yêu cầu khác hoặc không còn đợt đang mở.',
+  },
   FACILITY_SHARE_INVALID: {
     errorCode: ErrorCode.DATA_SEND_INVALID,
     errorMessage: 'Thông tin chia sẻ cơ sở không hợp lệ.',

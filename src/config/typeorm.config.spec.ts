@@ -10,6 +10,8 @@ import { convertFacilityColumns } from './convert-facility-columns';
 import { prepareInspectionFacilityStatus } from './prepare-inspection-facility-status';
 import { convertFacilityStatus } from './convert-facility-status';
 import { mergeDissolvedStatus } from './merge-dissolved-status';
+import { recordReportAppendix2 } from './record-report-appendix2';
+import { snapshotReportFacilities } from './snapshot-report-facilities';
 import { createFacilityGroups } from './create-facility-groups';
 import { createWards } from './create-wards';
 import { createScheduleSourceColumns } from './create-schedule-source-columns';
@@ -31,6 +33,10 @@ jest.mock('./convert-facility-classification');
 jest.mock('./prepare-inspection-facility-status');
 jest.mock('./convert-facility-status');
 jest.mock('./merge-dissolved-status');
+jest.mock('./record-report-appendix2');
+jest.mock('./snapshot-report-facilities', () => ({
+  snapshotReportFacilities: jest.fn(),
+}));
 jest.mock('./create-facility-groups');
 jest.mock('./split-facility-builtins');
 jest.mock('./split-facility-appendix');
@@ -65,8 +71,10 @@ it('converts facility columns after synchronization and report columns', async (
     createFacilityGroups,
     splitFacilityBuiltins,
     splitFacilityAppendix,
+    recordReportAppendix2,
     createWards,
     createScheduleSourceColumns,
+    snapshotReportFacilities,
     seedAutomation,
   ].map((call) => jest.mocked(call).mock.invocationCallOrder[0]);
   expect(createOutreachColumns).toHaveBeenCalledWith(source);

@@ -18,6 +18,7 @@ import { AccountEntity } from './account.entity';
 import { InspectionRescheduleEntity } from './inspection-reschedule.entity';
 import { PenaltyEntity } from './penalty.entity';
 import type { CustomValue } from '../../modules/table-column/domain/table-column';
+import type { FacilityReportSnapshot } from '../../modules/report/infrastructure/facility-report-snapshot';
 
 @Entity('inspection')
 export class InspectionEntity {
@@ -65,6 +66,12 @@ export class InspectionEntity {
     nullable: true,
   })
   facilityStatus: string | null;
+
+  @Column({ name: 'appendix2', type: 'varchar', length: 36, nullable: true })
+  appendix2: string | null;
+
+  @Column({ name: 'facility_snapshot', type: 'json', nullable: true })
+  facilitySnapshot: FacilityReportSnapshot | null;
 
   @Column({ name: 'guideline_count', type: 'int', nullable: true })
   legacyGuidelineCount?: number | null;

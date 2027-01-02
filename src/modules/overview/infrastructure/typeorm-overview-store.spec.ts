@@ -44,6 +44,7 @@ describe('Overview read queries', () => {
         queries.push({ sql, parameters });
         return Promise.resolve([]);
       });
+    jest.spyOn(SelectQueryBuilder.prototype, 'getMany').mockResolvedValue([]);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -56,7 +57,7 @@ describe('Overview read queries', () => {
     await store.figuresAccounts(scope.today, scope.accountId);
     await store.outreach(scope);
     await store.penaltyDays(scope);
-    await store.registeredDays(scope);
+    await store.inspectedDays(scope);
     expect(queries).toHaveLength(8);
     for (const query of queries) {
       expect(query.parameters).toContain(scope.accountId);

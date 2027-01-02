@@ -5,11 +5,16 @@ import { PenaltyEntity } from '../../../database/entities/penalty.entity';
 import type { Actor } from '../../inspection/domain/inspection-schedule';
 import { changeInspection } from './change-inspection';
 import { facilitySourceSnapshot } from './facility-source-snapshot';
+import { captureFacilitySnapshot } from './facility-report-snapshot';
 import { writePenalty } from '../../penalty/infrastructure/penalty-persistence';
 import { applyCustomValues } from '../../table-column/infrastructure/apply-custom-values';
 import { visibleColumns } from '../../table-column/infrastructure/column-filters';
-import { facilityStatusColumn } from '../../table-column/domain/facility-status';
-import type { TableColumn } from '../../table-column/domain/table-column';
+import {
+  appendix2Column,
+  facilityStatusColumn,
+  reportAppendix2,
+} from '../../table-column/domain/facility-status';
+import type { CustomValues } from '../../table-column/domain/table-column';
 import { reportFacilityStatus } from '../domain/report-facility-status';
 import { reportCustomChanges } from '../domain/report-custom-values';
 import { ReportError, type ReportFields } from '../application/report-port';
@@ -45,13 +50,17 @@ function hasNewerVisit(
   });
 }
 
-async function setFacilityStatus(
+async function setFacilityValues(
   manager: EntityManager,
   facility: FacilityEntity,
-  column: TableColumn,
-  status: string,
+  patch: CustomValues,
 ) {
-  if ((facility.customValues?.[column.id] ?? null) === status) return;
+  if (
+    Object.entries(patch).every(
+      ([id, value]) => (facility.customValues?.[id] ?? null) === value,
+    )
+  )
+    return;
   facility.customValues = await applyCustomValues(
     manager,
     'facility',
@@ -61,7 +70,7 @@ async function setFacilityStatus(
     undefined,
     {
       isOptional: () => true,
-      finalize: (_columns, values) => ({ ...values, [column.id]: status }),
+      finalize: (_columns, values) => ({ ...values, ...patch }),
     },
     true,
   );
@@ -86,9 +95,16 @@ export function saveReport(
         inspection.inspectedOn ??
         (inspection.postponedAt ? clock.today : (scheduledDay ?? clock.today));
       const facility = await lockFacility(manager, inspection.facility.id);
-      const column = facilityStatusColumn(
-        await visibleColumns(manager, 'facility'),
+      const facilityColumns = await visibleColumns(manager, 'facility');
+      const column = facilityStatusColumn(facilityColumns);
+      const group = appendix2Column(facilityColumns);
+      const appendix2 = reportAppendix2(
+        group,
+        fields.appendix2,
+        inspection.appendix2 ?? null,
+        group ? facility.customValues?.[group.id] : undefined,
       );
+      if (appendix2 === undefined) throw new ReportError('invalid');
       const status = reportFacilityStatus(
         column,
         fields.facilityStatus,
@@ -97,9 +113,21 @@ export function saveReport(
       );
       if (status === undefined) throw new ReportError('invalid');
       const now = new Date();
+      const recorded: CustomValues = {
+        ...(column && status !== null ? { [column.id]: status } : {}),
+        ...(group && appendix2 !== null ? { [group.id]: appendix2 } : {}),
+      };
+      const snapshot =
+        inspection.facilitySnapshot ??
+        (await captureFacilitySnapshot(manager, facility.id));
       await manager.update(InspectionEntity, inspectionId, {
         inspectedOn,
         facilityStatus: status,
+        appendix2,
+        facilitySnapshot: snapshot && {
+          ...snapshot,
+          values: { ...snapshot.values, ...recorded },
+        },
         insuranceRequired: fields.insuranceRequired,
         note: fields.note ?? null,
         customValues: await applyCustomValues(
@@ -131,11 +159,11 @@ export function saveReport(
           now,
         );
       if (
-        column &&
-        status !== null &&
+        fields.updateFacility &&
+        Object.keys(recorded).length &&
         !(await hasNewerVisit(manager, inspection, inspectedOn))
       )
-        await setFacilityStatus(manager, facility, column, status);
+        await setFacilityValues(manager, facility, recorded);
     },
     true,
   );
@@ -187,6 +215,8 @@ export function removeReport(
         customValues: null,
         inspectedOn: null,
         facilityStatus: null,
+        appendix2: null,
+        facilitySnapshot: null,
         insuranceRequired: null,
         note: null,
         penalty: null,
@@ -211,12 +241,9 @@ export function removeReport(
         order: { inspectedOn: 'DESC', reportedAt: 'DESC' },
       });
       if (previous?.facilityStatus)
-        await setFacilityStatus(
-          manager,
-          facility,
-          column,
-          previous.facilityStatus,
-        );
+        await setFacilityValues(manager, facility, {
+          [column.id]: previous.facilityStatus,
+        });
     },
     true,
   );

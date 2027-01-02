@@ -1,25 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateIf } from 'class-validator';
-import { IsDateString, IsOptional, Matches } from 'class-validator';
+import { IsDateString, Matches, ValidateIf } from 'class-validator';
+
+const bothOrNone = (request: OfficerStatsRequest) =>
+  request.from !== undefined || request.to !== undefined;
 
 export class OfficerStatsRequest {
   @ApiPropertyOptional({
     format: 'date',
-    description: 'Day to count for. Defaults to today.',
+    description:
+      'First reported day, inclusive. Requires to. Defaults to today.',
   })
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  @IsDateString({ strict: true })
-  day?: string;
-
-  @ApiPropertyOptional({
-    format: 'date',
-    description: 'First day of the custom range, inclusive. Requires to.',
-  })
-  @ValidateIf(
-    (request: OfficerStatsRequest) =>
-      request.to !== undefined || request.from !== undefined,
-  )
+  @ValidateIf(bothOrNone)
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
   from?: string;
@@ -27,12 +18,9 @@ export class OfficerStatsRequest {
   @ApiPropertyOptional({
     format: 'date',
     description:
-      'Last day of the custom range, inclusive, at most 366 days after from. Requires from.',
+      'Last reported day, inclusive, at most 366 days after from. Requires from.',
   })
-  @ValidateIf(
-    (request: OfficerStatsRequest) =>
-      request.to !== undefined || request.from !== undefined,
-  )
+  @ValidateIf(bothOrNone)
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
   to?: string;

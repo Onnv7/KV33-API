@@ -17,6 +17,10 @@ import {
 import { nodeTypes } from '../../automation/domain/automation';
 import { latestSchedule } from '../../inspection/infrastructure/inspection-schedule-persistence';
 import {
+  columnSum,
+  findSumColumns,
+} from '../../report/infrastructure/column-facets';
+import {
   vietnamDaySql,
   withReportedDay,
 } from '../../report/infrastructure/inspection-visit-query';
@@ -143,7 +147,9 @@ export class TypeOrmOverviewStore implements OverviewStore {
     return [...unique.values()];
   }
 
-  async reportedDays(scope: OverviewScope) {
+  async reportedDays(
+    scope: Pick<OverviewScope, 'accountId' | 'from' | 'today'>,
+  ) {
     const query = withReportedDay(
       this.dataSource.createQueryBuilder(InspectionEntity, 'inspection'),
     )
@@ -195,27 +201,19 @@ export class TypeOrmOverviewStore implements OverviewStore {
     return (await query.getRawMany<ActivityCounts>()).map(numericActivity);
   }
 
-  async registeredDays({ accountId, from, to }: OverviewRange) {
-    const day = formattedDay('schedule.date');
-    const query = this.dataSource
-      .createQueryBuilder(InspectionEntity, 'inspection')
-      .innerJoin(
-        'inspection.inspectionRescheduleList',
-        'schedule',
-        latestSchedule,
-      )
-      .select('inspection.account', 'accountId')
-      .addSelect(day, 'day')
-      .addSelect('COUNT(DISTINCT inspection.id)', 'count')
-      .where('DATE(schedule.date) BETWEEN :from AND :to', { from, to })
-      .groupBy('inspection.account')
-      .addGroupBy(day);
-    if (accountId !== undefined)
-      query.andWhere('inspection.account = :accountId', { accountId });
-    return numericDays(await query.getRawMany<RawDayCount>());
+  async inspectedDays({ accountId, from, to }: OverviewRange) {
+    return this.reportedDays({ accountId, from, today: to });
   }
 
   async penaltyDays({ accountId, from, to }: OverviewRange) {
+    const money = (
+      await findSumColumns(this.dataSource.manager, 'penalty')
+    ).filter(({ type }) => type === 'MONEY');
+    const amount = money.length
+      ? money
+          .map((column) => columnSum({ table: 'penalty', column }))
+          .join(' + ')
+      : '0';
     const query = withReportedDay(
       this.dataSource.createQueryBuilder(InspectionEntity, 'inspection'),
     )
@@ -223,12 +221,20 @@ export class TypeOrmOverviewStore implements OverviewStore {
       .select('inspection.account', 'accountId')
       .addSelect(formattedDay(penaltyDay), 'day')
       .addSelect('COUNT(*)', 'count')
+      .addSelect(amount, 'amount')
       .where(`${penaltyDay} BETWEEN :from AND :to`, { from, to })
       .groupBy('inspection.account')
       .addGroupBy(formattedDay(penaltyDay));
     if (accountId !== undefined)
       query.andWhere('inspection.account = :accountId', { accountId });
-    return numericDays(await query.getRawMany<RawDayCount>());
+    const rows = await query.getRawMany<
+      RawDayCount & { amount: string | number }
+    >();
+    return rows.map((row) => ({
+      ...row,
+      count: Number(row.count),
+      amount: Number(row.amount),
+    }));
   }
 
   async automation(day: string) {

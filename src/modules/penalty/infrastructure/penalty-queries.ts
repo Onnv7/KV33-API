@@ -1,11 +1,12 @@
 import type { EntityManager } from 'typeorm';
+import { addFacilitySourceSelects } from '../../report/infrastructure/facility-source-values';
 import {
-  addFacilitySourceSelects,
-  withFacilitySourceValues,
-} from '../../report/infrastructure/facility-source-values';
+  reportedFacility,
+  type FacilityReportSnapshot,
+} from '../../report/infrastructure/facility-report-snapshot';
 import {
   visibleColumns,
-  visibleValues,
+  withRecordedFacility,
 } from '../../table-column/infrastructure/column-filters';
 import { lastUpdateOf } from '../../../shared/domain/last-update';
 import { inspectionToday } from '../../inspection/infrastructure/inspection-clock';
@@ -53,6 +54,7 @@ type RawPenalty = Omit<
 > &
   Omit<StoredPenalty['facility'], 'id'> & {
     facilityId: string;
+    facilitySnapshot: FacilityReportSnapshot | string | null;
     typeId: string;
     typeName: string;
     inspectionReportedAt: Date;
@@ -63,21 +65,11 @@ type RawPenalty = Omit<
   };
 
 function penaltyOf(row: RawPenalty, columns: TableColumn[]): StoredPenalty {
+  const { facility, facilityValues } = reportedFacility(row, columns);
   return {
     inspectionId: row.inspectionId,
-    facilityValues: withFacilitySourceValues(
-      row,
-      visibleValues(row.facilityValues, columns),
-    ),
-    facility: {
-      id: row.facilityId,
-      name: row.name,
-      address: row.address,
-      ward: row.ward,
-      pc07RecordCode: row.pc07RecordCode,
-      field: row.field,
-      industry: row.industry,
-    },
+    facilityValues,
+    facility: { ...facility, field: row.field, industry: row.industry },
     inspectionType: { id: row.typeId, name: row.typeName },
     officerId: row.officerId,
     officerName: row.officerName,
@@ -120,7 +112,9 @@ export async function queryPenalties(
 ) {
   const query = base(
     manager,
-    await withColumnFacets(manager, penaltyTables, filters),
+    withRecordedFacility(
+      await withColumnFacets(manager, penaltyTables, filters),
+    ),
   );
   selectFacetNames(query, ['field', 'industry'])
     .innerJoin('i.type', 'type')
@@ -136,6 +130,7 @@ export async function queryPenalties(
     .addSelect('facility.ward', 'ward')
     .addSelect('facility.pc07RecordCode', 'pc07RecordCode')
     .addSelect('facility.customValues', 'facilityValues')
+    .addSelect('i.facilitySnapshot', 'facilitySnapshot')
     .addSelect('type.id', 'typeId')
     .addSelect('type.name', 'typeName')
     .addSelect('i.reportedAt', 'inspectionReportedAt')
@@ -175,7 +170,9 @@ export async function queryPenaltySummary(
   manager: EntityManager,
   query: SummaryQuery,
 ): Promise<PenaltySummary> {
-  const filters = await withColumnFacets(manager, penaltyTables, query);
+  const filters = withRecordedFacility(
+    await withColumnFacets(manager, penaltyTables, query),
+  );
   const columns = await findSumColumns(manager, 'penalty');
   const totals = (row: RawTotals) => totalsOf(row, columns);
   const grouped = selectTotals(base(manager, filters).select([]), columns);

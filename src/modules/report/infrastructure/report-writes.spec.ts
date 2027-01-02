@@ -13,6 +13,11 @@ import { lockTableColumns } from '../../table-column/infrastructure/table-column
 import { removeReport, saveReport, setPostponed } from './report-writes';
 import { facilitySourceSnapshot } from './facility-source-snapshot';
 
+jest.mock('./facility-report-snapshot', () => ({
+  captureFacilitySnapshot: jest
+    .fn()
+    .mockResolvedValue({ name: 'Saved name', values: {} }),
+}));
 jest.mock('./facility-source-snapshot', () => ({
   facilitySourceSnapshot: jest.fn().mockResolvedValue({ ward: 'Saved ward' }),
 }));
@@ -76,6 +81,7 @@ const penalty = { customValues: { fine: 125_000 } };
 const report = {
   facilityStatus: FacilityStatus.ACTIVE,
   insuranceRequired: false,
+  updateFacility: true,
 };
 
 function persistence() {
@@ -281,6 +287,28 @@ it('writes the report status through facility custom values under the column loc
     expect.objectContaining({ finalize: expect.any(Function) as unknown }),
     true,
   );
+});
+
+it('keeps the facility list unchanged unless asked to update it', async () => {
+  const { manager, transaction, inspection } = persistence();
+  await saveReport(
+    manager,
+    actor,
+    inspection.id,
+    { ...report, facilityStatus: 'DISSOLVED', updateFacility: false },
+    clock,
+  );
+  expect(transaction.update).toHaveBeenCalledWith(
+    InspectionEntity,
+    inspection.id,
+    expect.objectContaining({
+      facilityStatus: 'DISSOLVED',
+      facilitySnapshot: expect.objectContaining({
+        values: { status: 'DISSOLVED' },
+      }) as unknown,
+    }),
+  );
+  expect(transaction.save).not.toHaveBeenCalled();
 });
 
 it.each([undefined, '', 'unknown', 'INACTIVE'])(

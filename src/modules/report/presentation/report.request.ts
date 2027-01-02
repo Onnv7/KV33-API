@@ -161,6 +161,24 @@ export class SaveReportRequest {
   @IsString()
   facilityStatus?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Phụ lục II option recorded with this report. Defaults to the facility value.',
+  })
+  @IsOptional()
+  @IsString()
+  appendix2?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Also write the reported facility status and Phụ lục II to the facility list',
+  })
+  @IsOptional()
+  @IsBoolean()
+  updateFacility?: boolean;
+
   @ApiProperty()
   @IsBoolean()
   insuranceRequired: boolean;
